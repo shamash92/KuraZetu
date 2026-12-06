@@ -31,7 +31,6 @@ class KeptContributionAdmin:
 
 
 class UserAdmin(BaseUserAdmin):
-    # The forms to add and change user instances
 
     form = UserAdminChangeForm
     add_form = UserAdminCreationForm

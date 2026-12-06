@@ -7,8 +7,6 @@ from django.db.models import F
 
 from tqdm import tqdm
 
-# Set the settings module
-# Add the root project directory to Python path
 CURRENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 sys.path.append(PROJECT_ROOT)
@@ -37,22 +35,18 @@ User = get_user_model()
 
 
 def update_superuser_details():
-    # ward = Ward.objects.get(number=1388)
 
     polling_center = PollingCenter.objects.get(
         name__icontains="TOI Market",
-    )  # TOI Market (or replace with a ward of your choice)
+    )
 
-    user = User.objects.get(id=1)  # Replace with the ID of the superuser
+    user = User.objects.get(id=1)
 
     user.polling_center = polling_center
     user.save()
 
 
 def create_parties():
-    """
-    Create parties for the aspirants.
-    """
     party_data = [
         {"name": "Party A", "code": "PA", "party_color": "#FF5733"},
         {"name": "Party B", "code": "PB", "party_color": "#33FF57"},
@@ -69,9 +63,6 @@ def create_parties():
 
 
 def create_aspirants():
-    """
-    Get or create an aspirant based on the provided data.
-    """
     data = [
         {
             "first_name": "Pres",
@@ -189,7 +180,7 @@ def create_aspirants():
         },
     ]
 
-    user = User.objects.get(id=1)  # Replace with the ID of the superuser
+    user = User.objects.get(id=1)
 
     polling_center = user.polling_center
     ward = polling_center.ward
@@ -228,12 +219,9 @@ def create_aspirants():
 
 
 def create_polling_station_results():
-    """
-    Create fake polling station results.
-    """
     aspirants = Aspirant.objects.all()
 
-    user = User.objects.get(id=1)  # Replace with the ID of the superuser
+    user = User.objects.get(id=1)
     polling_center = user.polling_center
     user_ward = polling_center.ward
     user_constituency = user_ward.constituency
@@ -251,7 +239,6 @@ def create_polling_station_results():
                         presidential_candidate=aspirant,
                     )
                 except PollingStationPresidentialResults.DoesNotExist:
-                    # print("does not exist")
                     pres_results = PollingStationPresidentialResults.objects.create(
                         polling_station=polling_station,
                         presidential_candidate=aspirant,
@@ -338,7 +325,6 @@ def create_polling_station_results():
 
 
 if __name__ == "__main__":
-    # Create parties
 
     update_superuser_details()
     create_parties()

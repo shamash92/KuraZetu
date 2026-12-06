@@ -77,7 +77,6 @@ class NativeLoginView(APIView):
                     status=status.HTTP_200_OK,
                 )
 
-            # first update the push notification token from mobile
             expo_push_token = data.get("expo_push_token", None)
             if expo_push_token:
                 if user.expo_push_token == expo_push_token:

@@ -23,12 +23,9 @@ DEFAULT_SOCIAL_IMAGE = config(
 )
 
 INTERNAL_IPS = [
-    # ...
     "127.0.0.1",
-    # ...
 ]
 
-# Application definition
 
 DEFAULT_APPS = [
     "django.contrib.admin",
@@ -116,7 +113,6 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.debug",
-                # `allauth` needs this from django
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
@@ -128,18 +124,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "CommunityTally.wsgi.application"
 
-
-# POSTGRESQL DATABASE
-# DATABASES = {
-#     "default": {
-#         "ENGINE": "django.contrib.gis.db.backends.postgis",
-#         "NAME": config("DATABASE_NAME"),
-#         "USER": config("DATABASE_USER"),
-#         "PASSWORD": config("DATABASE_PASSWORD"),
-#         "HOST": config("DATABASE_HOST"),
-#         "PORT": "5432",
-#     }
-# }
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
@@ -185,8 +169,6 @@ if AUTH_CLIENT_IP_HEADER and not AUTH_TRUSTED_PROXY_NETWORKS:
         "An auth client IP header requires trusted proxy networks."
     )
 
-# Password validation
-# https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -198,9 +180,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/3.2/topics/i18n/
-
 LANGUAGE_CODE = "en-us"
 
 
@@ -208,9 +187,6 @@ USE_I18N = True
 
 USE_L10N = True
 
-
-# Default primary key field type
-# https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -238,12 +214,11 @@ FILE_UPLOAD_HANDLERS = [
     "django.core.files.uploadhandler.TemporaryFileUploadHandler",
 ]
 
-SESSION_COOKIE_AGE = 3600  # Session expires after 1 hour (3600 seconds)
+SESSION_COOKIE_AGE = 3600
 
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    # 'PAGE_SIZE': 50,
 }
 
 # Native app tokens. Use slides the expiry; the cap forces a password.
@@ -262,10 +237,8 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
     "REDOC_DIST": "SIDECAR",
-    # Custom templates for SEO
     "SWAGGER_UI_TEMPLATE": "drf_spectacular/swagger_ui.html",
     "REDOC_UI_TEMPLATE": "drf_spectacular/redoc.html",
-    # SEO and metadata
     "CONTACT": {
         "name": "Kura Zetu Team",
         "url": "https://kurazetu.com",
@@ -274,7 +247,6 @@ SPECTACULAR_SETTINGS = {
         "name": "MIT License",
         "url": "https://opensource.org/licenses/MIT",
     },
-    # Schema tags for better organization
     "TAGS": [
         {
             "name": "stations",
@@ -287,7 +259,6 @@ SPECTACULAR_SETTINGS = {
             "description": "User authentication and account management",
         },
     ],
-    # External documentation
     "EXTERNAL_DOCS": {
         "description": "Find more information about Kenyan elections",
         "url": "https://kurazetu.readthedocs.io/",
@@ -431,7 +402,6 @@ LOGGING = {
             "filters": ["redaction", "request_context"],
         },
     },
-    # Root catches our own modules and anything else without explicit config.
     "root": {
         "level": LOG_LEVEL,
         "handlers": ["console"],
@@ -594,7 +564,6 @@ STORAGES = {
     },
 }
 
-# Largest results form photo the server accepts.
 RESULT_UPLOAD_MAX_PHOTO_BYTES = 15 * 1024 * 1024
 
 # The machine reading of results form photos. Empty switches it off.

@@ -35,7 +35,6 @@ class LoginView(generic.FormView):
         return super().form_valid(form)
 
     def get_success_url(self):
-        # People on an active dashboard land on it instead of the public page.
         return "/ui/dashboards/user/" if active_dashboard(self.request.user) else "/"
 
 
@@ -92,5 +91,4 @@ class DeleteAccountConfirmView(generic.FormView):
 
 
 def delete_account_done_view(request):
-    """Step 3: done."""
     return render(request, DELETE_TEMPLATE, {"step": "done"})

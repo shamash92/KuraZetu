@@ -16,15 +16,12 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
     reader = csv.DictReader(StringIO(csv_data), delimiter=",")
     rows = list(reader)
 
-    # Step 2: Create flat list and manually build nested arrays
     output = []
 
-    # Structure to help with lookups
     county_map = {}
 
     print("\033[92mStart of processing...\033[0m")
     for row in tqdm(rows, desc="Processing polling stations"):
-        # Skip empty rows
         if not any(row.values()):
             continue
 
@@ -44,7 +41,6 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
             "registered_voters": registered_voters,
         }
 
-        # COUNTY
         if county_name not in county_map:
             county_obj = {
                 "county_name": county_name,
@@ -55,7 +51,6 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
             county_map[county_name] = county_obj
         county_obj = county_map[county_name]
 
-        # CONSTITUENCY
         const_obj = next(
             (
                 c
@@ -72,7 +67,6 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
             }
             county_obj["constituencies"].append(const_obj)
 
-        # === Ward ===
         ward_obj = next(
             (
                 w
@@ -89,7 +83,6 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
             }
             const_obj["wards"].append(ward_obj)
 
-        # REG CENTER
         reg_obj = next(
             (
                 r
@@ -106,10 +99,8 @@ with open(input_csv_relative_file_path, "r", encoding="utf-8") as f:
             }
             ward_obj["reg_centers"].append(reg_obj)
 
-        # Add polling stream
         reg_obj["polling_station_streams"].append(stream)
 
-    # Save to JSON file
     print(f"\033[92mSaving to JSON file: {output_csv_relative_file_path}\033[0m")
     with open(output_csv_relative_file_path, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)

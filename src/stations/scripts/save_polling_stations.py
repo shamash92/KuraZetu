@@ -6,14 +6,9 @@ from django.contrib.gis.geos import Point
 
 from tqdm import tqdm
 
-# Set the settings module
-# Add the root project directory to Python path
 CURRENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 sys.path.append(PROJECT_ROOT)
-
-# print("PROJECT_ROOT:", PROJECT_ROOT)
-# print("CURRENT_DIR:", CURRENT_DIR)
 
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "CommunityTally.settings")
@@ -21,7 +16,6 @@ import django
 
 django.setup()
 
-# TODO: import the models and other project django-related files here.
 from stations.models import PollingCenter, PollingStation, Ward
 
 """
@@ -38,21 +32,16 @@ save_polling_stations_and_streams(geojson_file)
 
 
 def save_polling_stations_and_streams(geojson_file_path):
-    # read geojson file
     with open(geojson_file_path, "r") as f:
         data = json.load(f)
 
-        # Traverse the nested structure
         for county in data:
-            # print(f"County: {county['county_name']}")
 
             for constituency in tqdm(
                 county["constituencies"], desc=f"Processing for {county['county_name']}"
             ):
-                # print(f"    -Constituency: {constituency["constituency_name"]}")
 
                 for ward in constituency["wards"]:
-                    # print(f"        -Ward: {ward["ward_name"]}")
 
                     ward_code = ward["ward_code"]
                     ward_name = ward["ward_name"]
@@ -84,7 +73,6 @@ def save_polling_stations_and_streams(geojson_file_path):
                                 name=reg_center_name,
                                 ward=ward_obj,
                             )
-                            # continue
 
                         for polling_station in reg_center["polling_station_streams"]:
                             stream_code = polling_station["stream_code"]
@@ -100,8 +88,6 @@ def save_polling_stations_and_streams(geojson_file_path):
                                 polling_station_qs = PollingStation.objects.filter(
                                     code=stream_code, polling_center=reg_center_obj
                                 )
-
-                                # print(polling_station_qs.count(), "polling_station_qs.count()")
 
                                 if (
                                     polling_station_qs.exists()
@@ -125,13 +111,9 @@ def save_polling_stations_and_streams(geojson_file_path):
 
 
 def save_polling_stations_pin_locations(geojson_file_path):
-    # read geojson file
     with open(geojson_file_path, "r") as f:
-        # assign data to a variable
         data = f.read()
-        # convert data to a json object
         data = json.loads(data)
-        # iterate through all features
         for feature in data["features"]:
             try:
                 ward_name = feature["properties"]["Ward"].strip()
@@ -165,12 +147,9 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 )
                 continue
 
-            # get ward if exists
             try:
                 school_obj = School.objects.get(name__iexact=school_name)
             except Exception as e:
-                # print(school_name, "are we here yet")
-                # print("ward does not exist")
 
                 school_obj = School.objects.create(
                     name=school_name,
@@ -180,8 +159,6 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 )
 
             point_coordinates = feature["geometry"]["coordinates"]
-            # print(type(polygon_array), "type(polygon_array)")
-            # print(polygon_array, "polygon_array")
             if (
                 point_coordinates[0] == 0.0
                 or point_coordinates[1] == 0.0
@@ -192,7 +169,6 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 is_verified = True
 
             point = Point(point_coordinates)
-            # print(multipolygon, "multipolygon")
 
             try:
                 school_obj.pin_location = point
@@ -208,13 +184,7 @@ def save_polling_stations_pin_locations(geojson_file_path):
 
 
 if __name__ == "__main__":
-    # path to the geojson file
     file_path = os.path.dirname(__file__)
-    # get the current working directory
 
     geojson_file_path = os.path.join(file_path, "cleaned_polling_station_data.json")
-    # print(geojson_file_path, "geojson_file_path")
-    # save polling stations and streams
     save_polling_stations_and_streams(geojson_file_path)
-    # save polling stations pin locations
-    # save_polling_stations_pin_locations(geojson_file_path)

@@ -1,5 +1,3 @@
-"""Select the appropriate settings module for the current environment."""
-
 from decouple import config
 
 from .base import *

@@ -6,7 +6,6 @@ from stations.models import Constituency, County, Ward
 
 
 def save_counties_from_geojson_file(geojson_file_path):
-    # check if diaspora county exists , else create it
     try:
         diaspora_county = County.objects.get(name="Diaspora")
     except County.DoesNotExist:
@@ -14,7 +13,6 @@ def save_counties_from_geojson_file(geojson_file_path):
             name="Diaspora", number=48, is_diaspora=True
         )
 
-    # check if prisons county exists , else create it
     try:
         prisons_county = County.objects.get(name="Prisons")
     except County.DoesNotExist:
@@ -22,13 +20,9 @@ def save_counties_from_geojson_file(geojson_file_path):
             name="Prisons", number=49, is_prisons=True
         )
 
-    # read geojson file
     with open(geojson_file_path, "r") as f:
-        # assign data to a variable
         data = f.read()
-        # convert data to a json object
         data = json.loads(data)
-        # iterate through all features
         for feature in data["features"]:
             try:
                 county_name = feature["properties"]["COUNTY"]
@@ -41,7 +35,6 @@ def save_counties_from_geojson_file(geojson_file_path):
                 print("\033[91mcounty number not found\033[0m")
                 continue
 
-            # get county if exists
             try:
                 county = County.objects.get(name__icontains=county_name)
             except County.DoesNotExist:
@@ -54,15 +47,12 @@ def save_counties_from_geojson_file(geojson_file_path):
 
                 from django.contrib.gis.geos import GEOSGeometry
 
-                # If it's a dict, convert to string
                 geojson_dict = feature["geometry"]
 
                 geojson_str = json.dumps(geojson_dict)
 
-                # Create geometry
                 geometry = GEOSGeometry(geojson_str, srid=4326)  # Use 4326 for WGS84
 
-                # Save to model
                 mombasa_county_obj = County.objects.get(number=1)
                 mombasa_county_obj.multi_boundary = geometry
                 mombasa_county_obj.save()
@@ -87,7 +77,6 @@ def save_counties_from_geojson_file(geojson_file_path):
 
 
 def save_constituencies_from_geojson_file(geojson_file_path):
-    # check if diaspora county exists , else create it
     try:
         diaspora_constituency_obj = Constituency.objects.get(name="Diaspora")
         county = County.objects.get(name="Diaspora")
@@ -99,7 +88,6 @@ def save_constituencies_from_geojson_file(geojson_file_path):
             county=County.objects.get(name="Diaspora"),
         )
 
-    # check if prisons constituency exists , else create it
     try:
         prisons_constituency_obj = Constituency.objects.get(name="Prisons")
         county = County.objects.get(name="Prisons")
@@ -112,13 +100,9 @@ def save_constituencies_from_geojson_file(geojson_file_path):
             is_diaspora=True,
         )
 
-    # read geojson file
     with open(geojson_file_path, "r") as f:
-        # assign data to a variable
         data = f.read()
-        # convert data to a json object
         data = json.loads(data)
-        # iterate through all features
         for feature in data["features"]:
             properties = feature["properties"]
             try:
@@ -222,8 +206,6 @@ def save_wards_from_geojson_file(geojson_file_path):
                     e,
                 )
                 continue
-
-            # get ward if exists
 
             try:
                 ward = Ward.objects.get(number=ward_code, constituency=constituency_obj)

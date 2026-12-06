@@ -79,7 +79,6 @@ class PollingStationAdmin(KeptContributionAdmin, LeafletGeoAdmin):
         "polling_center__ward__constituency",
         "polling_center__ward__constituency__county",
     )
-    # customise fieldsets
 
     search_fields = (
         "polling_center__name",
@@ -113,5 +112,3 @@ class PollingCenterVerificationAdmin(KeptContributionAdmin, LeafletGeoAdmin):
     autocomplete_fields = [
         "polling_center",
     ]
-
-    # ordering = ("polling_center__ward__constituency__county",)

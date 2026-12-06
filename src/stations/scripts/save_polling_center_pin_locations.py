@@ -7,8 +7,6 @@ from django.db.models import Q
 
 from tqdm import tqdm
 
-# Set the settings module
-# Add the root project directory to Python path
 CURRENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 sys.path.append(PROJECT_ROOT)
@@ -24,11 +22,9 @@ from stations.models import PollingCenter, PollingStation, Ward
 
 
 def save_polling_center_pin_locations(geojson_file_path):
-    # read geojson file
     with open(geojson_file_path, "r") as f:
         data = json.load(f)
 
-        # Traverse the nested structure
         count = 0
         verified_count = 0
         for polling_center in tqdm(data["features"], desc="Processing Polling Centers"):
@@ -64,34 +60,23 @@ def save_polling_center_pin_locations(geojson_file_path):
                 | Q(ward__constituency__county__name__in={county_name}),
             )
             if polling_centers.count() == 1:
-                # print(
-                #     f" {polling_center_name} >>> {ward_name}>{const_name}>{county_name} found."
-                # )
 
                 polling_center_obj = polling_centers.first()
                 verified_count += 1
 
             if polling_centers.count() > 1:
-                # print(
-                #     f" {polling_center_name} >>> {ward_name}>{const_name}>{county_name} has more than one polling center."
-                # )
                 our_polling_centers = polling_centers.filter(name=polling_center_name)
 
                 if our_polling_centers.count() == 1:
-                    # print(f" Found you !!!!")
                     polling_center_obj = our_polling_centers.first()
                 else:
                     print("multiple not found")
 
                     continue
             if polling_centers.count() == 0:
-                # print(
-                #     f" {polling_center_name} >>> {ward_name}>{const_name}>{county_name} not found."
-                # )
                 continue
 
             verified_count += 1
-            # update the polling center with the pin location
             if not polling_center_obj.is_verified:
                 try:
                     polling_center_obj.pin_location = point
@@ -109,11 +94,8 @@ def save_polling_center_pin_locations(geojson_file_path):
 
 
 def save_polling_stations_pin_locations(geojson_file_path):
-    # read geojson file
     with open(geojson_file_path, "r") as f:
-        # assign data to a variable
         data = f.read()
-        # convert data to a json object
         data = json.loads(data)
 
         total = 0
@@ -126,7 +108,6 @@ def save_polling_stations_pin_locations(geojson_file_path):
         not_found_poll = 0
         found_poll = 0
         solved_stations = 0
-        # iterate through all features
         for feature in tqdm(data["features"], desc="processing schools"):
             total += 1
             point_coordinates = feature["geometry"]["coordinates"]
@@ -175,14 +156,11 @@ def save_polling_stations_pin_locations(geojson_file_path):
 
                 try:
                     ward_obj = ward_qs.get(name=ward_name)
-                    # print(f"{ward_qs} <<< solved to >> {ward_obj}")
                     solved_multiple += 1
                 except:
-                    # print(f"{ward_qs} <<< unsolvable wards")
                     continue
 
             if ward_qs.count() == 1:
-                # print("holy grail")
                 ward_obj = ward_qs.first()
                 verified += 1
 
@@ -213,9 +191,6 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 try:
                     polling_station_obj = polling_center_qs.get(name=school_name_concat)
                     solved_stations += 1
-                    # print(
-                    #     f"{polling_center_qs} solved to >>>>>>>>>>>>>>>>>> {polling_station_obj} using {school_name_concat}"
-                    # )
                 except:
                     pass
 
@@ -223,7 +198,6 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 found_poll += 1
                 polling_center_obj = polling_center_qs.first()
 
-            # update the polling station with the pin location
             if not polling_center_obj.is_verified:
                 point = Point(point_coordinates)
                 try:

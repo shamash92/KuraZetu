@@ -133,7 +133,6 @@ urlpatterns = [
         TotalPresResultsAPIView.as_view(),
         name="total-votes",
     ),
-    # county apis
     path(
         "county/<str:level>/",
         CountyTotalResultsAPIView.as_view(),

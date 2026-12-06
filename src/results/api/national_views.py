@@ -10,26 +10,19 @@ from stations.models import PollingCenter, PollingStation, Ward
 
 
 class TotalPresResultsAPIView(APIView):
-    """
-    API view to retrieve Presidential Results results for a specific polling station.
-    """
 
     def get(self, request):
-        # Try to get cached results
 
         candidate_results = cache.get("presidential_candidate_results")
 
         if candidate_results is None:
-            # get number of polling stations
             polling_stations = PollingStation.objects.all()
             nationwide_polling_stations_count = polling_stations.count()
 
-            # Get all aspirants
             aspirants = Aspirant.objects.filter(level="president")
 
             candidate_results = []
             for aspirant in aspirants:
-                # Get the total votes for each aspirant
                 total_polling_stations_with_results = (
                     PollingStationPresidentialResults.objects.filter(
                         presidential_candidate=aspirant
@@ -58,7 +51,6 @@ class TotalPresResultsAPIView(APIView):
                     }
                 )
 
-            # calculate percentages and append to the list
             for candidate in candidate_results:
                 total_votes = sum(candidate["votes"] for candidate in candidate_results)
                 if total_votes > 0:
@@ -68,7 +60,6 @@ class TotalPresResultsAPIView(APIView):
 
                 else:
                     candidate["percentage"] = 0
-            # Sort the results by votes in descending order
             candidate_results = sorted(
                 candidate_results, key=lambda x: x["votes"], reverse=True
             )

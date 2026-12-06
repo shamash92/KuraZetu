@@ -50,7 +50,6 @@ def earlier_uploads(station, race):
 
 
 def tags(upload, people, first=False):
-    """The tags shown on one photo, in the order shown."""
     shown = []
     if first:
         shown.append({"code": FIRST_UPLOAD, "label": "First upload"})

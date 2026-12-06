@@ -56,7 +56,6 @@ class OwnPollingCenterView(APIView):
             )
 
 
-# TODO: We can refactor this code to use a single view for all results and pass the admin level e.g. presidential, governor, senator as url parameter
 class PollingCenterPresidentialResultsAPIView(OwnPollingCenterView):
     """
     API view to retrieve presidential results for a polling center.
@@ -67,7 +66,6 @@ class PollingCenterPresidentialResultsAPIView(OwnPollingCenterView):
         Retrieve presidential results for a specific polling center.
         """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -88,13 +86,11 @@ class PollingCenterPresidentialResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationPresidentialResults.objects.filter(
             polling_station__polling_center=polling_center
         )
 
         serializer = PollingStationPresidentialResultsSerializer(results, many=True)
-        # TODO: get the stream number from polling center model once the model is updated
         return Response(
             {"data": serializer.data, "streams": polling_stations_qs.count()},
             status=status.HTTP_200_OK,
@@ -102,16 +98,9 @@ class PollingCenterPresidentialResultsAPIView(OwnPollingCenterView):
 
 
 class PollingCenterGovernorResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve governor results for a specific polling station.
-    """
 
     def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve governor results for a specific polling station.
-        """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -143,7 +132,6 @@ class PollingCenterGovernorResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationGovernorResults.objects.filter(
             polling_station__polling_center=polling_center
         )
@@ -157,16 +145,9 @@ class PollingCenterGovernorResultsAPIView(OwnPollingCenterView):
 
 
 class PollingCenterSenatorResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve senator results for a specific polling station.
-    """
 
     def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve governor results for a specific polling station.
-        """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -198,7 +179,6 @@ class PollingCenterSenatorResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationSenatorResults.objects.filter(
             polling_station__polling_center=polling_center
         )
@@ -212,16 +192,9 @@ class PollingCenterSenatorResultsAPIView(OwnPollingCenterView):
 
 
 class PollingCenterWomenRepResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve Women Rep results for a specific polling station.
-    """
 
     def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve Women rep results for a specific polling station.
-        """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -253,7 +226,6 @@ class PollingCenterWomenRepResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationWomenRepResults.objects.filter(
             polling_station__polling_center=polling_center
         )
@@ -267,16 +239,9 @@ class PollingCenterWomenRepResultsAPIView(OwnPollingCenterView):
 
 
 class PollingCenterMpResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve MP results for a specific polling station.
-    """
 
     def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve MP results for a specific polling station.
-        """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -308,7 +273,6 @@ class PollingCenterMpResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationMpResults.objects.filter(
             polling_station__polling_center=polling_center
         )
@@ -322,16 +286,9 @@ class PollingCenterMpResultsAPIView(OwnPollingCenterView):
 
 
 class PollingCenterMCAResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve MCA results for a specific polling station.
-    """
 
     def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve MCA results for a specific polling station.
-        """
 
-        # get polling stations
         try:
             ward = Ward.objects.get(number=ward_number)
         except Ward.DoesNotExist:
@@ -363,7 +320,6 @@ class PollingCenterMCAResultsAPIView(OwnPollingCenterView):
             polling_center=polling_center
         )
 
-        # Fetch the polling center results
         results = PollingStationMCAResults.objects.filter(
             polling_station__polling_center=polling_center
         )
@@ -377,26 +333,19 @@ class PollingCenterMCAResultsAPIView(OwnPollingCenterView):
 
 
 class TotalPresResultsAPIView(APIView):
-    """
-    API view to retrieve Presidential Results results for a specific polling station.
-    """
 
     def get(self, request):
-        # Try to get cached results
 
         candidate_results = cache.get("presidential_candidate_results")
 
         if candidate_results is None:
-            # get number of polling stations
             polling_stations = PollingStation.objects.all()
             nationwide_polling_stations_count = polling_stations.count()
 
-            # Get all aspirants
             aspirants = Aspirant.objects.filter(level="president")
 
             candidate_results = []
             for aspirant in aspirants:
-                # Get the total votes for each aspirant
                 total_polling_stations_with_results = (
                     PollingStationPresidentialResults.objects.filter(
                         presidential_candidate=aspirant
@@ -425,7 +374,6 @@ class TotalPresResultsAPIView(APIView):
                     }
                 )
 
-            # calculate percentages and append to the list
             for candidate in candidate_results:
                 total_votes = sum(candidate["votes"] for candidate in candidate_results)
                 if total_votes > 0:
@@ -435,7 +383,6 @@ class TotalPresResultsAPIView(APIView):
 
                 else:
                     candidate["percentage"] = 0
-            # Sort the results by votes in descending order
             candidate_results = sorted(
                 candidate_results, key=lambda x: x["votes"], reverse=True
             )
@@ -471,7 +418,6 @@ class PollingStationLevelResultsAPIView(APIView):
         "mca": PollingStationMCAResultsSerializer,
     }
 
-    # 5 minutes. TODO: invalidate on submission instead of relying on expiry.
     CACHE_TIMEOUT = 60 * 5
 
     def get(self, request, *args, **kwargs):
@@ -509,7 +455,6 @@ class PollingStationLevelResultsAPIView(APIView):
             results_qs, many=True, context={"request": request}
         )
 
-        # Normalise the per-office candidate key to a common "candidate" field.
         data = [
             {"candidate": row[candidate_field], "votes": row["votes"]}
             for row in serializer.data

@@ -103,11 +103,9 @@ class WardPollingCenterFromLocationListAPIView(APIView):
     def post(self, *args, **kwargs):
         data = self.request.data
 
-        distance = kwargs.get(
-            "distance_meters", 5000
-        )  # Default distance is 5000 meters (5 km)
+        distance = kwargs.get("distance_meters", 5000)
 
-        distance_km = distance / 1000  # Convert meters to kilometers
+        distance_km = distance / 1000
 
         latitude = data.get("latitude")
         longitude = data.get("longitude")
@@ -253,7 +251,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                 verified_stations_count = verified_by_user_in_ward_qs.count()
                 random_unverified_polling_center = (
                     PollingCenter.objects.filter(
-                        ward=user.polling_center.ward,  # Assuming user has a ward attribute
+                        ward=user.polling_center.ward,
                         is_verified=False,
                         pin_location__isnull=False,
                     )
@@ -423,10 +421,8 @@ class VerificationPollingCenterAPIView(APIView):
             )
 
         if isUpvote is True:
-            # A pin outside its ward can still be right, when the school sits
-            # just across the line. Only a signed-in volunteer may confirm
-            # one, and the vote is kept as an outlier so staff can review the
-            # ward boundary.
+            # A school just over the ward line can still be right, so a signed-in
+            # volunteer may confirm it; the vote is flagged for staff review.
             ward = polling_center.ward
             pin_outside_ward = bool(
                 polling_center.pin_location
@@ -545,7 +541,6 @@ class AIPollingCenterVerificationAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # 1. Lookup Ward
         try:
             ward = Ward.objects.get(name__iexact=ward_name)
         except Ward.DoesNotExist:
@@ -556,7 +551,6 @@ class AIPollingCenterVerificationAPIView(APIView):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-        # 2. Lookup Polling Center in Ward
         try:
             polling_center = PollingCenter.objects.get(
                 ward=ward, name__iexact=school_name
@@ -816,5 +810,5 @@ class GeocodeAPIView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        cache.set(cache_key, results, 60 * 60)  # 1 hour
+        cache.set(cache_key, results, 60 * 60)
         return Response({"provider": provider, "results": results})

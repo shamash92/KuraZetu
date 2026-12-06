@@ -28,9 +28,7 @@ class Party(models.Model):
         unique_together = ("name", "short_name")
 
     name = models.CharField(max_length=140, unique=True)
-    short_name = models.CharField(
-        max_length=20
-    )  # e.g. PLP, ODM, SAFNA,JUBLE, KADU-ASILI
+    short_name = models.CharField(max_length=20)
     logo = models.FileField(
         upload_to=party_logo_upload_fn, max_length=300, blank=True, null=True
     )
@@ -58,7 +56,6 @@ class Party(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        # Call clean to validate before saving
         if self.short_name:
             self.short_name = self.short_name.upper()
 
@@ -116,7 +113,6 @@ class Aspirant(models.Model):
     deletion_id = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
 
     def clean(self):
-        # Ensure the correct administrative boundary is selected based on the level
         if self.level == "president" and (
             self.county or self.constituency or self.ward
         ):
@@ -163,22 +159,17 @@ class Aspirant(models.Model):
         # TODO: Add validation to make sure aspirants from same party are not running for the same position in the same county/constituency/ward
 
     def save(self, *args, **kwargs):
-        # Call clean to validate before saving
         self.clean()
         super().save(*args, **kwargs)
 
     @property
     def full_name(self):
-        """All three names, in the order they are stored."""
         return " ".join(
             part for part in (self.first_name, self.last_name, self.surname) if part
         )
 
     def __str__(self):
         return f"{self.level} - {self.first_name} {self.last_name} - {self.party.name}"
-
-
-# Results
 
 
 class PollingStationPresidentialResults(models.Model):
@@ -213,7 +204,6 @@ class PollingStationPresidentialResults(models.Model):
             raise ValidationError(_("Candidate is not running for president."))
 
     def save(self, *args, **kwargs):
-        # Call clean to validate before saving
         self.clean()
         super().save(*args, **kwargs)
 
@@ -292,7 +282,6 @@ class PollingStationGovernorResults(models.Model):
         if self.governor_candidate.level != "governor":
             raise ValidationError(_("Candidate is not running for governor."))
 
-        # validation that governors can not run in multiple counties
         if self.governor_candidate and self.polling_station:
             station_county = (
                 self.polling_station.polling_center.ward.constituency.county
@@ -523,7 +512,6 @@ class ResultUpload(models.Model):
 
     @property
     def countable(self):
-        """Whether this upload can support a result for the station it names."""
         return (
             self.location_grade in COUNTABLE
             and self.server_qr_result in QR_COUNTS
@@ -621,7 +609,6 @@ class MachineCheck(models.Model):
     # Each model tried, in order, with its error code or None.
     attempts = models.JSONField(default=list)
     reply = models.JSONField(null=True, blank=True)
-    # The model that wrote the reply.
     model = models.CharField(max_length=60, blank=True)
     provider_request_id = models.CharField(max_length=100, blank=True)
     usage = models.JSONField(null=True, blank=True)

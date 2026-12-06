@@ -25,14 +25,12 @@ TIME_ZONE = "UTC"
 USE_TZ = True
 
 
-# CORS_URLS_REGEX = r"^/api.*"
 CORS_ALLOWED_ORIGINS = config("CORS_ALLOWED_ORIGINS", cast=Csv())
 
 
 CELERY_TIMEZONE = "UTC"
 
 
-# CORS_REPLACE_HTTPS_REFERER = True
 HOST_SCHEME = "https://"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
@@ -43,7 +41,6 @@ SECURE_HSTS_SECONDS = 1000000
 SECURE_HSTS_PRELOAD = True
 SECURE_FRAME_DENY = True
 
-# AWS settings
 from CommunityTally.aws.conf import *
 
 IS_PROD = True

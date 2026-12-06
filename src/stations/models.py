@@ -8,7 +8,6 @@ User = get_user_model()
 
 class County(gis_models.Model):
     class Meta:
-        """Meta definition for County."""
 
         verbose_name = "County"
         verbose_name_plural = "Counties"
@@ -36,7 +35,6 @@ class County(gis_models.Model):
 
 class Constituency(gis_models.Model):
     class Meta:
-        """Meta definition for Constituency."""
 
         verbose_name = "Constituency"
         verbose_name_plural = "Constituencies"
@@ -75,7 +73,6 @@ class Ward(gis_models.Model):
 
 class PollingCenter(gis_models.Model):
     class Meta:
-        """Meta definition for PollingCenter."""
 
         verbose_name = "Polling Center"
         verbose_name_plural = "Polling Centers"
@@ -93,15 +90,13 @@ class PollingCenter(gis_models.Model):
     pin_location_error = models.CharField(max_length=255, blank=True, null=True)
 
     # How far an upload may be from the pin and still match the centre.
-    radius = models.FloatField(default=0.1, help_text="km")  # 100 m
+    radius = models.FloatField(default=0.1, help_text="km")
     boundary = gis_models.PolygonField(blank=True, null=True)
 
     is_verified = models.BooleanField(default=False)
     # A situation where certain polling centers are actually located outside the provided ward boundaries
     is_outside_ward_boundary = models.BooleanField(default=False)
-    location_upvotes = models.PositiveIntegerField(
-        default=0
-    )  # TODO: For now the upvotes are not being tied to any user whether authenticated or not. I mean, whoever is bored to keep upvoting, let the be.
+    location_upvotes = models.PositiveIntegerField(default=0)
     verified_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -143,7 +138,6 @@ class PollingCenter(gis_models.Model):
                 old_pin_location = old.pin_location
                 old_boundary = old.boundary
 
-            # Only update if pin_location changed and not if boundary changed directly
             if old_pin_location != self.pin_location:
                 update_boundary = True
             if self.pin_location and self.boundary is None:
@@ -158,7 +152,7 @@ class PollingCenter(gis_models.Model):
 
         if update_boundary and self.pin_location:
             center = self.pin_location
-            radius = self.radius * 0.008  # Convert km to degrees
+            radius = self.radius * 0.008
             circle = center.buffer(radius)
             self.boundary = circle
 
@@ -175,7 +169,6 @@ class PollingCenter(gis_models.Model):
 
 class PollingStation(models.Model):
     class Meta:
-        """Meta definition for PollingStation."""
 
         verbose_name = "Polling Station"
         verbose_name_plural = "Polling Stations"
@@ -216,12 +209,9 @@ class PollingStation(models.Model):
 
 class PollingCenterVerification(gis_models.Model):
     class Meta:
-        """Meta definition for PollingCenterVerification."""
 
         verbose_name = "Polling Center Verification"
         verbose_name_plural = "Polling Center Verifications"
-
-        # unique_together = ("code", "ward", "name")
 
     polling_center = models.ForeignKey(
         PollingCenter, on_delete=models.CASCADE, related_name="verifications"
@@ -232,7 +222,7 @@ class PollingCenterVerification(gis_models.Model):
     pin_location = gis_models.PointField(blank=True, null=True)
     comments = models.CharField(max_length=255, blank=True, null=True)
 
-    radius = models.FloatField(default=0.05, help_text="km")  # 50m
+    radius = models.FloatField(default=0.05, help_text="km")
     boundary = gis_models.PolygonField(blank=True, null=True)
 
     anonymous_verification = models.BooleanField(default=False)
@@ -273,7 +263,7 @@ class PollingCenterVerification(gis_models.Model):
 
         if self.pin_location:
             center = self.pin_location
-            radius = self.radius * 0.008  # Convert km to degrees
+            radius = self.radius * 0.008
             circle = center.buffer(radius)
             self.boundary = circle
 

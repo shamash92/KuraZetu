@@ -100,7 +100,6 @@ class ResultUploadView(APIView):
                 "is_current": upload.is_current,
                 "location_grade": upload.location_grade,
                 "countable": upload.countable,
-                # Why the upload cannot support a result, when it cannot.
                 "location_message": MESSAGES.get(upload.location_grade),
                 "qr_message": QR_MESSAGES.get(upload.server_qr_result),
             },

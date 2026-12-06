@@ -119,7 +119,6 @@ class CountyTotalResultsAPIView(APIView):
                 else:
                     candidate["percentage"] = 0
 
-            # Sort the results by votes in descending order
             candidate_results = sorted(
                 candidate_results, key=lambda x: x["totalVotes"], reverse=True
             )
