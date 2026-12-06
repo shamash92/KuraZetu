@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["IvsBroadcastModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.ivsbroadcast.IvsBroadcastModule"]
+  }
+}
