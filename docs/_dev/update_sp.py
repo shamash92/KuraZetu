@@ -30,13 +30,11 @@ GITHUB_RAW_BASE = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main"
 
 TIMEOUT = 10  # seconds
 
-# Check if debugging
 if os.getenv("DEBUGGING"):
     logging.basicConfig(level=logging.DEBUG)
 
 
 def main():
-    # Check local version
     logging.debug("Checking local version")
     try:
         with open(os.path.join(SPHINX_DIR, "version")) as f:
@@ -54,20 +52,16 @@ def main():
         raise Exception("ERROR executing check local version")
     logging.debug(f"Local version = {local_version}")
 
-    # Check release version
     latest_release = query_api(GITHUB_API_BASE + "/releases/latest").json()["tag_name"]
     logging.debug(f"Latest release = {latest_release}")
 
-    # Perform actions only if local version is older than release version
     logging.debug("Comparing versions")
     if parse_version(local_version) < parse_version(latest_release):
         logging.debug("Local version is older than the release version.")
         print("Sphinx Stack is out of date.\n")
 
-        # Identify and download '_dev' dir files to '_dev/update'
         files_updated, new_files = update_static_files()
 
-        # Write new version to file to '_dev/update'
 
         download_file(
             GITHUB_RAW_BASE + "/docs/_dev/version",
@@ -81,7 +75,6 @@ def main():
         print("SEE CURRENT CHANGELOG:")
         print(re.split(version_regex, changelog.text)[0])
 
-        # Provide information on any files identified for updates
         if files_updated:
             logging.debug("Updated files found and downloaded")
             print("Differences have been identified in static files.")
@@ -89,7 +82,6 @@ def main():
             print("Validate and move these files into your '_dev/' directory.")
         else:
             logging.debug("No files found to update")
-        # Provide information on NEW files
         if new_files:
             logging.debug("New files found and downloaded")
             print(
@@ -103,7 +95,6 @@ def main():
         logging.debug("Local version and release version are the same")
         print("This version is up to date.")
 
-    # Check requirements are the same
     new_requirements = []
     try:
         with open(REQUIREMENTS, "r") as file:
@@ -137,13 +128,11 @@ def main():
 
 
 def update_static_files():
-    """Checks local files against remote for new and different files, downloads to '_dev/updates'"""
     files, paths = get_local_files_and_paths()
     new_file_list = []
 
     for item in query_api(GITHUB_API_DEV_DIR).json():
         logging.debug(f"Checking {item['name']}")
-        # Checks existing files in '_dev' Sphinx Stack static root for changed SHA
         if item["name"] in files and item["type"] == "file":
             index = files.index(item["name"])
             if item["sha"] != get_git_revision_hash(paths[index]):
@@ -160,7 +149,6 @@ def update_static_files():
                     print("WARNING\n")
             else:
                 logging.debug("File hashes are equal")
-        # Checks nested files '_dev/**/**.*' for changed SHA (single level of depth)
         elif item["type"] == "dir":
             logging.debug(item["name"] + " is a directory")
             for nested_item in query_api(f"{GITHUB_API_DEV_DIR}/{item['name']}").json():
@@ -177,7 +165,6 @@ def update_static_files():
                                 SPHINX_UPDATE_DIR, item["name"], nested_item["name"]
                             ),
                         )
-                # Downloads NEW nested files
                 else:
                     logging.debug(f"No local version found of {nested_item['name']}")
                     if nested_item["type"] == "file":
@@ -188,7 +175,6 @@ def update_static_files():
                                 SPHINX_UPDATE_DIR, item["name"], nested_item["name"]
                             ),
                         )
-        # Downloads NEW files in '_dev' Sphinx Stack static root
         else:
             if item["type"] == "file":
                 logging.debug(f"No local version found of {item['name']}")
@@ -197,16 +183,13 @@ def update_static_files():
                 )
                 if item["name"] != "version":
                     new_file_list.append(item["name"])
-    # Writes return value for parent function
     if os.path.exists(os.path.join(SPHINX_UPDATE_DIR)):
         logging.debug("Files have been downloaded")
         files_updated = True
     else:
         logging.debug("No downloads found")
         files_updated = False
-    # Writes return value for parent function
     if new_file_list != []:
-        # Provides more information on new files
         with open(f"{SPHINX_DIR}/NEWFILES.txt", "w") as f:
             for entry in new_file_list:
                 f.write(f"{entry}\n")
@@ -215,16 +198,12 @@ def update_static_files():
     return files_updated, False
 
 
-# Checks git hash of a file
 def get_git_revision_hash(file) -> str:
-    """Get SHA of local files"""
     logging.debug(f"Getting hash of {os.path.basename(file)}")
     return subprocess.check_output(["git", "hash-object", file]).decode("ascii").strip()
 
 
-# Examines local files
 def get_local_files_and_paths():
-    """Identify '_dev' local files and paths"""
     logging.debug("Checking local files and paths")
     try:
         files = []
@@ -242,9 +221,7 @@ def get_local_files_and_paths():
         raise RuntimeError("get_local_files_and_paths()") from e
 
 
-# General API query with timeout and RequestException
 def query_api(url):
-    """Query an API with a globally set timeout"""
     logging.debug(f"Querying {url}")
     try:
         r = requests.get(url, timeout=TIMEOUT)
@@ -253,9 +230,7 @@ def query_api(url):
         raise RuntimeError(f"Failed query_api(): {url}") from e
 
 
-# General file download function
 def download_file(url, output_path):
-    """Download a file to a specified path"""
     logging.debug(f"Downloading {os.path.basename(output_path)}")
     try:
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -267,4 +242,4 @@ def download_file(url, output_path):
 
 
 if __name__ == "__main__":
-    sys.exit(main())  # Keep return code
+    sys.exit(main())

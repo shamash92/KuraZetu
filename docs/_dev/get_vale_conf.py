@@ -8,7 +8,6 @@ import sys
 import logging
 import argparse
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
@@ -20,7 +19,6 @@ DEV_DIR = os.path.join(os.getcwd(), "_dev")
 GITHUB_REPO = "canonical/documentation-style-guide"
 GITHUB_CLONE_URL = f"https://github.com/{GITHUB_REPO}.git"
 
-# Source paths to copy from repo
 VALE_FILE_LIST = [
     "styles/Canonical",
     "styles/config/vocabularies/Canonical",
@@ -45,7 +43,6 @@ def clone_repo_and_copy_paths(file_source_dest, overwrite=False):
         logging.error("No files to copy")
         return False
 
-    # Create temporary directory on disk for cloning
     temp_dir = tempfile.mkdtemp()
     logging.info("Cloning repository <%s> to temporary directory: %s", GITHUB_REPO, temp_dir)
     clone_cmd = ["git", "clone", "--depth", "1", GITHUB_CLONE_URL, temp_dir]
@@ -62,7 +59,6 @@ def clone_repo_and_copy_paths(file_source_dest, overwrite=False):
         logging.error("Git clone failed: %s", e.stderr)
         return False
 
-    # Copy files from the cloned repository to the destination paths
     is_copy_success = True
     for source, dest in file_source_dest.items():
         source_path = os.path.join(temp_dir, source)
@@ -76,7 +72,6 @@ def clone_repo_and_copy_paths(file_source_dest, overwrite=False):
             is_copy_success = False
             logging.error("Failed to copy %s to %s", source_path, dest)
 
-    # Clean up temporary directory
     logging.info("Cleaning up temporary directory: %s", temp_dir)
     shutil.rmtree(temp_dir)
 
@@ -94,13 +89,11 @@ def copy_files_to_path(source_path, dest_path, overwrite=False):
     Returns:
         bool: True if copy was successful, False otherwise
     """
-    # Skip if source file doesn't exist
     if not os.path.exists(source_path):
         logging.warning("Source path not found: %s", source_path)
         return False
 
     logging.info("Copying %s to %s", source_path, dest_path)
-    # Handle existing files
     if os.path.exists(dest_path):
         if overwrite:
             logging.info("  Destination exists, overwriting: %s", dest_path)
@@ -111,15 +104,12 @@ def copy_files_to_path(source_path, dest_path, overwrite=False):
         else:
             logging.info("  Destination exists, skip copying (use overwrite=True to replace): %s",
                          dest_path)
-            return True     # Skip copying
+            return True
 
-    # Copy the source to destination
     try:
         if os.path.isdir(source_path):
-            # entire directory
             shutil.copytree(source_path, dest_path)
         else:
-            # individual files
             shutil.copy2(source_path, dest_path)
         return True
     except (shutil.Error, OSError) as e:
@@ -132,13 +122,10 @@ def parse_arguments():
     return parser.parse_args()
 
 def main():
-    # Define local directory paths
     vale_files_dict = {file: os.path.join(DEV_DIR, file) for file in VALE_FILE_LIST}
 
-    # Parse command line arguments, default to overwrite_enabled = True
     overwrite_enabled = not parse_arguments().no_overwrite
 
-    # Download into /tmp through git clone
     if not clone_repo_and_copy_paths(vale_files_dict, overwrite=overwrite_enabled):
         logging.error("Failed to download files from repository")
         return 1
@@ -148,4 +135,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())  # Keep return code
+    sys.exit(main())
