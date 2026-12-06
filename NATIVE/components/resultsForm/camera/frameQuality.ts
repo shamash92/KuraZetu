@@ -30,7 +30,6 @@ const BLOWN_OUT = 245;
  */
 const EDGE_INSET = 0.2;
 
-/** A small, tightly-packed grayscale copy of a frame. */
 export interface LumaThumbnail {
     data: Uint8Array;
     width: number;
@@ -93,7 +92,6 @@ export function extractLumaThumbnail(
  */
 const SMOOTHING = 0.3;
 
-/** Blend a new reading into the running average. */
 export function smoothQuality(
     previous: FrameQuality | null,
     next: FrameQuality,
@@ -145,7 +143,6 @@ const THRESHOLDS = {
     glareBad: 0.05,
 };
 
-/** Whether the page is too dark to read: the "Too dark" brightness grade. */
 export function isTooDark(quality: FrameQuality): boolean {
     return quality.brightness < THRESHOLDS.brightnessDark;
 }
@@ -261,7 +258,6 @@ export function analyseLumaPlane(
             lumaSum += centre;
             if (centre >= BLOWN_OUT) blownCount++;
 
-            // Discrete Laplacian over the strided neighbourhood.
             const laplacian =
                 4 * centre -
                 bytes[row + x - STEP] -

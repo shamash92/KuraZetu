@@ -12,7 +12,6 @@ export type LocationPermission = "checking" | "granted" | "denied";
 export function useDeviceFix(active: boolean) {
     const [permission, setPermission] = useState<LocationPermission>("checking");
     const [fix, setFix] = useState<DeviceFix | null>(null);
-    // Bumped by retry() to ask again and restart locating.
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
@@ -28,7 +27,6 @@ export function useDeviceFix(active: boolean) {
                 return;
             }
             setPermission("granted");
-            // A fresh start each time the screen opens or Retry is tapped.
             setFix(null);
             const watch = await Location.watchPositionAsync(
                 {accuracy: Location.Accuracy.Highest, distanceInterval: 0},

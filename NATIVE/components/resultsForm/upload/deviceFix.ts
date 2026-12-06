@@ -8,7 +8,6 @@ export interface DeviceFix {
 /** The server cannot place an upload with a fix less precise than this. */
 export const MAX_ACCURACY_M = 100;
 
-/** Keep whichever fix is more accurate; a fix beats none. */
 export function moreAccurate(kept: DeviceFix | null, next: DeviceFix): DeviceFix {
     if (!kept || next.accuracy < kept.accuracy) return next;
     return kept;

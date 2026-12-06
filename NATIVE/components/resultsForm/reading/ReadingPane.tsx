@@ -15,7 +15,6 @@ interface ReadingPaneProps {
     onRetake: () => void;
 }
 
-/** The photo while the server reads it, or why it must be taken again. */
 export function ReadingPane({
     formName,
     imageUri,

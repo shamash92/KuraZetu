@@ -15,9 +15,11 @@ import {useEffect} from "react";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-// Timings ported from claude-design/mobile-auth-perk.html (the .si-tally block).
-// One cycle: strokes land one after another, the finished figure holds, the
-// whole thing fades, then a beat of empty paper before it starts over.
+/**
+ * Timings ported from claude-design/mobile-auth-perk.html (the .si-tally block).
+ * One cycle: strokes land one after another, the finished figure holds, the
+ * whole thing fades, then a beat of empty paper before it starts over.
+ */
 export const STROKE_STAGGER_MS = 165;
 export const STROKE_DRAW_MS = 210;
 export const HOLD_MS = 820;
@@ -81,7 +83,6 @@ interface IDrawnPathProps {
     strokeWidth: number;
 }
 
-/** One stroke that draws itself on, holds, then fades with the rest. */
 export default function DrawnPath({
     clock,
     durationMs,

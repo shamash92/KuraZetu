@@ -51,7 +51,6 @@ export interface DetectedDocument {
     corners: {x: number; y: number}[] | null;
     /** Largest contour found at all, ignoring the minimum-area threshold. */
     largestAreaFraction: number;
-    /** Diagnostics: total contours, and the corner count of the largest. */
     contourCount: number;
     bestPointCount: number;
 }
@@ -69,7 +68,6 @@ const MIN_AREA_FRACTION = 0.05;
  */
 const APPROX_EPSILON_RATIO = 0.02;
 
-/** Copy a point vector out to JavaScript, releasing each native point. */
 function readPoints(vector: PointVector) {
     const points: {x: number; y: number}[] = [];
     for (let index = 0; index < vector.length; index++) {

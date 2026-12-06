@@ -7,7 +7,6 @@ type SignupLoadingProps = {
     onBallotAnimationComplete?: () => void;
 };
 
-/** Shown while the account is being created and the completion scene plays. */
 export default function SignupLoading({
     onBallotAnimationComplete,
 }: SignupLoadingProps) {

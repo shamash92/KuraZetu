@@ -45,8 +45,10 @@ import useAuthStore from "@/app/_utils/auth/authStore";
 import {useNetworkStatus} from "@/app/_utils/device/useNetworkStatus";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 
-// Pins the sign-in screen on so the animation can be watched without racing a
-// real request. Development only — must be false on any branch that merges.
+/**
+ * Pins the sign-in screen on so the animation can be watched without racing a
+ * real request. Development only — must be false on any branch that merges.
+ */
 const PREVIEW_SIGNING_IN = false;
 
 const PHONE_DIGITS = 9;
@@ -101,9 +103,7 @@ export default function LoginScreen() {
         submit(phoneNumber, password);
     };
 
-    // National number digits only (without the +254 country code).
     const nationalNumber = phoneNumber.replace(/^\+254/, "");
-    // Shown in threes, the way the number is read out: 712 345 678.
     const groupedNumber = nationalNumber.replace(/(\d{3})(?=\d)/g, "$1 ");
     const handlePhoneChange = (text: string) => {
         const digits = text.replace(/[^0-9]/g, "").slice(0, PHONE_DIGITS);
@@ -313,7 +313,6 @@ const styles = StyleSheet.create({
     form: {
         marginTop: 24,
     },
-    // Pushed to the foot of the screen.
     disclaimer: {
         marginTop: "auto",
         paddingTop: 24,

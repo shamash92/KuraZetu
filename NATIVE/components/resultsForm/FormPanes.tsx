@@ -13,7 +13,6 @@ import {CaptureTips} from "./tips/CaptureTips";
 import type {ResultsFormCandidate} from "./types";
 import {SubmitBlocked} from "./upload/SubmitBlocked";
 
-/** The screen below the header: one per step of the form. */
 export function FormPanes({
     visible,
     formName,
@@ -56,7 +55,6 @@ export function FormPanes({
     const {capturedImage} = capture;
     const step = reading.step;
 
-    /** The person's photo and the server's copy with arrows, when there is one. */
     const markedPhoto = (marked: string | null) =>
         marked && capturedImage && userToken
             ? {marked, plain: capturedImage, token: userToken}

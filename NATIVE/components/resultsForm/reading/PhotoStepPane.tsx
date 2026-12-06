@@ -11,7 +11,6 @@ interface PhotoStepPaneProps {
     onCapture: () => void;
 }
 
-/** The first step: photograph the form. The figures are read from the photo. */
 export function PhotoStepPane({formName, onCapture}: PhotoStepPaneProps) {
     return (
         <View style={styles.body}>
@@ -46,7 +45,6 @@ const styles = StyleSheet.create({
         letterSpacing: -1,
         color: perk.ink,
     },
-    // The drawing fills the space between the heading and the button.
     art: {
         flex: 1,
         height: undefined,

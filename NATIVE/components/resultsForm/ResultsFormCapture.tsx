@@ -70,20 +70,11 @@ interface ResultsFormCaptureProps {
     /** The parent is uploading: Submit shows progress and ignores taps. */
     submitting?: boolean;
     onSubmit: (submission: ResultsFormSubmission) => void;
-    /**
-     * Extra gate beyond the built-in rule (a photo plus all three digits
-     * typed in every box).
-     * Return false to keep the submit button disabled.
-     */
+    /** Extra Submit check on top of the photo and filled boxes; false keeps Submit off. */
     canSubmit?: (state: VoteEntryState) => boolean;
 }
 
-/**
- * Shared results form capture + vote-entry sheet, for any level. Owns the
- * camera, the per-candidate vote inputs and the running total; the parent
- * supplies the candidate list and handles what happens on submit (API upload,
- * counter-evidence check, ...).
- */
+/** Camera and vote entry for any race; the parent supplies candidates and handles Submit. */
 export function ResultsFormCapture({
     visible,
     onClose,
@@ -136,7 +127,6 @@ export function ResultsFormCapture({
               ? "location"
               : null;
 
-    // Reset the form each time the sheet opens (render-phase state adjustment).
     if (visible && !wasVisible) {
         setWasVisible(true);
         entry.clear();

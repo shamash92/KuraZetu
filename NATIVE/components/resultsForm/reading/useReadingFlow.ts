@@ -12,10 +12,6 @@ const NOT_READ = "The form could not be read. Type the results from the form.";
 /** Shown when an agreeing photo has no outcome from the server. */
 const NOT_CHECKED = "Your photo could not be checked.";
 
-/**
- * The accepted photo's reading on the server, and what the person chose
- * after it: agree, disagree, continue past a changed form, or type anyway.
- */
 export function useReadingFlow({
     userToken,
     stationCode,
@@ -30,7 +26,6 @@ export function useReadingFlow({
     level: TLevelTabs;
     /** The earlier upload the person agrees with, from the parent. */
     agreeWith: string | null;
-    /** Put a reading's figures in the boxes; returns the boxes left empty. */
     fillBoxes: (prefill: Reading["prefill"] | null) => string[];
     clearBoxes: () => void;
     /** Whether this is still the accepted photo, not retaken or closed. */
@@ -45,7 +40,6 @@ export function useReadingFlow({
     const agreeTarget = agreeWith ?? agreedAfter;
     const agreeing = !!agreeTarget && !disagreed;
 
-    /** The boxes, prefilled from the reading or empty. */
     const fillFromReading = (reading: Reading | null, checkId: string | null) => {
         const read = reading?.status === "done";
         const unread = fillBoxes(read ? reading.prefill : null);
@@ -169,14 +163,12 @@ export function useReadingFlow({
         finishReading(ended === "gave_up" ? null : ended, pollingId, lastChecks);
     }
 
-    /** Keep the photo and type the results from it. */
     const disagree = () => {
         if (step?.kind !== "agreement") return;
         setDisagreed(true);
         fillFromReading(step.reading, step.checkId);
     };
 
-    /** Agree with the earlier upload the reading matched, using this photo. */
     const agreeInstead = async () => {
         if (step?.kind !== "read" || !step.sameAs || !step.checkId) return;
         if (!userToken) return;
@@ -201,13 +193,11 @@ export function useReadingFlow({
         setStep({kind: "reading", checkId, checks: outcome.reading.checks ?? null});
     };
 
-    /** Go on to the results after seeing where the form looks changed. */
     const continueChanged = () => {
         if (step?.kind !== "read") return;
         setStep({...step, formChanged: null});
     };
 
-    /** Type the results even though they match an earlier upload. */
     const typeAnyway = () => {
         if (step?.kind !== "read") return;
         setStep({...step, sameAs: null});

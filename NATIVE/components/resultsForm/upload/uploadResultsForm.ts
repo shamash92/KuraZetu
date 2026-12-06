@@ -31,7 +31,6 @@ export type UploadOutcome =
     | {kind: "signed_out"}
     | {kind: "failed"};
 
-/** Send one results form photo and its tally to the server. */
 export async function uploadResultsForm(upload: ResultsFormUpload): Promise<UploadOutcome> {
     const photo = upload.checkId ? null : await fitPhoto(upload.image);
 

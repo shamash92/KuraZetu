@@ -5,10 +5,9 @@ import React, {useEffect, useState} from "react";
 
 import {MaterialIcons} from "@expo/vector-icons";
 
-// Optional: Maasai-inspired accent colors
 const colors = {
-    primary: "#B22222", // Maasai red
-    background: "#FFF8F0", // Soft warm tone
+    primary: "#B22222",
+    background: "#FFF8F0",
     text: "#2F2F2F",
     button: "#DC143C",
 };
@@ -18,7 +17,6 @@ export default function UpdateCheckerModal() {
 
     useEffect(() => {
         async function checkForUpdate() {
-            // Only check for updates in production
             if (__DEV__) {
                 return;
             }

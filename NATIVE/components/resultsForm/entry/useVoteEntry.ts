@@ -4,7 +4,6 @@ import type {ResultsFormCandidate} from "../types";
 import {type Reading, fillBoxes} from "../reading/prefill";
 import {toCount} from "./voteCount";
 
-/** What the parent's extra Submit gate is given. */
 export interface VoteEntryState {
     votes: Record<string, number>;
     rejectedVotes: number;
@@ -12,7 +11,6 @@ export interface VoteEntryState {
     hasImage: boolean;
 }
 
-/** The vote boxes, their total, and whether Submit is allowed. */
 export function useVoteEntry({
     candidates,
     maxVotes,
@@ -47,14 +45,12 @@ export function useVoteEntry({
     // A form where every box is 0 has not been entered.
     const submitEnabled = hasImage && total > 0 && total <= maxVotes && extraGate;
 
-    /** Empty every box. */
     const clear = () => {
         setVotes({});
         setRejectedVotes("");
         setDisputedVotes("");
     };
 
-    /** Put a reading's figures in the boxes; returns the boxes it left empty. */
     const fill = (prefill: Reading["prefill"] | null): string[] => {
         const boxes = fillBoxes(
             prefill,

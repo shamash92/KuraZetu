@@ -14,7 +14,6 @@ interface VoteCountRowProps {
     tooMany?: boolean;
     /** The photo's reading left this box for the person to fill. */
     unread?: boolean;
-    /** Boxes to type in; otherwise the count with an edit button. */
     editing?: boolean;
     /** Type straight away: the boxes opened from the edit button. */
     autoFocus?: boolean;

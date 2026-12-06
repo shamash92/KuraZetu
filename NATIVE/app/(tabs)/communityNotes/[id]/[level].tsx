@@ -49,8 +49,8 @@ interface IPollingStationExtraData {
     rejected_objected_to_votes: number;
     rejected_votes: number;
     valid_votes_cast: number;
-    form_34A: string | null; // Optional, as it may not always be present
-    registered_voters: number; // Optional, as it may not always be present
+    form_34A: string | null;
+    registered_voters: number;
 }
 
 /** A request with no answer by then is treated as failed, with Try again. */
@@ -152,7 +152,6 @@ export default function LevelResultsScreen() {
 
     const levelLabel = LEVEL_LABELS[level];
 
-    // Context only: which centre and stream these results belong to.
     const stationHeader = station ? (
         <View style={styles.stationHeader}>
             <Text style={styles.stationName} numberOfLines={2}>

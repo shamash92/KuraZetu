@@ -21,7 +21,6 @@ const MIN_PAGE_COVERAGE = 0.35;
 const MIN_PAGE_ASPECT = 0.45;
 const MAX_PAGE_ASPECT = 1.0;
 
-/** The size and shape of the page found in a frame. */
 export type PageOutline = {
     areaFraction: number;
     aspectRatio: number;
@@ -30,7 +29,6 @@ export type PageOutline = {
 /** The person's light setting; null when the phone has no torch. */
 export type LightSetting = "off" | "auto" | "on";
 
-/** One smoothed measurement of a preview frame. */
 export type GateReading = {
     quality: FrameQuality;
     document: PageOutline | null;
@@ -55,12 +53,9 @@ export type CaptureGateState = {
 /** `anyway` offers a photograph without the quality check. */
 export type ShutterState = "waiting" | "ready" | "anyway";
 
-/** The one line of guidance on the camera screen. */
 export type Guidance = {
     label: string;
-    /** One thing the person should do, or null when nothing is needed. */
     hint: string | null;
-    /** True when the frame is usable. */
     ok: boolean;
     /** True while a usable frame must stay still before the shutter is ready. */
     settling?: boolean;
@@ -97,7 +92,6 @@ function isUsable(reading: GateReading) {
     return assessQuality(reading.quality).ok && isPageCovered(reading.document);
 }
 
-/** What the camera screen shows before the camera opens. */
 export const INITIAL_CAPTURE_VIEW: CaptureGateView = {
     guidance: null,
     bracket: "bad",
@@ -106,7 +100,6 @@ export const INITIAL_CAPTURE_VIEW: CaptureGateView = {
     torchOn: false,
 };
 
-/** Start a new gate when the camera opens, on retake, or after a reset. */
 export function startCaptureGate(nowMs: number): CaptureGateState {
     return {
         openedAtMs: nowMs,
@@ -224,11 +217,8 @@ function describeView(
 }
 
 /**
- * Advance the gate and say what the camera screen shows.
- *
- * Call it with each measured frame, and with no reading once a second so
- * Capture anyway appears even when no frame is measured. Pure: the caller
- * owns the camera, the clock and the vibration.
+ * Call with each frame, and with no reading once a second so Capture anyway
+ * still appears. Pure: the caller owns the camera, clock and vibration.
  */
 export function advanceCaptureGate(
     previous: CaptureGateState,

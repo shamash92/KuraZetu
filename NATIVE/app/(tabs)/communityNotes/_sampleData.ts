@@ -1,5 +1,4 @@
 export const sampleElectionData = {
-    // Polling Station Details
     pollingStation: "NAKA PRIMARY SCHOOL",
     pollingStationCode: "048 - 2 of 2",
     ward: "NAKURU TOWN EAST",
@@ -9,11 +8,9 @@ export const sampleElectionData = {
     county: "NAKURU",
     countyCode: "032",
 
-    // Form Details
     form34AImage: require("../../../assets/images/sample.jpg"),
     formNumber: "1297823",
 
-    // Election Results
     candidates: [
         {
             name: "JANE DOE",
@@ -37,22 +34,18 @@ export const sampleElectionData = {
         {name: "FRANK BLUE", party: "ODM", votes: 10},
     ],
 
-    // Vote Summary
     totalValidVotes: 405,
     rejectedVotes: 5,
     disputedVotes: 0,
     totalVotesCast: 405,
 
-    // Polling Station Counts
     registeredVoters: 630,
     rejectedBallotPapers: 5,
     rejectionObjectedBallotPapers: 0,
 
-    // Officials
     presidingOfficer: "ENOCK MBOYA",
     deputyPresidingOfficer: "MAGARET WAIRIMU",
 
-    // Timestamps
     declarationDate: "26/10/17",
     declarationTime: "Process was successful",
 };

@@ -1,4 +1,3 @@
-// Legacy standalone color values and misc constants.
 
 export const orangeColor = "#BB8700";
 

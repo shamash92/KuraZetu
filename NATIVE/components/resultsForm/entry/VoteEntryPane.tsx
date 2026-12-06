@@ -377,7 +377,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 8,
     },
-    // Counting down: the next tap is closer to sending.
     submitArmed: {
         backgroundColor: perk.limeDeep,
     },

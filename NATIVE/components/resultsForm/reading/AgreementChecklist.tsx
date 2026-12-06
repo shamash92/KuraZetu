@@ -4,11 +4,6 @@ import {Check, Minus, X} from "lucide-react-native";
 import type {AgreementCheck} from "./prefill";
 import {perk} from "@/app/_utils/colors";
 
-/**
- * What the server checks on a photo taken to agree with an earlier upload,
- * one line each. A line spins until its check ends, then shows a tick or a
- * cross, and any figure that differs underneath.
- */
 export function AgreementChecklist({
     checks,
     ended = false,

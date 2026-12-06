@@ -28,22 +28,15 @@ type AgreementPaneProps =
           checks: AgreementCheck[] | null;
           /** With differences: the photo with an arrow at each one, and without. */
           photo: {marked: string; plain: string; token: string} | null;
-          /** The server's sentence about the photo. */
           message: string;
           /** The photo matches the earlier upload: it can be submitted. */
           agrees: boolean;
           submitting: boolean;
           onSubmit: () => void;
           onRetake: () => void;
-          /** Type the results from this photo instead. */
           onDisagree: () => void;
       };
 
-/**
- * Agreeing with an earlier upload: each check on the photo, one line each,
- * while it runs and once it has ended. Then Submit when the photo matches;
- * otherwise Retake photo or Disagree.
- */
 export function AgreementPane(props: AgreementPaneProps) {
     const [showComments, setShowComments] = useState(true);
     const {height} = useWindowDimensions();

@@ -11,7 +11,6 @@ export function ResultsTable({
     results: IPollingStationResult[];
     title?: string;
 }) {
-    // Sort candidates by votes in descending order
     const sortedCandidates = [...results].sort((a, b) => b.votes - a.votes);
     const totalVotes = results.reduce((sum, candidate) => sum + candidate.votes, 0);
 

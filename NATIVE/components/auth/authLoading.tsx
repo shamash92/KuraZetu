@@ -20,7 +20,6 @@ const STATUS_FADE_MS = 180;
 const SWEEP_MS = 1700;
 const SWEEP_EASING = Easing.bezier(0.66, 0, 0.34, 1);
 
-/** Indeterminate bar: a short segment sweeping the full track, forever. */
 export function ProgressSweep() {
     const [trackWidth, setTrackWidth] = useState(0);
     const shift = useSharedValue(0);
@@ -52,7 +51,6 @@ export function ProgressSweep() {
     );
 }
 
-/** Cycles the status line, cross-fading rather than cutting between them. */
 function StatusCycler({lines}: {lines: string[]}) {
     const [index, setIndex] = useState(0);
     const opacity = useSharedValue(1);
@@ -75,7 +73,6 @@ function StatusCycler({lines}: {lines: string[]}) {
 }
 
 interface IAuthLoadingProps {
-    /** The line-art animation that fills the middle of the screen. */
     scene: React.ReactNode;
     /** Display-weight line, for waits that deserve a sentence. */
     headline?: string;

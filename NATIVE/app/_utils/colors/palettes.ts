@@ -1,6 +1,4 @@
-// Numbered color scales (50–900).
 
-// Primary colors
 export const PRIMARY = {
     50: "#E9F0FF",
     100: "#D0E1FF",
@@ -14,7 +12,6 @@ export const PRIMARY = {
     900: "#050D1D",
 };
 
-// Neutral/Gray
 export const NEUTRAL = {
     50: "#F9FAFB",
     100: "#F3F4F6",
@@ -28,7 +25,6 @@ export const NEUTRAL = {
     900: "#111827",
 };
 
-// Success
 export const SUCCESS = {
     50: "#ECFDF5",
     100: "#D1FAE5",
@@ -36,7 +32,6 @@ export const SUCCESS = {
     700: "#047857",
 };
 
-// Warning
 export const WARNING = {
     50: "#FFFBEB",
     100: "#FEF3C7",
@@ -44,7 +39,6 @@ export const WARNING = {
     700: "#B45309",
 };
 
-// Error
 export const ERROR = {
     50: "#FEF2F2",
     100: "#FEE2E2",

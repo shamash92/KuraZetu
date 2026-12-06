@@ -10,7 +10,6 @@
  */
 const READING_TIMEOUT_SECONDS = 2;
 
-/** Whether the reading in flight since `startedSeconds` should be given up. */
 export function isReadingOverdue(startedSeconds: number, nowSeconds: number) {
     "worklet";
     return (

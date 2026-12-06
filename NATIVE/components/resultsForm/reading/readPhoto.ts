@@ -10,7 +10,6 @@ import type {Reading} from "./prefill";
 
 const READING_URL = `${apiBaseURL}/api/results/read/`;
 
-/** How often the phone asks for the reading. */
 const ASK_EVERY_MS = 2000;
 /**
  * When the phone stops asking. The server marks a reading still running
@@ -35,7 +34,6 @@ export async function startReading(upload: {
     stationCode: string;
     race: string;
     image: string;
-    /** The earlier upload the person agrees with. */
     reference?: string | null;
 }): Promise<StartOutcome> {
     const photo = await fitPhoto(upload.image);
@@ -118,7 +116,6 @@ export function useReading(
     token: string | null,
     checkId: string | null,
 ): {ended: Reading | "gave_up" | null; latest: Reading | null} {
-    /** The reading the phone stopped asking for. */
     const [gaveUpOn, setGaveUpOn] = useState<string | null>(null);
     useEffect(() => {
         if (!checkId) return;
