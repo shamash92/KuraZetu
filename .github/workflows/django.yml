@@ -7,8 +7,8 @@ on:
     push:
         branches: [main]
         paths:
-            - 'src/**' # The Django project
-            - '!src/ui/**' # ...minus the web frontend's JS/TS assets
+            - 'src/**'
+            - '!src/ui/**'
             - 'src/ui/**.py' # ...but src/ui is a Django app too, so keep its Python
             - '.github/workflows/django.yml'
     pull_request:
@@ -29,7 +29,7 @@ jobs:
 
         services:
             postgres:
-                image: postgis/postgis:14-3.3 # Use PostgreSQL 14 with PostGIS
+                image: postgis/postgis:14-3.3
                 env:
                     POSTGRES_USER: test_admin
                     POSTGRES_PASSWORD: kurazetu_password
@@ -41,12 +41,6 @@ jobs:
                     --health-timeout=5s --health-retries=5
 
         steps:
-            #   - uses: huaxk/postgis-action@v1
-            #     with:
-            #       postgresql version: "11" # See https://https://hub.docker.com/r/mdillon/postgis for available versions, if it is not specified, use the default value 'latest'
-            #       postgresql password: "community_password" # This environment variable sets the superuser password for PostgreSQL, maybe string or secrets, the default superuser is defined by the input environment variable: postgresql user.
-            #       postgresql user: "test_admin" # This optional environment variable is used in conjunction with postgresql password to set a user and its password. This variable will create the specified user with superuser power and a database with the same name. If it is not specified, then the default user of 'postgres' will be used.
-            #       postgresql db: "community_test_db" # This optional environment variable can be used to define a different name for the default database that is created when the image is first started. If it is not specified, then the value of postgresql user will be used.
             - uses: actions/checkout@v2
             - name: Set up Python ${{ matrix.python-version }}
               uses: actions/setup-python@v1
