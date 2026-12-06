@@ -3922,6 +3922,11 @@ expo-updates@~57.0.29:
     nullthrows "^1.1.1"
     resolve-from "^5.0.0"
 
+expo-video@~57.0.5:
+  version "57.0.5"
+  resolved "https://registry.yarnpkg.com/expo-video/-/expo-video-57.0.5.tgz#d992ac58d2ad765c9b32234327e0037efe4fb11e"
+  integrity sha512-VK2o+d6rb+tVeL2DI6d0F58pRV8d8bctLpOrMJEHRYtMIK5iwvjjrRx2mciYN8/d04SgWC8TkI+wuZ8Sbp/yuA==
+
 expo-web-browser@~57.0.3:
   version "57.0.3"
   resolved "https://registry.yarnpkg.com/expo-web-browser/-/expo-web-browser-57.0.3.tgz#adc332852ef29546de2fa47ba33ce4df9137f98e"

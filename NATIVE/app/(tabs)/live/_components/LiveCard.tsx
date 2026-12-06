@@ -6,14 +6,26 @@ import {CARD, INK_SOFT, RED} from "@/app/_utils/colors";
 import {windowHeight} from "@/app/_utils/device/screenDimensions";
 
 import type {SampleStream} from "../_sampleData";
+import {StreamVideo} from "./StreamVideo";
 
 // Keeps the details above the floating tab bar on every screen size.
 const DETAILS_BOTTOM = windowHeight * 0.14;
 
-// One stream filling the feed page (LS3 rule 10). The video comes in P4.
-export function LiveCard({stream, height}: {stream: SampleStream; height: number}) {
+// One stream filling the feed page (LS3 rule 10). Only the active card plays.
+export function LiveCard({
+    stream,
+    height,
+    active,
+    playbackUrl,
+}: {
+    stream: SampleStream;
+    height: number;
+    active: boolean;
+    playbackUrl: string | null;
+}) {
     return (
         <View style={[styles.card, {height}]}>
+            {active && <StreamVideo url={playbackUrl} />}
             <LinearGradient
                 colors={["transparent", "rgba(0,0,0,0.85)"]}
                 style={styles.gradient}
