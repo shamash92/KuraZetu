@@ -18,10 +18,10 @@ export const AREA_TABS: ReadonlyArray<{key: AreaTab; label: string}> = [
     {key: "station", label: "Station"},
 ];
 
-const likii: Array<SampleStream> = [
+const constituencyOnly: Array<SampleStream> = [
     {
         id: "s1",
-        centreName: "Likii Primary School",
+        centreName: "Sample Centre B",
         streamNumber: 1,
         streamerName: "Streamer Name",
         role: "Party agent",
@@ -29,7 +29,7 @@ const likii: Array<SampleStream> = [
     },
     {
         id: "s2",
-        centreName: "Likii Primary School",
+        centreName: "Sample Centre B",
         streamNumber: 2,
         streamerName: "Streamer Name",
         role: "Media",
@@ -37,10 +37,10 @@ const likii: Array<SampleStream> = [
     },
 ];
 
-const nanyuki: Array<SampleStream> = [
+const ward: Array<SampleStream> = [
     {
         id: "s3",
-        centreName: "Nanyuki Primary School",
+        centreName: "Sample Centre A",
         streamNumber: 1,
         streamerName: "Streamer Name",
         role: "Party agent",
@@ -48,10 +48,10 @@ const nanyuki: Array<SampleStream> = [
     },
 ];
 
-const laikipia: Array<SampleStream> = [
+const countyOnly: Array<SampleStream> = [
     {
         id: "s4",
-        centreName: "Rumuruti Secondary School",
+        centreName: "Sample Centre C",
         streamNumber: 3,
         streamerName: "Streamer Name",
         role: "Party agent",
@@ -59,11 +59,13 @@ const laikipia: Array<SampleStream> = [
     },
 ];
 
-// Every tab includes the narrower ones. The home station has no stream, so
-// the Polling station tab shows the empty state.
+// Made-up streams until the feed API exists; no real centre is named, so no
+// real place is tied to a made-up streamer. Every tab includes the narrower
+// ones. The home station has no stream, so the Station tab shows the empty
+// state.
 export const SAMPLE_STREAMS: Record<AreaTab, ReadonlyArray<SampleStream>> = {
     station: [],
-    ward: nanyuki,
-    constituency: [...nanyuki, ...likii],
-    county: [...nanyuki, ...likii, ...laikipia],
+    ward,
+    constituency: [...ward, ...constituencyOnly],
+    county: [...ward, ...constituencyOnly, ...countyOnly],
 };
