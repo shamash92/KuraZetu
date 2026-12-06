@@ -11,7 +11,7 @@ import {StreamVideo} from "./StreamVideo";
 // Keeps the details above the floating tab bar on every screen size.
 const DETAILS_BOTTOM = windowHeight * 0.14;
 
-// One stream filling the feed page (LS3 rule 10). Only the active card plays.
+// One stream filling the whole feed page. Only the active card plays.
 export function LiveCard({
     stream,
     height,
