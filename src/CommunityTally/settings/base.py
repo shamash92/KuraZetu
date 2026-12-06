@@ -64,7 +64,16 @@ THIRD_PARTY_APPS = [
 if DEBUG:
     THIRD_PARTY_APPS.append("django_browser_reload")
 
-MY_APPS = ["accounts", "stations", "ui", "results", "historical", "blog", "specs"]
+MY_APPS = [
+    "accounts",
+    "stations",
+    "ui",
+    "results",
+    "historical",
+    "blog",
+    "specs",
+    "live",
+]
 
 INSTALLED_APPS = DEFAULT_APPS + THIRD_PARTY_APPS + MY_APPS
 
@@ -609,3 +618,8 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True
 CELERY_TASK_TRACK_STARTED = True
+
+# The shared Amazon IVS development channel. Only served while DEBUG is on.
+AWS_IVS_INGEST_SERVER_URL = config("AWS_IVS_INGEST_SERVER_URL", default="")
+AWS_IVS_STREAM_KEY = config("AWS_IVS_STREAM_KEY", default="")
+AWS_IVS_PLAYBACK_URL = config("AWS_IVS_PLAYBACK_URL", default="")
