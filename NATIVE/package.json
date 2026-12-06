@@ -45,6 +45,7 @@
         "expo-symbols": "~57.0.3",
         "expo-system-ui": "~57.0.4",
         "expo-updates": "~57.0.29",
+        "expo-video": "~57.0.5",
         "expo-web-browser": "~57.0.3",
         "lottie-react-native": "~7.3.1",
         "lucide-react-native": "^0.510.0",

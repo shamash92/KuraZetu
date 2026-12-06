@@ -1,12 +1,14 @@
-import React, {useRef, useState} from "react";
-import {FlatList, Pressable, StyleSheet, Text, View} from "react-native";
+import React, {useCallback, useRef, useState} from "react";
+import {FlatList, Pressable, StyleSheet, Text, View, type ViewToken} from "react-native";
+import {useIsFocused} from "expo-router";
 import PagerView from "react-native-pager-view";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 
 import {CARD, INK, INK_SOFT} from "@/app/_utils/colors";
 
 import {LiveCard} from "./_components/LiveCard";
-import {AREA_TABS, SAMPLE_STREAMS, type AreaTab} from "./_sampleData";
+import {useDevChannel} from "./_hooks/useDevChannel";
+import {AREA_TABS, SAMPLE_STREAMS, type AreaTab, type SampleStream} from "./_sampleData";
 
 // Opens on the narrowest tab; the tabs run County to Polling station (LS3 rule 2).
 const START_TAB = AREA_TABS.length - 1;
@@ -15,6 +17,10 @@ export default function LiveScreen() {
     const insets = useSafeAreaInsets();
     const pager = useRef<PagerView>(null);
     const [tabIndex, setTabIndex] = useState(START_TAB);
+    // Nothing plays while another bottom-bar tab is open.
+    const focused = useIsFocused();
+    // Every sample card plays the dev channel until the feed API exists.
+    const playbackUrl = useDevChannel();
 
     function goToTab(index: number) {
         setTabIndex(index);
@@ -33,6 +39,8 @@ export default function LiveScreen() {
                     <View key={tab.key} style={styles.pager}>
                         <AreaFeed
                             area={tab.key}
+                            playing={focused && index === tabIndex}
+                            playbackUrl={playbackUrl}
                             onWiderTab={index > 0 ? () => goToTab(index - 1) : null}
                             widerLabel={index > 0 ? AREA_TABS[index - 1].label : null}
                         />
@@ -65,17 +73,32 @@ export default function LiveScreen() {
     );
 }
 
+const VIEWABILITY = {itemVisiblePercentThreshold: 80};
+
 function AreaFeed({
     area,
+    playing,
+    playbackUrl,
     onWiderTab,
     widerLabel,
 }: {
     area: AreaTab;
+    playing: boolean;
+    playbackUrl: string | null;
     onWiderTab: (() => void) | null;
     widerLabel: string | null;
 }) {
     const [pageHeight, setPageHeight] = useState(0);
     const streams = SAMPLE_STREAMS[area];
+    const [activeId, setActiveId] = useState<string | null>(streams[0]?.id ?? null);
+
+    // The card that fills the screen after a swipe is the one that plays.
+    const onViewableItemsChanged = useCallback(
+        ({viewableItems}: {viewableItems: Array<ViewToken<SampleStream>>}) => {
+            if (viewableItems.length > 0) setActiveId(viewableItems[0].item.id);
+        },
+        [],
+    );
 
     if (streams.length === 0) {
         return (
@@ -96,7 +119,16 @@ function AreaFeed({
                 <FlatList
                     data={streams}
                     keyExtractor={(stream) => stream.id}
-                    renderItem={({item}) => <LiveCard stream={item} height={pageHeight} />}
+                    renderItem={({item}) => (
+                        <LiveCard
+                            stream={item}
+                            height={pageHeight}
+                            active={playing && item.id === activeId}
+                            playbackUrl={playbackUrl}
+                        />
+                    )}
+                    onViewableItemsChanged={onViewableItemsChanged}
+                    viewabilityConfig={VIEWABILITY}
                     pagingEnabled
                     showsVerticalScrollIndicator={false}
                     getItemLayout={(_, index) => ({length: pageHeight, offset: pageHeight * index, index})}
