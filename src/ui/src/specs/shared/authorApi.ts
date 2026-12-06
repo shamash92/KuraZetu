@@ -39,7 +39,6 @@ export type AuthorSpecification = AuthorEntry & {
     safe_listing_title: string;
     safe_listing_summary: string;
     superseded_by: string | null;
-    /** The slug of its document set. */
     document_set: string | null;
     stage: Stage;
     readers: Array<string>;
@@ -119,7 +118,6 @@ export function createDocumentSet(documentSet: Omit<DocumentSet, "slug">) {
     return send<DocumentSet>("POST", SPECS_AUTHOR_SETS_URL, documentSet);
 }
 
-/** Puts the named members of a set in the order given. */
 export function rearrangeDocumentSet(slug: string, specifications: Array<string>) {
     return send<null>("POST", documentSetOrderUrl(slug), {specifications});
 }

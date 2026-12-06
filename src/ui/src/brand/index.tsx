@@ -10,7 +10,6 @@ import {PAGE_GROUPS, PAGES} from "./registry";
 
 const BASE = "/ui/brand";
 
-/** Renders the guidelines page named in the URL. */
 export function BrandSection() {
     const {section} = useParams();
     const page = PAGES.find(({slug}) => slug === section);
@@ -40,7 +39,6 @@ function Pager({current}: {current: number}) {
     );
 }
 
-/** Site nav, the guidelines menu, the current page and links to its neighbours. */
 export default function BrandLayout() {
     const {pathname} = useLocation();
     const current = PAGES.findIndex(({slug}) => pathname.startsWith(`${BASE}/${slug}/`));

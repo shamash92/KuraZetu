@@ -14,7 +14,6 @@ export function documentSetPath(slug: string): string {
     return `/ui/specs/sets/${slug}/`;
 }
 
-/** Two digits, as a reading order is printed: `01`. */
 export function ordinal(index: number): string {
     return String(index + 1).padStart(2, "0");
 }
@@ -56,7 +55,6 @@ export function shelve(entries: ReadonlyArray<LibraryEntry>): Array<Shelved> {
     return shelf;
 }
 
-/** A document set as a stack of paper that names what is in it. */
 export function SetCover({set, members}: {set: DocumentSet; members: Array<LibraryEntry>}) {
     const named = members.slice(0, COVER_MEMBERS);
     const left = members.length - named.length;

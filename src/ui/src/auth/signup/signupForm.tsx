@@ -14,7 +14,6 @@ import {SIGNUP_COMPLETION_URL} from "../../api/apiUrls";
 import {clearSignupFlow} from "./useSignupFlow";
 import {useSignupVerificationSession} from "./SignupVerificationSession";
 
-// Defining the form validation schema
 const formSchema = z
     .object({
         first_name: z
@@ -47,9 +46,7 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
-// The API answers 200 with an `error` key rather than an HTTP error status, so
-// the mutation throws one of these to put the response where `onError` and the
-// field-level messages below can read it.
+/** Thrown for a 200 reply with an `error` key, so `onError` can read it. */
 interface SignupFailure extends Error {
     detail?: unknown;
 }
@@ -66,7 +63,6 @@ export default function SignupForm() {
 
     const csrfToken = cookie.load("csrftoken");
 
-    // Initialize the form
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {

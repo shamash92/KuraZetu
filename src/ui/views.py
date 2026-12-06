@@ -23,7 +23,6 @@ def get_js_bundle():
     IS_PROD = config("IS_PROD", default=False, cast=bool)
 
     if IS_PROD is False:
-        # Local file path
         url = os.path.join(BASE_DIR, "ui/static/ui/manifest.json")
         try:
             with open(url, "r") as f:
@@ -33,7 +32,6 @@ def get_js_bundle():
             logger.warning("No manifest at %s. %s", url, BUNDLE_MISSING_MESSAGE)
             return None
     else:
-        # S3 endpoint for prod
         s3_endpoint = config("S3_ENDPOINT_URL")
         url = f"{s3_endpoint}/static/ui/manifest.json"
         response = requests.get(url)

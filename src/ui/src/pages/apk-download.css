@@ -52,7 +52,6 @@
   text-transform: uppercase;
 }
 
-/* ── Release history ───────────────────────────────────────────────── */
 .kz-apk-releases {
   width: 100%;
   padding: 88px max(32px, calc((100% - 1216px) / 2)) 96px;
@@ -99,7 +98,6 @@
   text-transform: uppercase;
 }
 
-/* ── Bug report ────────────────────────────────────────────────────── */
 .kz-apk-bug-wrap {
   width: 100%;
   padding: 96px max(32px, calc((100% - 1216px) / 2));

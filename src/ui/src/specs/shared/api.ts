@@ -2,7 +2,6 @@ import {SPECS_LIBRARY_URL, specificationPageUrl} from "../../api/apiUrls";
 
 export type Stage = "BRAINDUMP" | "DRAFT" | "ACCEPTED" | "LIVE";
 
-/** Specifications that describe related work. */
 export type DocumentSet = {
     slug: string;
     title: string;

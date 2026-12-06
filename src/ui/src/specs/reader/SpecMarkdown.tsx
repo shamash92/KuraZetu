@@ -29,7 +29,6 @@ function SpecLink({href, children}: ComponentProps<"a">) {
     );
 }
 
-/** The anchor of a section, made from its heading. */
 export function headingId(heading: string): string {
     return heading
         .toLowerCase()
@@ -37,7 +36,6 @@ export function headingId(heading: string): string {
         .replace(/^-|-$/g, "");
 }
 
-/** The second-level headings of a document, in order, for its contents list. */
 export function headingsOf(source: string): Array<string> {
     const headings: Array<string> = [];
     let isInFence = false;

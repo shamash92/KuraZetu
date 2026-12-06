@@ -9,7 +9,6 @@ module.exports = {
 
   output: {
     path: path.resolve(__dirname, './static/ui'),
-    // filename: "[name].js",
     filename: '[name].[contenthash].js'
   },
   resolve: {

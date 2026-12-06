@@ -41,7 +41,7 @@ type LatLng = {lat: number; lng: number};
 const SATELLITE_NATIVE_MAX_ZOOM = 20;
 const MAP_MAX_ZOOM = 24;
 const DEFAULT_PIN_RADIUS_KM = 0.05;
-// Only reached for an unlocated center with no suggestions and no ward outline.
+/** Used only when a center has no pin, suggestions or ward outline. */
 const KENYA_CENTER: [number, number] = [0.0236, 37.9062];
 const ORIGINAL_COLOR = "#ff8a4c";
 const SUGGESTION_COLOR = "#8b7cff";
@@ -68,9 +68,7 @@ function pinIcon(
     });
 }
 
-// ── Robust cluster framing (req #3) ────────────────────────────────────
-// median + MAD: points more than k*MAD (floor ~150m) from the median are
-// outliers and excluded from the bounds, so one far pin can't zoom us out.
+/** Used to drop far-off pins from the bounds, so one stray pin can't zoom the map out. */
 function median(values: number[]): number {
     const s = [...values].sort((a, b) => a - b);
     const m = Math.floor(s.length / 2);
@@ -91,7 +89,6 @@ function clusterInliers(points: LatLng[]): LatLng[] {
     return inliers.length ? inliers : points;
 }
 
-// Fits the map to the inlier cluster on first load / location change.
 function ClusterFramer({
     inliers,
     trigger,
@@ -105,7 +102,6 @@ function ClusterFramer({
 }) {
     const map = useMap();
 
-    // Log the resulting zoom so we can see how each track frames.
     useEffect(() => {
         const log = () => console.log("[pinverify] zoom:", map.getZoom());
         map.on("zoomend", log);
@@ -221,7 +217,6 @@ export default function MapComponent({
         lng: center[1],
     });
 
-    // Collect candidate points (original + suggestions) for cluster framing.
     const inliers = useMemo(() => {
         const pts: LatLng[] = isUnlocated ? [] : [{lat: center[0], lng: center[1]}];
         partiallyVerifiedLocations?.forEach((loc) => {
@@ -237,7 +232,6 @@ export default function MapComponent({
             });
         }
         if (pts.length) return clusterInliers(pts);
-        // Nothing placed yet: frame the whole ward.
         if (wardBounds) {
             return [wardBounds.getSouthWest(), wardBounds.getNorthEast()];
         }
@@ -263,7 +257,6 @@ export default function MapComponent({
         setEditTarget({lat: center[0], lng: center[1]});
     }, [location.id]);
 
-    // Debounced geocode search, biased to this ward.
     useEffect(() => {
         if (query.trim().length < 3) {
             setResults([]);

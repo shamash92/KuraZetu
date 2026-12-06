@@ -10,7 +10,6 @@
     <meta name="keywords" content="Kura Zetu, GenZ , voting, elections, transparency, secure voting, civic engagement, Kenya, democracy" />
     <meta name="author" content="Kura Zetu Team" />
 
-    <!-- Open Graph / Facebook -->
     <meta property="og:title" content="Kura Zetu – Protecting the Integrity of the Kenyan Vote" />
     <meta property="og:description" content="Join thousands of virtual agents across Kenya tracking and verifying results directly from polling stations. Built by the community, for the community." />
     <meta property="og:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png" />
@@ -21,7 +20,6 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kurazetu.com/" />
 
-    <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Kura Zetu – Protect the Kenyan Vote" />
     <meta name="twitter:description" content="Become a virtual agent and help tally polling station results. Transparent. Community-led. Decentralized." />
@@ -73,7 +71,6 @@
 
     <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-50">
         <div class="flex flex-col items-center space-y-8">
-            <!-- Loading SVG -->
             <div class="relative">
                 <svg class="w-16 h-16 text-green-500 animate-spin" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -81,7 +78,6 @@
                 </svg>
             </div>
 
-            <!-- Title -->
             <div class="space-y-4 text-center">
                 <h2 class="text-3xl font-bold text-gray-900">Launching KuraZetu</h2>
                 <p class="text-lg text-gray-500">Setting things up...</p>
@@ -99,7 +95,6 @@
     <div class="flex w-full" id="root"></div>
 
     <script>
-        // When the JS bundle is loaded, hide loading and show root
         function hideLoadingShowRoot() {
             document.getElementById('loading-screen').style.display = 'none'
             document.getElementById('root').style.display = 'flex'

@@ -24,7 +24,6 @@ type NationalResultsResponse = {
     results: Array<IPresidentialNationalResults>;
 };
 
-//TODO: split into smaller components for each administrative level
 export default function ResultsDashboard() {
     const nationalQuery = useQuery({
         queryKey: resultKeys.national(),

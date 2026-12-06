@@ -193,7 +193,6 @@
   text-decoration: none;
 }
 
-/* ── Library ───────────────────────────────────────────────────────── */
 .kz-specs .lib-title {
   display: flex;
   align-items: center;
@@ -303,7 +302,6 @@
 .kz-specs .sheet--locked h2 {
   margin-top: 12px;
 }
-/* A document set: the same sheet with two more behind it. */
 .kz-specs .sheet--set {
   box-shadow:
     4px -4px 0 -1px var(--card),
@@ -379,7 +377,6 @@
   color: var(--mute);
 }
 
-/* ── Reader ────────────────────────────────────────────────────────── */
 .kz-specs .banner {
   display: flex;
   flex-wrap: wrap;
@@ -397,8 +394,6 @@
   font-weight: 700;
 }
 
-/* The masthead: one ink rule, the title at the left margin, and the facts
-   about the document on a single line beneath it. */
 .kz-specs .mast {
   margin-top: 20px;
   padding-top: 28px;
@@ -447,7 +442,6 @@
   flex: 0 0 auto;
 }
 
-/* A set's masthead carries a note on how to read it, beside the title. */
 .kz-specs .mast--set {
   display: flex;
   flex-wrap: wrap;
@@ -656,7 +650,6 @@
   }
 }
 
-/* ── Rendered Markdown ─────────────────────────────────────────────── */
 .kz-specs .prose {
   padding-top: 8px;
   font-size: 17px;
@@ -776,7 +769,6 @@
   clip: rect(0, 0, 0, 0);
 }
 
-/* ── Author workspace and editor ───────────────────────────────────── */
 .kz-specs .drafts {
   max-width: 720px;
   margin-top: 72px;
@@ -1280,7 +1272,6 @@
   }
 }
 
-/* ── Diagrams ──────────────────────────────────────────────────────── */
 .kz-specs .prose .diagram {
   margin: 0 0 1em;
   overflow-x: auto;

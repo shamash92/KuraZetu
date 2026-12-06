@@ -18,7 +18,6 @@ type PinEditComponentProps = {
     onSave: (lat: number, lng: number) => Promise<void>;
 };
 
-// Haversine formula to calculate distance between two points
 function calculateDistance(
     lat1: number,
     lng1: number,
@@ -35,7 +34,7 @@ function calculateDistance(
             Math.sin(dLng / 2) *
             Math.sin(dLng / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c * 1000; // Convert to meters
+    return R * c * 1000;
 }
 
 function formatDistance(distanceInMeters: number): string {
@@ -47,13 +46,10 @@ function formatDistance(distanceInMeters: number): string {
 }
 
 function CenterMarker({position}: {position: {lat: number; lng: number}}) {
-    // Custom marker icon (optional)
     const icon = L.icon({
         iconUrl:
             "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
         shadowUrl: "https://unpkg.com/leaflet@1.9.3/dist/images/marker-shadow.png",
-        // shadowSize: [41, 41],
-        // shadowAnchor: [12, 41],
 
         iconSize: [25, 41],
         iconAnchor: [12, 41],
@@ -93,7 +89,6 @@ function MapEvents({
                 center.lng,
             );
 
-            // Dynamically adjust zoom based on distance, but only on drag
             let newZoom =
                 distance > 1000
                     ? 15
@@ -122,7 +117,6 @@ export const PinEditComponent: React.FC<PinEditComponentProps> = ({
     const [saving, setSaving] = useState(false);
     const mapRef = useRef<L.Map | null>(null);
 
-    // Calculate distance between initial position and current center
     const distance = calculateDistance(
         initialPosition.lat,
         initialPosition.lng,

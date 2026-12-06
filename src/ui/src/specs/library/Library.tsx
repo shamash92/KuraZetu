@@ -19,7 +19,6 @@ import {useAuthor} from "../shared/useAuthor";
 
 import {SetCover, shelve} from "./documentSets";
 
-/** One specification as a sheet of paper, with its standing underneath. */
 function Cover({entry}: {entry: LibraryEntry}) {
     const isLocked = entry.access === "locked";
 

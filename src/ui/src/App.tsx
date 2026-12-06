@@ -24,13 +24,10 @@ let djangoUserDetails = {
     djangoUserCountyName: window.djangoUserCountyName || null,
     djangoUserCountyNumber: window.djangoUserCountyNumber || null,
 };
-// console.log(djangoAuth, "djangoAuth in App.tsx");
-// console.log(djangoUserDetails, "djangoUserdetails");
 
 let isAuthenticated: boolean =
     djangoAuth["djangoAuthenticated"] === "true" ? true : false;
 
-// Create a contexts
 const AuthContext = createContext<boolean>(false);
 
 export interface IDjangoUser {
@@ -56,7 +53,6 @@ const UserContext = createContext<IDjangoUser>({
     djangoUserCountyNumber: null,
 });
 
-// Create a provider component
 function AuthProvider({children}) {
     return (
         <AuthContext.Provider value={isAuthenticated}>{children}</AuthContext.Provider>
@@ -70,7 +66,6 @@ function UserProvider({children}) {
     );
 }
 
-// Custom hook to use the AuthContext
 export const useAuth = () => useContext(AuthContext);
 export const useUser = () => useContext(UserContext);
 
