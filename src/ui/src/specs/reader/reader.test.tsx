@@ -15,7 +15,6 @@ const LOCKED = {
     published_at: null,
 };
 
-/** Answers each API path from `routes`; anything else is a 404. */
 function mockApi(routes: Record<string, unknown>) {
     global.fetch = jest.fn((input: RequestInfo | URL) => {
         const body = routes[String(input)];
@@ -49,7 +48,6 @@ test("a restricted page shows only its safe listing and a missing one says so", 
         await screen.findByRole("heading", {level: 1, name: "Safe title"}),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Restricted\./)).toBeInTheDocument();
-    // The notice offers nothing to do.
     expect(within(screen.getByRole("main")).queryByRole("button")).toBeNull();
     locked.unmount();
 

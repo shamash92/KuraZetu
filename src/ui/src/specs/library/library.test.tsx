@@ -29,7 +29,6 @@ const LOCKED = {
 
 const BODY = "Synthetic body.";
 
-/** Answers each API path from `routes`; anything else is a 404. */
 function mockApi(routes: Record<string, unknown>) {
     global.fetch = jest.fn((input: RequestInfo | URL) => {
         const body = routes[String(input)];

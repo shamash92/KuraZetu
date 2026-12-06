@@ -1,5 +1,3 @@
-"""A custom dashboard shows the public tally within its own race and area."""
-
 import io
 import uuid
 

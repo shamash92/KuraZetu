@@ -42,7 +42,6 @@ test("recognises a dismissed prompt on both platforms", () => {
     assert.equal(isCancelledPrompt("cancel"), false);
 });
 
-// Runs the unlock with fake steps and records what it did to the session.
 async function unlock({token = "knox-token", promptError, status = 200}) {
     const done = [];
     const outcome = await unlockOutcome({

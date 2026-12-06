@@ -27,9 +27,6 @@ User = get_user_model()
 pytestmark = pytest.mark.django_db
 
 
-# create fixtures for party, aspirant, polling station, and results
-
-
 @pytest.fixture
 def user():
     return User.objects.create_user(
@@ -335,7 +332,6 @@ class TestPollingStationGovernorResultsModel:
 
 
 class TestPollingStationLevelResultsAPI:
-    """Tests for the per-level polling-station results endpoint."""
 
     def url(self, code, level):
         return f"/api/results/polling-station/{code}/results/{level}/"
@@ -475,7 +471,6 @@ class TestPollingStationLevelResultsAPI:
 
         first = client.get(self.url(polling_station.code, "governor"))
         assert first.status_code == 200
-        # Cache is populated after the first request.
         assert cache.get(cache_key) is not None
 
         # A newly added result is not reflected until the cache expires.

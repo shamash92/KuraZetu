@@ -255,8 +255,6 @@ def test_author_groups_specifications_into_an_ordered_document_set():
     assert "position" not in members[0]
     assert [e["title"] for e in library if not e["document_set"]] == ["Standalone"]
 
-    # The author rearranges what the set's page lists. The concealed member
-    # is not named and keeps its place between the two.
     order = url("specs_document_set_order_api", document_set["slug"])
     rearranged = {"specifications": [slugs["Third"], slugs["First"]]}
     assert visitor.post(order, rearranged, format="json").status_code == 404

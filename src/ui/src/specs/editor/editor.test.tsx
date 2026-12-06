@@ -164,7 +164,6 @@ test("an author creates a specification, drafts it with a live preview and publi
     // The server trims the title; that must not leave the draft looking
     // unsaved once it is saved.
     await user.type(screen.getByLabelText("Title"), " ");
-    // The corner button swaps the Markdown for its preview and back.
     await user.click(screen.getByRole("button", {name: "Preview"}));
     const preview = screen.getByRole("region", {name: "Preview"});
     expect(within(preview).getByText(/Pasted heading/)).toBeInTheDocument();
@@ -283,7 +282,6 @@ test("an author adds and removes readers and sees why a change was refused", asy
     const api = fakeAuthorApi([{slug: "kz-900", title: "Real title"}]);
     const user = userEvent.setup();
     renderAuthoring("/ui/specs/author/kz-900/");
-    // The row says what the list holds; opening it gives the form.
     await user.click(await screen.findByText("No readers"));
     const number = screen.getByLabelText("Phone number of the account");
 
@@ -312,13 +310,11 @@ test("an author makes a document set, places a specification in it and sets its 
     const user = userEvent.setup();
     renderAuthoring("/ui/specs/author/kz-900/");
 
-    // A set that does not exist yet is made from the menu that chooses one.
     await user.click(await screen.findByText("Document set"));
     await user.selectOptions(screen.getByLabelText("Belongs to"), "new");
     await user.type(screen.getByLabelText("Title of the new set"), "Synthetic set");
     await user.click(screen.getByRole("button", {name: "Save document set"}));
 
-    // Saved, the row itself names the set.
     await waitFor(() =>
         expect(screen.getByText("Document set").closest("summary")).toHaveTextContent(
             "Synthetic set",

@@ -128,7 +128,7 @@ class TestUserID:
         seen = {}
 
         def view(request):
-            request.user = user  # what DRF does on first access
+            request.user = user
             seen["user"] = get_user_id()
             return _Response()
 

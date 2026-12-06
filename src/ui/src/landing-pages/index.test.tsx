@@ -20,7 +20,6 @@ test("the blog and design pages are linked from desktop and mobile navigation", 
             {name: "Blog"},
         ),
     ).toHaveAttribute("href", "/blog/");
-    // The brand guide and the component catalog sit together under Design.
     const design = screen.getByText("Design").closest("details")!;
     expect(
         within(design)
@@ -31,7 +30,6 @@ test("the blog and design pages are linked from desktop and mobile navigation", 
         ["Components", "/components/"],
     ]);
 
-    // What a developer needs sits together under one entry.
     const developers = screen.getByText("Developers").closest("details")!;
     expect(
         within(developers)

@@ -99,7 +99,6 @@ class TestSensitiveKeys:
 
 
 class TestRealisticPayloads:
-    """The shapes that actually reach these log calls."""
 
     def test_signup_request_body(self):
         body = {
@@ -159,7 +158,6 @@ class TestRealisticPayloads:
         assert "9f8a7b6c5d4e" not in scrub_text("Authorization: Bearer 9f8a7b6c5d4e")
 
     def test_token_with_prose_before_the_value(self):
-        # The exact shape at accounts/api/views.py:76.
         assert "9f8a7b6c5d4e" not in scrub_text("Token from server: 9f8a7b6c5d4e")
 
     @pytest.mark.parametrize(

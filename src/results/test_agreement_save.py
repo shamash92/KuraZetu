@@ -1,6 +1,3 @@
-"""Saving an agreement, the station's earlier photos and their tags, and
-refusing a disagreement with the same counts."""
-
 import io
 import json
 import uuid
@@ -86,9 +83,6 @@ def other_client(phone="+254700000010", role="voter"):
     api_client = APIClient()
     api_client.force_authenticate(user=person)
     return api_client
-
-
-# ── Saving an agreement ─────────────────────────────────────────────────
 
 
 def test_an_agreement_is_saved_with_the_earlier_tally(
@@ -195,9 +189,6 @@ def test_nobody_agrees_with_an_agreement(client, station, earlier, provider):
     assert response.json()["code"] == "reference_not_usable"
 
 
-# ── Disagreeing with the same counts ────────────────────────────────────
-
-
 def test_the_same_counts_as_an_earlier_upload_are_refused(
     client, station, mca_candidates, earlier
 ):
@@ -230,9 +221,6 @@ def test_an_earlier_upload_that_does_not_count_refuses_nothing(
     assert upload(client, station, mca_candidates).status_code == 201
 
 
-# ── Disagreeing with a changed form ─────────────────────────────────────
-
-
 def disagree(api_client, at, provider, compared):
     """Read a photo showing Ben 41, against the earlier upload's 11; it is
     compared with the earlier photo at the same time."""
@@ -253,7 +241,6 @@ def test_a_form_changed_since_the_earlier_photo_does_not_count(
 
     assert data["agreement"] is False
     assert data["outcome"] == reading.READ_COMPLETE
-    # Shown where the figures look written over, and told a person will look.
     assert data["form_changed"] is True
     assert data["message"].endswith("A person will also check the photo.")
     marked = client.get(data["marked_photo"])
@@ -304,9 +291,6 @@ def test_an_upload_waits_for_the_comparison(
     assert response.status_code == 409
     assert response.json()["code"] == "check_running"
     assert ResultUpload.objects.count() == 1
-
-
-# ── The station's uploads, one card each ──────────────────────────────
 
 
 def labels(card):
@@ -371,7 +355,7 @@ def test_the_persons_own_upload_comes_first_with_its_figures(
 
     own, other = data["uploads"]
     assert own["mine"] is True
-    assert own["countable"] is False  # sent with no location
+    assert own["countable"] is False
     assert {row["votes"] for row in own["votes"]} == {10, 41}
     assert own["photo_preview"]
     # Not countable, so not the first upload; the tests upload as an agent.
@@ -411,9 +395,6 @@ def test_an_upload_that_does_not_count_is_not_shown_to_others(client, station, e
 
 def test_the_listing_needs_a_signed_in_person(station, earlier):
     assert listing(APIClient(), station).status_code == 401
-
-
-# ── The photo others see ────────────────────────────────────────────────
 
 
 def photo_with_exif(width=1200, height=1600):
