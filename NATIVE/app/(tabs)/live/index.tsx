@@ -6,16 +6,14 @@ import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {Video} from "lucide-react-native";
 
 import {CARD, INK, INK_SOFT, RED} from "@/app/_utils/colors";
-import {windowHeight} from "@/app/_utils/device/screenDimensions";
 
 import {LiveCard} from "./_components/LiveCard";
 import {useDevChannel} from "./_hooks/useDevChannel";
+import {GO_LIVE_BOTTOM, GO_LIVE_SIZE} from "./_utils/layout";
 import {AREA_TABS, SAMPLE_STREAMS, type AreaTab, type SampleStream} from "./_sampleData";
 
 // Opens on the narrowest area, Station; the tabs run from County to Station.
 const START_TAB = AREA_TABS.length - 1;
-// Keeps the Go live button above the floating tab bar on every screen size.
-const GO_LIVE_BOTTOM = windowHeight * 0.13;
 
 export default function LiveScreen() {
     const insets = useSafeAreaInsets();
@@ -195,9 +193,9 @@ const styles = StyleSheet.create({
         position: "absolute",
         right: 16,
         bottom: GO_LIVE_BOTTOM,
-        width: 56,
-        height: 56,
-        borderRadius: 28,
+        width: GO_LIVE_SIZE,
+        height: GO_LIVE_SIZE,
+        borderRadius: GO_LIVE_SIZE / 2,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: RED,

@@ -6,6 +6,7 @@ import {CARD, INK_SOFT, RED} from "@/app/_utils/colors";
 import {windowHeight} from "@/app/_utils/device/screenDimensions";
 
 import type {SampleStream} from "../_sampleData";
+import {ActionRail} from "./ActionRail";
 import {StreamVideo} from "./StreamVideo";
 
 // Keeps the details above the floating tab bar on every screen size.
@@ -31,6 +32,7 @@ export function LiveCard({
                 style={styles.gradient}
                 pointerEvents="none"
             />
+            <ActionRail streamId={stream.id} />
             <View style={styles.details}>
                 <View style={styles.liveBadge}>
                     <View style={styles.liveDot} />
