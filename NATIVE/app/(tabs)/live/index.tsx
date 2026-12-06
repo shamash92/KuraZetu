@@ -1,17 +1,21 @@
 import React, {useCallback, useRef, useState} from "react";
 import {FlatList, Pressable, StyleSheet, Text, View, type ViewToken} from "react-native";
-import {useIsFocused} from "expo-router";
+import {router, useIsFocused} from "expo-router";
 import PagerView from "react-native-pager-view";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {Video} from "lucide-react-native";
 
-import {CARD, INK, INK_SOFT} from "@/app/_utils/colors";
+import {CARD, INK, INK_SOFT, RED} from "@/app/_utils/colors";
+import {windowHeight} from "@/app/_utils/device/screenDimensions";
 
 import {LiveCard} from "./_components/LiveCard";
 import {useDevChannel} from "./_hooks/useDevChannel";
 import {AREA_TABS, SAMPLE_STREAMS, type AreaTab, type SampleStream} from "./_sampleData";
 
-// Opens on the narrowest tab; the tabs run County to Polling station (LS3 rule 2).
+// Opens on the narrowest area, Station; the tabs run from County to Station.
 const START_TAB = AREA_TABS.length - 1;
+// Keeps the Go live button above the floating tab bar on every screen size.
+const GO_LIVE_BOTTOM = windowHeight * 0.13;
 
 export default function LiveScreen() {
     const insets = useSafeAreaInsets();
@@ -20,7 +24,8 @@ export default function LiveScreen() {
     // Nothing plays while another bottom-bar tab is open.
     const focused = useIsFocused();
     // Every sample card plays the dev channel until the feed API exists.
-    const playbackUrl = useDevChannel();
+    const channel = useDevChannel();
+    const playbackUrl = channel?.playbackUrl ?? null;
 
     function goToTab(index: number) {
         setTabIndex(index);
@@ -69,6 +74,18 @@ export default function LiveScreen() {
                     <Text style={styles.disclaimerText}>Citizen tally · Not IEBC</Text>
                 </View>
             </View>
+
+            {channel?.canStream && (
+                <Pressable
+                    style={styles.goLive}
+                    onPress={() => router.push("/goLive")}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go live"
+                    hitSlop={8}
+                >
+                    <Video color={CARD} size={24} />
+                </Pressable>
+            )}
         </View>
     );
 }
@@ -173,6 +190,17 @@ const styles = StyleSheet.create({
         height: 3,
         backgroundColor: CARD,
         borderRadius: 2,
+    },
+    goLive: {
+        position: "absolute",
+        right: 16,
+        bottom: GO_LIVE_BOTTOM,
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: RED,
     },
     disclaimer: {
         alignSelf: "center",

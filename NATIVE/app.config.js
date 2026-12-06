@@ -17,7 +17,11 @@ export default {
                 // react-native-vision-camera ships no config plugin, so its
                 // permission strings are declared here rather than generated.
                 NSCameraUsageDescription:
-                    "Allow $(PRODUCT_NAME) to access your camera to capture polling-station results forms",
+                    "Allow $(PRODUCT_NAME) to access your camera to capture polling-station results forms and stream the count live",
+                // Live streams send audio as well as video, so iOS must ask
+                // for the microphone.
+                NSMicrophoneUsageDescription:
+                    "Allow $(PRODUCT_NAME) to use your microphone when you stream the count live",
                 UIStatusBarStyle: "UIStatusBarStyleDarkContent",
                 UIViewControllerBasedStatusBarAppearance: true,
             },
@@ -28,7 +32,7 @@ export default {
         android: {
             // VisionCamera declares camera hardware support but deliberately
             // leaves the runtime permission to the host application.
-            permissions: ["android.permission.CAMERA"],
+            permissions: ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"],
             adaptiveIcon: {
                 foregroundImage: "./assets/images/adaptive-icon.png",
                 backgroundColor: "#ffffff",
