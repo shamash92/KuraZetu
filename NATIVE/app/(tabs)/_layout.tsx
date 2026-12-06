@@ -51,6 +51,11 @@ export default function TabLayout() {
                     <NativeTabs.Trigger.Label>Agents</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
 
+                <NativeTabs.Trigger name="live/index">
+                    <NativeTabs.Trigger.Icon sf="dot.radiowaves.left.and.right" md="sensors" />
+                    <NativeTabs.Trigger.Label>Live</NativeTabs.Trigger.Label>
+                </NativeTabs.Trigger>
+
                 <NativeTabs.Trigger name="pollingCentersEdit">
                     <NativeTabs.Trigger.Icon
                         sf={{default: "checkmark.circle", selected: "checkmark.circle.fill"}}
