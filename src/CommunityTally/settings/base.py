@@ -623,3 +623,9 @@ CELERY_TASK_TRACK_STARTED = True
 AWS_IVS_INGEST_SERVER_URL = config("AWS_IVS_INGEST_SERVER_URL", default="")
 AWS_IVS_STREAM_KEY = config("AWS_IVS_STREAM_KEY", default="")
 AWS_IVS_PLAYBACK_URL = config("AWS_IVS_PLAYBACK_URL", default="")
+
+# Most viewers one live stream may have at once, by the paying organisation's
+# plan. The server stops handing out playback URLs at the limit.
+LIVE_VIEWER_LIMITS = {"basic": 15, "standard": 200, "pro": 700}
+LIVE_VIEWER_LIMIT_UPGRADED = 2000
+LIVE_VIEWER_LIMIT_STAFF_TEST = 5

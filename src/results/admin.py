@@ -430,7 +430,14 @@ class MediaHouseAdmin(admin.ModelAdmin):
 
 class DashboardMemberInline(admin.TabularInline):
     model = DashboardMember
-    fields = ["phone_number", "is_owner", "user", "created_at"]
+    fields = [
+        "phone_number",
+        "is_owner",
+        "can_stream",
+        "can_view_dashboard",
+        "user",
+        "created_at",
+    ]
     readonly_fields = fields
     extra = 0
     can_delete = False
