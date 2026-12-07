@@ -552,16 +552,6 @@
 .kz-auth .otp-control {
   position: relative;
 }
-.kz-auth .otp-code-input {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  border: 0;
-  font-size: 16px;
-  opacity: 0;
-  cursor: text;
-}
 .kz-auth .otp-cells {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

@@ -2,8 +2,14 @@ import "../../landing-pages/landing.css";
 import "../signup/auth.css";
 
 import {ArrowLeft, ArrowRight} from "lucide-react";
+import {Alert, AlertDescription} from "@/src/@/components/ui/alert";
+import {Button} from "@/src/@/components/ui/button";
+import {Input} from "@/src/@/components/ui/input";
+import {Label} from "@/src/@/components/ui/label";
+import {OTPInput} from "@/src/@/components/ui/otp-input";
 import {PhoneInput, nationalDigits} from "@/src/@/components/ui/phone-input";
-import {useEffect, useRef, useState} from "react";
+import {Heading, Text} from "@/src/@/components/ui/typography";
+import React, {useEffect, useRef, useState} from "react";
 import {useSearchParams} from "react-router-dom";
 
 import {
@@ -39,6 +45,30 @@ function clock(seconds: number) {
 
 function maskedPhone(phoneDigits: string) {
     return `+254 ••• ••• ${phoneDigits.slice(-3)}`;
+}
+
+function PageTitle({title, lede}: {title: string; lede?: React.ReactNode}) {
+    return (
+        <div className="grid gap-2 text-center text-balance">
+            <Heading as="h1" size="headline">
+                {title}
+            </Heading>
+            {lede && (
+                <Text size="lede" className="text-muted-foreground">
+                    {lede}
+                </Text>
+            )}
+        </div>
+    );
+}
+
+function FormError({message}: {message: string | null}) {
+    if (!message) return null;
+    return (
+        <Alert variant="destructive">
+            <AlertDescription>{message}</AlertDescription>
+        </Alert>
+    );
 }
 
 export default function PasswordReset() {
@@ -82,7 +112,7 @@ export default function PasswordReset() {
 
     const sendCode = async () => {
         if (phoneDigits.length !== 9) {
-            setError("Enter a Kenyan mobile number with nine digits after +254.");
+            setError("Enter the nine digits after +254.");
             return;
         }
 
@@ -137,7 +167,7 @@ export default function PasswordReset() {
             return;
         }
         if (newPassword !== confirmPassword) {
-            setError("The passwords do not match.");
+            setError("The passwords don’t match.");
             return;
         }
 
@@ -166,32 +196,33 @@ export default function PasswordReset() {
 
     return (
         <div className="kz-auth">
-            <main className="register otp-verification password-reset">
+            <main className="mx-auto grid w-full max-w-[430px] gap-8 px-5 pt-14 pb-12">
                 {step === "complete" ? (
                     <>
-                        <h1>Password updated.</h1>
-                        <p className="lede">You can now sign in with your new password.</p>
-                        <a className="submit" href="/accounts/login/">
-                            Sign in
-                            <ArrowRight />
-                        </a>
+                        <PageTitle title="Password updated." />
+                        <Button asChild className="w-full">
+                            <a href="/accounts/login/">
+                                Sign in
+                                <ArrowRight aria-hidden="true" />
+                            </a>
+                        </Button>
                     </>
                 ) : step === "password" ? (
                     <>
-                        <h1>Set a new password.</h1>
-                        <p className="lede">Choose a password you do not use elsewhere.</p>
+                        <PageTitle
+                            title="Set a new password."
+                            lede="Choose a password you do not use elsewhere."
+                        />
                         <form
+                            className="grid gap-5"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 void resetPassword();
                             }}
                         >
-                            <div className="field">
-                                <label className="label" htmlFor="new-password">
-                                    New password
-                                </label>
-                                <input
-                                    className="inp"
+                            <div className="grid gap-2">
+                                <Label htmlFor="new-password">New password</Label>
+                                <Input
                                     id="new-password"
                                     autoComplete="new-password"
                                     onChange={(event) => setNewPassword(event.target.value)}
@@ -199,12 +230,11 @@ export default function PasswordReset() {
                                     value={newPassword}
                                 />
                             </div>
-                            <div className="field">
-                                <label className="label" htmlFor="confirm-new-password">
+                            <div className="grid gap-2">
+                                <Label htmlFor="confirm-new-password">
                                     Confirm new password
-                                </label>
-                                <input
-                                    className="inp"
+                                </Label>
+                                <Input
                                     id="confirm-new-password"
                                     autoComplete="new-password"
                                     onChange={(event) => setConfirmPassword(event.target.value)}
@@ -212,135 +242,119 @@ export default function PasswordReset() {
                                     value={confirmPassword}
                                 />
                             </div>
-                            {error && <p className="otp-error" role="alert">{error}</p>}
-                            <button
-                                className="submit"
+                            <FormError message={error} />
+                            <Button
+                                className="w-full"
                                 disabled={isResetting || !newPassword || !confirmPassword}
                                 type="submit"
                             >
                                 {isResetting ? "Updating…" : "Update password"}
-                                <ArrowRight />
-                            </button>
+                                <ArrowRight aria-hidden="true" />
+                            </Button>
                         </form>
                     </>
                 ) : step === "code" ? (
                     <>
-                        <h1>Check your messages.</h1>
-                        <p className="lede">
-                            Enter the six-digit code sent to {maskedPhone(phoneDigits)}.
-                        </p>
+                        <PageTitle
+                            title="Check your messages."
+                            lede={
+                                <>
+                                    Sent to{" "}
+                                    <span className="whitespace-nowrap">
+                                        {maskedPhone(phoneDigits)}
+                                    </span>
+                                    .
+                                </>
+                            }
+                        />
                         <form
+                            className="grid gap-5"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 void verifyCode();
                             }}
                         >
-                            <div className="field">
-                                <label className="label" htmlFor="reset-otp-code">
-                                    Six-digit code
-                                </label>
-                                <div className="otp-control">
-                                    <input
-                                        id="reset-otp-code"
-                                        className="otp-code-input"
-                                        ref={codeInput}
-                                        autoComplete="one-time-code"
-                                        inputMode="numeric"
-                                        maxLength={6}
-                                        onChange={(event) =>
-                                            setCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                                        }
-                                        value={code}
-                                    />
-                                    <div className="otp-cells" aria-hidden="true">
-                                        {Array.from({length: 6}, (_, index) => (
-                                            <span
-                                                className={`otp-cell ${
-                                                    code[index] ? "filled" : ""
-                                                } ${
-                                                    index === code.length && code.length < 6
-                                                        ? "cursor"
-                                                        : ""
-                                                }`}
-                                                key={index}
-                                            >
-                                                {code[index] ?? ""}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                                <p className="otp-help">
-                                    {hasExpired
-                                        ? "This code has expired. Request another one below."
-                                        : `Code expires in ${clock(secondsUntilExpiry ?? 0)}.`}
-                                </p>
-                            </div>
-                            {error && <p className="otp-error" role="alert">{error}</p>}
-                            <button
-                                className="submit"
+                            <OTPInput
+                                id="reset-otp-code"
+                                ref={codeInput}
+                                value={code}
+                                onChange={setCode}
+                                hint={
+                                    hasExpired ? (
+                                        "This code has expired. Resend a new one below."
+                                    ) : (
+                                        <span className="tabular-nums">
+                                            Expires in {clock(secondsUntilExpiry ?? 0)}.
+                                        </span>
+                                    )
+                                }
+                            />
+                            <FormError message={error} />
+                            <Button
+                                className="w-full"
                                 disabled={isVerifying || code.length !== 6 || hasExpired}
                                 type="submit"
                             >
-                                {isVerifying ? "Verifying…" : "Verify and continue"}
-                                <ArrowRight />
-                            </button>
+                                {isVerifying ? "Verifying…" : "Verify code"}
+                                <ArrowRight aria-hidden="true" />
+                            </Button>
                         </form>
-                        <div className="otp-actions">
-                            <button
-                                className="text-action"
+                        <div className="flex justify-between gap-4">
+                            <Button
+                                variant="link"
                                 disabled={isSending || !hasExpired}
                                 onClick={() => void sendCode()}
                                 type="button"
                             >
                                 {isSending ? "Sending…" : "Resend code"}
-                            </button>
-                            <button className="text-action" onClick={startAgain} type="button">
+                            </Button>
+                            <Button variant="link" onClick={startAgain} type="button">
                                 Change number
-                            </button>
+                            </Button>
                         </div>
                     </>
                 ) : (
                     <>
-                        <h1>
-                            {phoneVerificationRequired
-                                ? "Verify your phone."
-                                : "Reset your password."}
-                        </h1>
-                        <p className="lede">
-                            {phoneVerificationRequired
-                                ? "We’ll send a six-digit code, then you’ll set a new password to continue."
-                                : "Enter your number and we’ll send a six-digit code if it has an account."}
-                        </p>
+                        <PageTitle
+                            title={
+                                phoneVerificationRequired
+                                    ? "Verify your phone."
+                                    : "Reset your password."
+                            }
+                            lede={
+                                phoneVerificationRequired
+                                    ? "We’ll text a six-digit code, then you’ll set a new password."
+                                    : "We’ll text a six-digit code if this number has an account."
+                            }
+                        />
                         <form
+                            className="grid gap-5"
                             onSubmit={(event) => {
                                 event.preventDefault();
                                 void sendCode();
                             }}
                         >
-                            <div className="field">
-                                <label className="label" htmlFor="reset-phone-number">
-                                    Phone number
-                                </label>
-                                <PhoneInput
-                                    id="reset-phone-number"
-                                    label={false}
-                                    required={false}
-                                    pattern={undefined}
-                                    ref={phoneInput}
-                                    value={phoneDigits}
-                                    onChange={setPhoneDigits}
-                                />
-                            </div>
-                            {error && <p className="otp-error" role="alert">{error}</p>}
-                            <button className="submit" disabled={isSending} type="submit">
-                                {isSending ? "Sending…" : "Send six-digit code"}
-                                <ArrowRight />
-                            </button>
+                            <PhoneInput
+                                id="reset-phone-number"
+                                label="Phone number"
+                                required={false}
+                                pattern={undefined}
+                                ref={phoneInput}
+                                value={phoneDigits}
+                                onChange={setPhoneDigits}
+                            />
+                            <FormError message={error} />
+                            <Button className="w-full" disabled={isSending} type="submit">
+                                {isSending ? "Sending…" : "Send code"}
+                                <ArrowRight aria-hidden="true" />
+                            </Button>
                         </form>
-                        <a className="cancel" href="/accounts/login/">
-                            <ArrowLeft />
-                            Back to sign in
-                        </a>
+                        <Button asChild variant="outline" className="w-full">
+                            <a href="/accounts/login/">
+                                <ArrowLeft aria-hidden="true" />
+                                Back to sign in
+                            </a>
+                        </Button>
                     </>
                 )}
             </main>
