@@ -74,23 +74,6 @@
     repeating-linear-gradient(90deg, var(--mesh-grid) 0 0.5px, transparent 0.5px 38px),
     var(--paper);
 }
-.kz-auth .geo-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 24px 24px 16px;
-}
-.kz-auth .geo-head h2 {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-.kz-auth .geo-head h2 .what {
-  color: var(--green);
-}
 .kz-auth .geo-back {
   display: inline-flex;
   align-items: center;
@@ -114,91 +97,6 @@
   width: 14px;
   height: 14px;
 }
-.kz-auth .geo-progress {
-  display: flex;
-  gap: 6px;
-  padding: 0 24px 14px;
-}
-.kz-auth .geo-progress span {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--rule-08);
-}
-.kz-auth .geo-progress span.done {
-  background: var(--green);
-}
-.kz-auth .geo-progress span.now {
-  background: var(--ink);
-}
-
-.kz-auth .geo-scroll {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 4px 18px 22px;
-}
-.kz-auth .geo-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 15px 16px;
-  border: 1px solid var(--rule-08);
-  border-radius: 14px;
-  background: var(--card);
-  cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    transform 140ms ease;
-}
-.kz-auth .geo-item:hover {
-  border-color: var(--rule-16);
-  transform: translateX(2px);
-}
-.kz-auth .geo-item .name {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-.kz-auth .geo-item.is-poll .name {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.kz-auth .geo-item.selected {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1.5px var(--ink);
-}
-.kz-auth .geo-select {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--lime);
-  color: var(--lime-ink);
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kz-auth .geo-select svg {
-  width: 14px;
-  height: 14px;
-}
-.kz-auth .geo-item.selected .geo-select {
-  display: inline-flex;
-}
-
 /* Map column — hosts the real Leaflet map. */
 .kz-auth .geo-map {
   position: relative;
@@ -219,25 +117,6 @@
   font-size: 12.5px;
   letter-spacing: 0.06em;
 }
-.kz-auth .geo-toast {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 80%;
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: var(--red);
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-}
-
 /* ── STEP 6 · Almost done (summary) ────────────────────────────────── */
 .kz-auth .summary {
   display: flex;
@@ -911,9 +790,6 @@
   .kz-auth .geo-list {
     border-right: 0;
     border-bottom: 1px solid var(--rule-08);
-  }
-  .kz-auth .geo-scroll {
-    max-height: 50vh;
   }
   .kz-auth .geo-map {
     min-height: 45vh;

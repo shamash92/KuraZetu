@@ -7,7 +7,9 @@
  .kz-list-view-item > div, .kz-list-view-item > button { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; }
  .kz-list-view-item > button { cursor: pointer; }
  .kz-list-view-item > button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
- .kz-list-view-item > button:active, .kz-list-view-item[data-selected] > button { background: var(--surface); }
+ .kz-list-view-item > button:active { background: var(--surface); }
+ .kz-list-view-item[data-selected] > button { background: var(--card); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+ .kz-list-view-check { flex: none; width: 18px; height: 18px; color: var(--ink); }
  .kz-list-view-item > button:disabled { opacity: .5; cursor: not-allowed; }
  .kz-list-view-state { padding: 24px 14px; color: var(--mute-deep); }
  @media (hover: hover) and (pointer: fine) { .kz-list-view-item > button:not(:disabled):hover { background: var(--surface); } }

@@ -154,7 +154,6 @@ export default function ConstituencyStep({flow}: ConstituencyStepProps) {
 
     return (
         <SelectorShell
-            accentWord="Constituency"
             variant="constituency"
             step={2}
             items={items}
