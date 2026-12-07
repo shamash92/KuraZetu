@@ -30,10 +30,9 @@ test("the dashboards list opens from the top bar and closes with Escape", async 
     );
 
     await user.click(screen.getByRole("button", {name: "Dashboards"}));
-    expect(await screen.findByRole("link", {name: "Newsroom"})).toHaveAttribute(
-        "aria-current",
-        "page",
-    );
+    const currentLink = await screen.findByRole("link", {name: "Newsroom"});
+    expect(currentLink).toHaveAttribute("aria-current", "page");
+    expect(currentLink).toHaveAttribute("title", "Newsroom");
     expect(screen.getByRole("link", {name: "Public results"})).toHaveAttribute(
         "href",
         "/ui/",

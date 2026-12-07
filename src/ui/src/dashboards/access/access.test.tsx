@@ -121,3 +121,39 @@ test("an owner can add and remove a viewer without sales controls", async () => 
         expect(screen.queryByText("Awaiting verified signup")).not.toBeInTheDocument(),
     );
 });
+
+test("shows the add viewer error next to the phone field", async () => {
+    const user = userEvent.setup();
+    const dashboard = {
+        id: 1,
+        name: "Campaign dashboard",
+        kind: "aspirant",
+        active: true,
+        can_edit: false,
+        owner_phone: null,
+        target: null,
+        members: [],
+    };
+    global.fetch = jest.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+            return Promise.resolve({
+                ok: false,
+                status: 400,
+                json: () =>
+                    Promise.resolve({
+                        error: "That number already has a dashboard.",
+                    }),
+            });
+        }
+        return response(dashboard);
+    }) as unknown as typeof fetch;
+    showPage("/ui/dashboards/1/access/");
+    await screen.findByRole("heading", {name: "Campaign dashboard"});
+    await user.type(screen.getByLabelText("Add a viewer"), "0700000014");
+    await user.click(screen.getByRole("button", {name: "Add"}));
+    const input = screen.getByLabelText("Add a viewer");
+    const errorEl = await screen.findByText(/That number already has a dashboard\./);
+    expect(input.closest("form")).toContainElement(errorEl);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});

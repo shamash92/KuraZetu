@@ -224,9 +224,11 @@ export function DashboardAccess() {
                         </span>
                         {LABELS[dashboard.data.kind]}
                     </p>
-                    {memberMutation.isError && (
-                        <p role="alert">{memberMutation.error.message}</p>
-                    )}
+                    {memberMutation.isError &&
+                        !(
+                            memberMutation.variables &&
+                            "phoneNumber" in memberMutation.variables
+                        ) && <p role="alert">{memberMutation.error.message}</p>}
                     {notice && <p role="status">{notice}</p>}
                     <div
                         className={`da-layout${dashboard.data.can_edit ? " has-settings" : ""}`}
@@ -242,9 +244,17 @@ export function DashboardAccess() {
                                 }}
                             >
                                 <PhoneInput
-                                    label="Add a viewer"
+                                    label={false}
+                                    aria-label="Add a viewer"
                                     value={phone}
                                     onChange={setPhone}
+                                    error={
+                                        memberMutation.isError &&
+                                        memberMutation.variables &&
+                                        "phoneNumber" in memberMutation.variables
+                                            ? memberMutation.error.message
+                                            : undefined
+                                    }
                                 />
                                 <button
                                     type="submit"
@@ -253,10 +263,6 @@ export function DashboardAccess() {
                                     {memberMutation.isPending ? "Adding…" : "Add"}
                                 </button>
                             </form>
-                            <p className="da-help">
-                                A number can belong to one dashboard only. It gets
-                                access once that person verifies it.
-                            </p>
                             <ul className="da-people">
                                 {dashboard.data.members.map((member) => (
                                     <li key={member.id}>
