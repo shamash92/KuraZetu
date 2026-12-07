@@ -63,35 +63,38 @@ function UploadsBody({data}: {data: Uploads}) {
                     </li>
                 ))}
             </ul>
-            <div className="rd-scroll">
-                <table className="rd-atbl rd-compare">
-                    <thead>
-                        <tr>
-                            <th>Figure</th>
-                            {names.map((name) => (
-                                <th key={name} className="rd-r">
-                                    {name}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((row) => (
-                            <tr
-                                key={row.label}
-                                className={differs(row) ? "rd-differs" : undefined}
-                            >
-                                <td>{row.label}</td>
-                                {row.values.map((value, index) => (
-                                    <td key={names[index]} className="rd-r">
-                                        {value === null ? "—" : number.format(value)}
-                                    </td>
+            {/* One upload has nothing to compare; the summary above already shows its figures. */}
+            {data.uploads.length > 1 && (
+                <div className="rd-scroll">
+                    <table className="rd-atbl rd-compare">
+                        <thead>
+                            <tr>
+                                <th>Figure</th>
+                                {names.map((name) => (
+                                    <th key={name} className="rd-r">
+                                        {name}
+                                    </th>
                                 ))}
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {rows.map((row) => (
+                                <tr
+                                    key={row.label}
+                                    className={differs(row) ? "rd-differs" : undefined}
+                                >
+                                    <td>{row.label}</td>
+                                    {row.values.map((value, index) => (
+                                        <td key={names[index]} className="rd-r">
+                                            {value === null ? "—" : number.format(value)}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </>
     );
 }
