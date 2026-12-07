@@ -49,9 +49,7 @@
 @media (hover:hover) and (pointer:fine) { .rd-nav .da-results-button:hover { background:var(--mute); } }
 .da-back { display:inline-flex; align-items:center; gap:4px; margin-bottom:8px; color:var(--ink); font-weight:600; text-decoration:none; }
 .da-back span { text-decoration:underline; text-decoration-color:var(--lime); text-decoration-thickness:3px; text-underline-offset:4px; }
-.da-meta { display:flex; align-items:center; gap:12px; margin:0 0 32px; color:var(--mute); }
-.da-status { padding:2px 12px; border-radius:999px; background:var(--surface); color:var(--ink); font-weight:600; }
-.da-status.is-active { background:var(--lime); }
+.da-meta { margin:0 0 32px; color:var(--mute); }
 .da-layout { display:grid; gap:24px; align-items:start; }
 .da-layout.has-settings { grid-template-columns:minmax(0,3fr) minmax(0,2fr); }
 .da-card { background:var(--card); border:1px solid var(--rule); border-radius:16px; padding:24px; }

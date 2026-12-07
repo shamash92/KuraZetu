@@ -1,13 +1,13 @@
 .rd-dashboard { --paper-deep:#efeeea; --mute-2:#9a9da3; --rule-soft:rgba(13,13,13,.07); --green:#16a35a; --green-deep:#0f7a40; --mint:#d8f5dc; --amber:#ffe6a1; --periwinkle:#c8d4ff; align-self:stretch; }
 .rd-strip { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:8px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); color:var(--ink); font:600 11px/1.5 'IBM Plex Mono',monospace; letter-spacing:.06em; text-transform:uppercase; }
 .rd-sub { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); font-size:13px; font-weight:700; }
-.rd-who { display:flex; flex-wrap:wrap; align-items:center; row-gap:4px; }
-.rd-who > * + * { margin-left:12px; padding-left:12px; border-left:1px solid var(--rule); }
+.rd-who { display:flex; flex-wrap:wrap; align-items:baseline; row-gap:4px; }
+.rd .rd-who > * + * { margin-left:12px; padding-left:12px; border-left:1px solid var(--rule); }
 .rd-path { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:0; list-style:none; }
 .rd-path li::after { content:"›"; margin-left:8px; color:var(--mute); }
-.rd .rd-who h1 { margin:0; font-size:15px; font-weight:800; letter-spacing:-.01em; line-height:1.3; }
+.rd .rd-who h1 { margin-top:0; margin-bottom:0; font-size:15px; font-weight:800; letter-spacing:-.01em; line-height:1.3; }
 .rd .rd-who nav + h1 { margin-left:8px; padding-left:0; border-left:0; }
-.rd-sub .rd-secondary { min-height:44px; padding:8px 16px; }
+.rd-sub .rd-secondary { min-height:38px; padding:6px 14px; font-size:13px; }
 .rd-body { display:flex; flex-direction:column; align-items:stretch; gap:20px; max-width:1440px; margin:0 auto; padding:24px 24px 64px; }
 .rd-band,.rd-panel { background:var(--card); border:1px solid var(--rule-soft); border-radius:18px; padding:22px 24px; }
 .rd-wm { position:relative; }
@@ -81,7 +81,7 @@
 .rd-empty { margin:0; padding:18px 0; color:var(--mute); font-size:14px; line-height:1.5; }
 .rd-sub-actions { display:flex; align-items:center; gap:12px; }
 .rd-seg { display:flex; gap:3px; padding:3px; background:var(--surface); border-radius:999px; }
-.rd .rd-seg button { min-height:44px; padding:6px 16px; border:0; border-radius:999px; background:transparent; color:var(--mute); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.rd .rd-seg button { min-height:32px; padding:4px 14px; border:0; border-radius:999px; background:transparent; color:var(--mute); font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
 .rd .rd-seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); font-weight:700; }
 .rd .rd-seg button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 .rd .rd-seg button:active { transform:scale(.97); }

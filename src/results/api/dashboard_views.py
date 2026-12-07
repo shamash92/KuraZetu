@@ -37,7 +37,11 @@ class DashboardContextView(DashboardView):
         return Response(
             {
                 "dashboard": (
-                    {"id": dashboard.pk, "name": dashboard.name, "kind": dashboard.kind}
+                    {
+                        "id": dashboard.pk,
+                        "name": dashboard.title,
+                        "kind": dashboard.kind,
+                    }
                     if dashboard
                     else None
                 ),
@@ -64,7 +68,7 @@ class DashboardListView(DashboardView):
                     [
                         {
                             "id": dashboard.pk,
-                            "name": dashboard.name,
+                            "name": dashboard.title,
                             "kind": dashboard.kind,
                             "url": "/ui/dashboards/user/",
                         }

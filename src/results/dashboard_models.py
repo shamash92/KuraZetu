@@ -74,6 +74,26 @@ class ResultsDashboard(models.Model):
             )
         ]
 
+    @property
+    def title(self):
+        """Who the dashboard follows, as a heading: a person, a party or a newsroom."""
+        if self.aspirant_id:
+            return self.aspirant.full_name
+        return (self.party or self.media_house).name
+
+    @property
+    def subtitle(self):
+        """The seat an aspirant is running for, or None for parties and newsrooms."""
+        if not self.aspirant_id:
+            return None
+        aspirant = self.aspirant
+        seat = f"Running for {aspirant.get_level_display()}"
+        for level in ("county", "constituency", "ward"):
+            area = getattr(aspirant, level)
+            if area:
+                return f"{seat} in {area.name} {level.title()}"
+        return seat
+
     def clean(self):
         expected = {
             self.Kind.ASPIRANT: (True, False, False),

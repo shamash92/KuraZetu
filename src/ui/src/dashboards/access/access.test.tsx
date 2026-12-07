@@ -49,6 +49,9 @@ test("sales can search for an aspirant and onboard the selected record", async (
             return response({
                 id: 1,
                 name: "Campaign dashboard",
+                title: "Amina Otieno",
+                subtitle: "Running for Governor in Kilifi County",
+                party: "Example party",
                 kind: "aspirant",
                 active: true,
                 can_edit: false,
@@ -70,8 +73,9 @@ test("sales can search for an aspirant and onboard the selected record", async (
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", {name: "Create dashboard"}));
     expect(
-        await screen.findByRole("heading", {name: "Campaign dashboard"}),
+        await screen.findByRole("heading", {name: "Amina Otieno"}),
     ).toBeInTheDocument();
+    expect(screen.getByText("Running for Governor in Kilifi County")).toBeInTheDocument();
     const saved = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
     expect(JSON.parse(String(saved?.[1]?.body))).toEqual({
         kind: "aspirant",
@@ -86,6 +90,9 @@ test("an owner can add and remove a viewer without sales controls", async () => 
     const dashboard = {
         id: 1,
         name: "Campaign dashboard",
+        title: "Amina Otieno",
+        subtitle: "Running for Governor in Kilifi County",
+        party: "Example party",
         kind: "aspirant",
         active: true,
         can_edit: false,
@@ -109,7 +116,7 @@ test("an owner can add and remove a viewer without sales controls", async () => 
         return response(dashboard);
     }) as unknown as typeof fetch;
     showPage("/ui/dashboards/1/access/");
-    await screen.findByRole("heading", {name: "Campaign dashboard"});
+    await screen.findByRole("heading", {name: "Amina Otieno"});
     expect(
         screen.queryByRole("heading", {name: "Dashboard settings"}),
     ).not.toBeInTheDocument();
@@ -136,6 +143,9 @@ test("a refused viewer number shows its error under the phone field", async () =
         return response({
             id: 1,
             name: "Campaign dashboard",
+            title: "Amina Otieno",
+            subtitle: "Running for Governor in Kilifi County",
+            party: "Example party",
             kind: "aspirant",
             active: true,
             can_edit: false,

@@ -76,6 +76,9 @@ def detail(dashboard, user):
     return {
         "id": dashboard.pk,
         "name": dashboard.name,
+        "title": dashboard.title,
+        "subtitle": dashboard.subtitle,
+        "party": dashboard.aspirant.party.name if dashboard.aspirant_id else None,
         "kind": dashboard.kind,
         "active": dashboard.active,
         "can_edit": sales,
