@@ -68,6 +68,8 @@
 .rd-st tr.rd-sel td { background:var(--surface); }
 .rd-detail { position:sticky; top:16px; padding:16px; border-radius:14px; background:var(--paper); }
 .rd .rd-inline .rd-band-head h2 { font-size:17px; }
+.rd.rd-sheet-body { min-height:0; padding:24px; background:var(--card); }
+.rd-sheet-body .rd-band-head { padding-right:56px; }
 .rd .rd-alink { display:flex; align-items:center; justify-content:space-between; gap:10px; width:calc(100% + 12px); min-height:44px; margin:0 -6px; padding:9px 6px; border:0; border-radius:6px; background:none; color:var(--ink); font-size:13px; font-weight:500; text-align:left; }
 .rd-alink svg { flex:0 0 auto; color:var(--mute); }
 .rd-cnt { display:inline-block; margin-left:6px; padding:2px 7px; border-radius:3px; background:var(--surface); font-size:11.5px; }
