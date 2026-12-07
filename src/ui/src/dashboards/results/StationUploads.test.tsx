@@ -48,3 +48,14 @@ test("a station with no counted upload says so", async () => {
 
     expect(await screen.findByText("No counted uploads yet.")).toBeInTheDocument();
 });
+
+test("a single upload shows its photo without a comparison table", async () => {
+    show({
+        station: {level: "station", id: 9, name: "Centre · Station 1"},
+        candidates: [{id: 1, name: "Amina Otieno"}],
+        uploads: [{id: "a", votes: {1: 20}, rejected: 1, disputed: 0, agreed: 0}],
+    });
+
+    expect(await screen.findByAltText("Form photo, upload 1")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+});
