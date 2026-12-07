@@ -194,3 +194,19 @@ def test_signing_in_opens_the_dashboard_listed_for_that_person(client):
     dashboard.active = False
     dashboard.save()
     assert client.get(reverse("dashboard-list")).json() == {"dashboards": []}
+
+
+def test_dashboard_headings_name_the_aspirant_and_their_seat(mca_candidates):
+    aspirant = mca_candidates[0]
+    dashboard = ResultsDashboard.objects.create(
+        kind="aspirant", name="Stored name", aspirant=aspirant
+    )
+    assert dashboard.title == "Ann X"
+    assert dashboard.subtitle == "Running for Member of County Assembly in Ward Ward"
+    newsroom = ResultsDashboard.objects.create(
+        kind="media",
+        name="Stored name",
+        media_house=MediaHouse.objects.create(name="Example newsroom"),
+    )
+    assert newsroom.title == "Example newsroom"
+    assert newsroom.subtitle is None

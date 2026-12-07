@@ -4,6 +4,9 @@ export type Kind = "aspirant" | "party" | "media";
 export type Option = {id: number; label: string};
 export type DashboardSummary = {id: number; name: string; kind: Kind; active: boolean};
 export type DashboardDetail = DashboardSummary & {
+    title: string;
+    subtitle: string | null;
+    party: string | null;
     can_edit: boolean;
     owner_phone: string | null;
     target: Option | null;

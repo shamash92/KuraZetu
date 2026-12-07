@@ -91,7 +91,7 @@ def area_label(level, area):
     if level == "national":
         return "National"
     if level == "station":
-        return f"{area.polling_center.name} · Station {area.stream_number}"
+        return f"{area.polling_center.name}, Station {area.stream_number}"
     return area.name
 
 

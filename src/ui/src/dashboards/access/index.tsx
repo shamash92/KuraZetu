@@ -219,15 +219,10 @@ export function DashboardAccess() {
                             <span>Back to onboarding</span>
                         </Link>
                     )}
-                    <h1>{dashboard.data.name}</h1>
-                    <p className="da-meta">
-                        <span
-                            className={`da-status${dashboard.data.active ? " is-active" : ""}`}
-                        >
-                            {dashboard.data.active ? "Active" : "Inactive"}
-                        </span>
-                        {LABELS[dashboard.data.kind]}
-                    </p>
+                    <h1>{dashboard.data.title}</h1>
+                    {dashboard.data.subtitle && (
+                        <p className="da-meta">{dashboard.data.subtitle}</p>
+                    )}
                     {memberMutation.isError && memberMutation.variables.remove && (
                         <p role="alert">{memberMutation.error.message}</p>
                     )}
@@ -311,10 +306,12 @@ export function DashboardAccess() {
                                 ) : (
                                     <>
                                         <dl className="da-summary">
-                                            <div>
-                                                <dt>{LABELS[dashboard.data.kind]}</dt>
-                                                <dd>{dashboard.data.target?.label}</dd>
-                                            </div>
+                                            {dashboard.data.party && (
+                                                <div>
+                                                    <dt>Party</dt>
+                                                    <dd>{dashboard.data.party}</dd>
+                                                </div>
+                                            )}
                                             <div>
                                                 <dt>Owner</dt>
                                                 <dd className="da-phone">
