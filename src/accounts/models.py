@@ -112,6 +112,16 @@ class User(AbstractBaseUser):
 
     is_verified = models.BooleanField(default=False)
     is_phone_verified = models.BooleanField(default=False)
+    # Stops this account starting live streams and nothing else.
+    live_suspended = models.BooleanField(default=False)
+    live_suspended_at = models.DateTimeField(null=True, blank=True)
+    live_suspended_by = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     # When the person last accepted the terms of use, and which version.
     # Empty for accounts made before signup asked.
     terms_accepted_at = models.DateTimeField(blank=True, null=True)

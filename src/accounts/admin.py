@@ -59,7 +59,12 @@ class UserAdmin(BaseUserAdmin):
 
     autocomplete_fields = ["polling_center"]
 
-    readonly_fields = ("expo_push_token",)
+    readonly_fields = (
+        "expo_push_token",
+        "live_suspended",
+        "live_suspended_at",
+        "live_suspended_by",
+    )
 
     fieldsets = (
         (None, {"fields": ("phone_number", "password", "expo_push_token")}),
@@ -78,6 +83,10 @@ class UserAdmin(BaseUserAdmin):
                     "groups",
                 )
             },
+        ),
+        (
+            "Live streaming",
+            {"fields": ("live_suspended", "live_suspended_at", "live_suspended_by")},
         ),
     )
     # add_fieldsets is not a standard ModelAdmin attribute. UserAdmin
