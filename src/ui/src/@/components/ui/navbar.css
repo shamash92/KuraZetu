@@ -27,7 +27,7 @@
   }
   @container kz-navbar (max-width: 1050px) {
     .kz-ui-navbar-links { display: none; }
-    .kz-ui-navbar-toggle { display: inline-flex; margin-left: auto; }
+    .kz-ui-navbar-toggle { display: inline-flex; margin-left: -16px; }
     .kz-ui-navbar-mobile { position: absolute; top: calc(100% + 1px); right: 0; left: 0; z-index: 40; display: grid; gap: 2px; padding: 14px 18px 18px; border-bottom: 1px solid var(--rule-08); background: var(--card); }
     .kz-ui-navbar-mobile > a { padding: 11px 12px; }
     .kz-ui-navbar-mobile .kz-ui-navbar-dropdown { position: static; margin-top: 4px; }
@@ -36,5 +36,6 @@
     .kz-ui-navbar-header { min-height: 70px; padding: 14px 18px; }
     .kz-ui-navbar-notice { justify-content: center; padding: 7px 18px; text-align: center; }
     .kz-ui-navbar-notice-source, .kz-ui-navbar-actions { display: none; }
+    .kz-ui-navbar-toggle { margin-left: auto; }
   }
 }
