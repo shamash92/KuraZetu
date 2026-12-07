@@ -52,6 +52,7 @@ export function DashboardSwitch({current}: {current: number | undefined}) {
                         <li key={dashboard.id}>
                             <a
                                 href={dashboard.url}
+                                title={dashboard.name}
                                 aria-current={
                                     dashboard.id === current ? "page" : undefined
                                 }
