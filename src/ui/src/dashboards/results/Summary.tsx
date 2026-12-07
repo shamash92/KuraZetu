@@ -9,7 +9,6 @@ import {
     myVotes,
     number,
     percent,
-    standing,
 } from "./tally";
 
 export function ReportedBar({tally}: {tally: {reported: number; stations: number}}) {
@@ -134,12 +133,10 @@ export function Summary({
     up: Area | null;
 }) {
     const tally = data.summary;
-    const {label, tone} = standing(tally);
     return (
         <section className="rd-band rd-wm">
             <div className="rd-band-head">
                 <h1>{title(data, up)}</h1>
-                <span className={`rd-chip rd-status ${tone}`}>{label}</span>
             </div>
             <div className="rd-band-grid">
                 <div className="rd-nums">

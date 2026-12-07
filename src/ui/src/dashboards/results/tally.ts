@@ -126,7 +126,8 @@ export type Gap = {tone: "ahead" | "behind" | "plain"; text: string; votes?: num
 /** One factual sentence on the vote gap, or null before any votes count. */
 export function gap(tally: Tally): Gap | null {
     const [first, second] = tally.candidates;
-    if (!tally.reported || !first?.votes) return null;
+    if (!tally.reported) return {tone: "plain", text: "No stations have reported yet."};
+    if (!first?.votes) return null;
     const top = leaders(tally);
     if (top.length > 1) {
         const others = top.filter((candidate) => !candidate.focused);
