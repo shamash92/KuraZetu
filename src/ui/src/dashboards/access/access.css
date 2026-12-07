@@ -3,7 +3,7 @@
 .rd a { color:inherit; }
 .rd-disclaimer { padding:8px 24px; color:var(--text-accent); border-bottom:1px solid var(--rule); font:11px/1.5 'IBM Plex Mono',monospace; text-transform:uppercase; letter-spacing:.06em; }
 .rd-nav { padding:20px 24px; display:flex; justify-content:space-between; gap:24px; border-bottom:1px solid var(--rule); background:var(--card); }
-.rd-nav a:first-child { font-size:22px; font-weight:800; text-decoration:none; }
+.rd-nav > a:first-child { font-size:22px; font-weight:800; text-decoration:none; }
 .rd-nav span { color:#c44539; }
 .rd-main { max-width:1280px; margin:0 auto; padding:40px 24px 80px; }
 .rd h1 { font-size:clamp(28px,4vw,44px); line-height:1.12; letter-spacing:-.03em; margin:10px 0 20px; }
