@@ -2,7 +2,10 @@
   /* One bordered field, a flag and mono +254 prefix, one focus ring around the whole field. */
   .kz-phone-field { display: flex; align-items: stretch; overflow: clip; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--card); }
   .kz-phone-field.is-invalid { border-color: var(--red); }
-  .kz-phone-field.is-disabled { opacity: .5; }
+  /* Fade the input and flag, not the prefix: the +254 text is not a disabled control, so it must stay readable. */
+  .kz-phone-field.is-disabled { border-color: var(--rule-16); }
+  .kz-phone-field.is-disabled .kz-phone-input, .kz-phone-field.is-disabled .kz-phone-flag { opacity: .5; }
+  .kz-phone-field.is-disabled .kz-phone-prefix { color: var(--mute-deep); }
   .kz-phone-field:has(.kz-phone-input:focus-visible) { outline: 3px solid var(--ink); outline-offset: -1.5px; }
   .kz-phone-prefix { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; padding: 14px; border-right: 1px solid var(--rule-08); background: var(--surface); color: var(--ink); font: 700 14px/1 var(--mono); white-space: nowrap; }
   /* Kenya flag: black, white, red, white, green. */
