@@ -158,7 +158,6 @@ export function CustomResults({
         <div className="rd rd-dashboard">
             <div className="rd-strip">
                 <span>● Citizen tally · Not an IEBC system</span>
-                <span>Numbers are reported, never final</span>
             </div>
             <nav className="rd-nav" aria-label="Main">
                 <a href="/">

@@ -1,6 +1,5 @@
 .rd-dashboard { --paper-deep:#efeeea; --mute-2:#9a9da3; --rule-soft:rgba(13,13,13,.07); --green:#16a35a; --green-deep:#0f7a40; --mint:#d8f5dc; --amber:#ffe6a1; --periwinkle:#c8d4ff; align-self:stretch; }
 .rd-strip { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:8px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); color:var(--ink); font:600 11px/1.5 'IBM Plex Mono',monospace; letter-spacing:.06em; text-transform:uppercase; }
-.rd-strip span:last-child { color:var(--mute); }
 .rd-sub { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); font-size:13px; font-weight:700; }
 .rd-who { display:flex; flex-wrap:wrap; align-items:center; row-gap:4px; }
 .rd-who span + span { margin-left:12px; padding-left:12px; border-left:1px solid var(--rule); }
