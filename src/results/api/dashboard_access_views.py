@@ -86,9 +86,7 @@ def detail(dashboard, user):
                 "id": member.pk,
                 "phone": mask_phone_number(member.phone_number),
                 "owner": member.is_owner,
-                "status": (
-                    "Verified account" if member.user_id else "Awaiting verified signup"
-                ),
+                "status": "Signed up" if member.user_id else "Not signed up yet",
             }
             for member in members
         ],
@@ -242,7 +240,10 @@ class DashboardMembersView(AccessView):
             return Response({"detail": error.messages[0]}, status=400)
         except IntegrityError:
             return Response(
-                {"detail": "This phone number already has a dashboard assignment."},
+                {
+                    "detail": "This number already has access to another dashboard. "
+                    "A number can view one dashboard only."
+                },
                 status=409,
             )
         return Response(detail(dashboard, request.user), status=201)

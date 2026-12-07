@@ -102,7 +102,7 @@ test("an owner can add and remove a viewer without sales controls", async () => 
                         id: 2,
                         phone: "+254700000XXX",
                         owner: false,
-                        status: "Awaiting verified signup",
+                        status: "Not signed up yet",
                     },
                 ],
             });
@@ -113,11 +113,46 @@ test("an owner can add and remove a viewer without sales controls", async () => 
     expect(
         screen.queryByRole("heading", {name: "Dashboard settings"}),
     ).not.toBeInTheDocument();
-    await user.type(screen.getByLabelText("Add a viewer"), "0700000013");
-    await user.click(screen.getByRole("button", {name: "Add"}));
-    expect(await screen.findByText("Awaiting verified signup")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Viewer phone number"), "0700000013");
+    await user.click(screen.getByRole("button", {name: "Give access"}));
+    expect(await screen.findByText("Not signed up yet")).toBeInTheDocument();
     await user.click(screen.getByRole("button", {name: /^remove/i}));
     await waitFor(() =>
-        expect(screen.queryByText("Awaiting verified signup")).not.toBeInTheDocument(),
+        expect(screen.queryByText("Not signed up yet")).not.toBeInTheDocument(),
     );
+});
+
+test("a refused viewer number shows its error under the phone field", async () => {
+    const user = userEvent.setup();
+    const message =
+        "This number already has access to another dashboard. A number can view one dashboard only.";
+    global.fetch = jest.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "POST")
+            return Promise.resolve({
+                ok: false,
+                status: 409,
+                json: () => Promise.resolve({detail: message}),
+            });
+        return response({
+            id: 1,
+            name: "Campaign dashboard",
+            kind: "aspirant",
+            active: true,
+            can_edit: false,
+            owner_phone: null,
+            target: null,
+            members: [],
+        });
+    }) as unknown as typeof fetch;
+    showPage("/ui/dashboards/1/access/");
+    const field = await screen.findByLabelText("Viewer phone number");
+    await user.type(field, "0700000013");
+    await user.click(screen.getByRole("button", {name: "Give access"}));
+
+    await waitFor(() => expect(field).toHaveAccessibleDescription(expect.stringContaining(message)));
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.type(field, "4");
+    expect(field).not.toHaveAttribute("aria-invalid");
 });

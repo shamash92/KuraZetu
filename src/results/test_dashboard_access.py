@@ -81,7 +81,7 @@ def test_sales_staff_onboard_an_owner_who_can_invite_but_not_activate(client):
     )
     with pytest.raises(ValidationError) as refused:
         add_member(other, viewer.phone_number)
-    assert "already has a dashboard" in str(refused.value)
+    assert "already has access to another dashboard" in str(refused.value)
     client.force_login(owner)
     member = DashboardMember.objects.get(user=viewer)
     assert (
