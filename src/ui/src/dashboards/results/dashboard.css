@@ -2,7 +2,11 @@
 .rd-strip { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; padding:8px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); color:var(--ink); font:600 11px/1.5 'IBM Plex Mono',monospace; letter-spacing:.06em; text-transform:uppercase; }
 .rd-sub { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 24px; background:var(--card); border-bottom:1px solid var(--rule-soft); font-size:13px; font-weight:700; }
 .rd-who { display:flex; flex-wrap:wrap; align-items:center; row-gap:4px; }
-.rd-who span + span { margin-left:12px; padding-left:12px; border-left:1px solid var(--rule); }
+.rd-who > * + * { margin-left:12px; padding-left:12px; border-left:1px solid var(--rule); }
+.rd-path { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:0; list-style:none; }
+.rd-path li::after { content:"›"; margin-left:8px; color:var(--mute); }
+.rd .rd-who h1 { margin:0; font-size:15px; font-weight:800; letter-spacing:-.01em; line-height:1.3; }
+.rd .rd-who nav + h1 { margin-left:8px; padding-left:0; border-left:0; }
 .rd-sub .rd-secondary { min-height:44px; padding:8px 16px; }
 .rd-body { display:flex; flex-direction:column; align-items:stretch; gap:20px; max-width:1440px; margin:0 auto; padding:24px 24px 64px; }
 .rd-band,.rd-panel { background:var(--card); border:1px solid var(--rule-soft); border-radius:18px; padding:22px 24px; }

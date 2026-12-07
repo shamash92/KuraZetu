@@ -2,7 +2,7 @@ import {useCallback, useEffect, useState} from "react";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
 import {Activity} from "./Activity";
-import {Areas, UpButton} from "./Areas";
+import {Areas} from "./Areas";
 import {DashboardSwitch} from "./DashboardSwitch";
 import {
     DashboardError,
@@ -18,25 +18,44 @@ import {
 } from "./dashboardApi";
 import {StationUploads} from "./StationUploads";
 import {Summary} from "./Summary";
-import {OFFICES} from "./tally";
+import {placeName, raceTitle} from "./tally";
 import "../access/access.css";
 import "./dashboard.css";
 
-/** Whose dashboard this is, the race, and the area it covers. */
-function Who({data, fallback}: {data: Results | undefined; fallback: string}) {
-    if (!data) return <span>{fallback}</span>;
-    const root = data.breadcrumbs[0];
-    const parts = [
-        data.focus ?? fallback,
-        OFFICES[data.race] ?? data.race,
-        root.level === "national" ? "Kenya" : root.name,
-    ];
+/** Whose dashboard this is, the way back up, and the race and area on screen. */
+function Who({
+    data,
+    fallback,
+    onOpen,
+}: {
+    data: Results | undefined;
+    fallback: string;
+    onOpen: (area: Area | null) => void;
+}) {
+    const above = data ? data.breadcrumbs.slice(0, -1) : [];
     return (
-        <span className="rd-who">
-            {parts.map((part) => (
-                <span key={part}>{part}</span>
-            ))}
-        </span>
+        <div className="rd-who">
+            <span>{data?.focus ?? fallback}</span>
+            {above.length > 0 && (
+                <nav aria-label="Areas above this one">
+                    <ol className="rd-path">
+                        {above.map((area, index) => (
+                            <li key={`${area.level}-${area.id}`}>
+                                <button
+                                    type="button"
+                                    className="rd-tlink rd-tlink-sm"
+                                    // The top area is the dashboard's own view, already cached.
+                                    onClick={() => onOpen(index ? area : null)}
+                                >
+                                    {placeName(area)}
+                                </button>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+            )}
+            {data && <h1>{raceTitle(data.race, data.area)}</h1>}
+        </div>
     );
 }
 
@@ -84,9 +103,8 @@ function Body({
     const atStation = data.area.level === "station";
     return (
         <>
-            {up && atStation && <UpButton to={up} onOpen={onOpen} />}
             <div className="rd-top">
-                <Summary data={data} kind={kind} up={up} />
+                <Summary data={data} kind={kind} />
                 <Activity onOpen={onOpen} />
             </div>
             {atStation ? (
@@ -173,7 +191,11 @@ export function CustomResults({
                 </div>
             </nav>
             <div className="rd-sub">
-                <Who data={results.data} fallback={context.dashboard?.name ?? ""} />
+                <Who
+                    data={results.data}
+                    fallback={context.dashboard?.name ?? ""}
+                    onOpen={setArea}
+                />
                 <div className="rd-sub-actions">
                     {results.data && results.data.area.level !== "station" && (
                         <ViewSwitch view={view} onChange={setView} />

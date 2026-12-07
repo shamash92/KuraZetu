@@ -1,8 +1,7 @@
 import type {ReactNode} from "react";
 
-import type {Area, Results, Tally} from "./dashboardApi";
+import type {Results, Tally} from "./dashboardApi";
 import {
-    RACE_NAMES,
     follows,
     gap,
     myShare,
@@ -18,14 +17,6 @@ export function ReportedBar({tally}: {tally: {reported: number; stations: number
             <i style={{width: `${width}%`}} />
         </div>
     );
-}
-
-function title(data: Results, up: Area | null) {
-    const race = RACE_NAMES[data.race] ?? "Results";
-    const {level, name} = data.area;
-    if (level === "national") return race;
-    if (!up) return `${race} · all of ${name}`;
-    return level === "station" ? `${race} · ${name}` : `${race} · ${name} only`;
 }
 
 function Figure({label, children}: {label: string; children: ReactNode}) {
@@ -123,21 +114,10 @@ function CandidateBars({tally, kind}: {tally: Tally; kind: string}) {
 }
 
 /** The figures for the whole area being viewed, in one band across the top. */
-export function Summary({
-    data,
-    kind,
-    up,
-}: {
-    data: Results;
-    kind: string;
-    up: Area | null;
-}) {
+export function Summary({data, kind}: {data: Results; kind: string}) {
     const tally = data.summary;
     return (
         <section className="rd-band rd-wm">
-            <div className="rd-band-head">
-                <h1>{title(data, up)}</h1>
-            </div>
             <div className="rd-band-grid">
                 <div className="rd-nums">
                     <Figures tally={tally} kind={kind} />
