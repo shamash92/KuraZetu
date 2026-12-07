@@ -2,6 +2,8 @@ import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {ChevronRight} from "lucide-react";
 
+import {Sheet, SheetContent, SheetTitle} from "@/src/@/components/ui/sheet";
+
 import {
     activityUrl,
     fetchDashboard,
@@ -9,6 +11,7 @@ import {
     type Activity as Feed,
     type Area,
 } from "./dashboardApi";
+import {StationUploads} from "./StationUploads";
 import {number} from "./tally";
 
 const FIRST = 2;
@@ -83,6 +86,7 @@ function Stations({
 export function Activity({onOpen}: {onOpen: (area: Area) => void}) {
     const [contestedAll, setContestedAll] = useState(false);
     const [recentAll, setRecentAll] = useState(false);
+    const [compared, setCompared] = useState<Area | null>(null);
     const limit = contestedAll || recentAll ? MORE : FIRST;
     const feed = useQuery({
         queryKey: ["dashboard-activity", limit],
@@ -107,7 +111,7 @@ export function Activity({onOpen}: {onOpen: (area: Area) => void}) {
                         more={feed.data.contested_total > FIRST ? contestedAll : null}
                         empty="No station has uploads that disagree."
                         onMore={() => setContestedAll(!contestedAll)}
-                        onOpen={onOpen}
+                        onOpen={setCompared}
                     />
                     <Stations
                         title="Latest uploads"
@@ -119,6 +123,25 @@ export function Activity({onOpen}: {onOpen: (area: Area) => void}) {
                     />
                 </>
             )}
+            <Sheet
+                open={compared !== null}
+                onOpenChange={(open) => {
+                    if (!open) setCompared(null);
+                }}
+            >
+                <SheetContent
+                    side="bottom"
+                    aria-describedby={undefined}
+                    className="max-h-[92dvh] overflow-y-auto rounded-t-[18px] bg-[#fff] p-0"
+                >
+                    <SheetTitle className="sr-only">{compared?.name}</SheetTitle>
+                    {compared && (
+                        <div className="rd rd-dashboard rd-sheet-body">
+                            <StationUploads station={compared} inline />
+                        </div>
+                    )}
+                </SheetContent>
+            </Sheet>
         </aside>
     );
 }
