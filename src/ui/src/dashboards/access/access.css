@@ -58,8 +58,7 @@
 .da-card h2 { margin-bottom:20px; }
 .da-narrow { max-width:688px; }
 .da-card .da-form { max-width:none; }
-.da-add { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; }
-.da-help { margin:12px 0 0; color:var(--mute); }
+.da-add { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:12px; }
 .da-people { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) minmax(0,1.3fr) auto; column-gap:12px; list-style:none; margin:24px 0 0; padding:0; }
 .da-people li { display:grid; grid-column:1 / -1; grid-template-columns:subgrid; align-items:center; row-gap:4px; min-height:60px; border-top:1px solid var(--rule); }
 .da-people .rd-secondary { min-height:36px; padding:6px 14px; }

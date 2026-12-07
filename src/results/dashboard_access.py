@@ -52,7 +52,8 @@ def add_member(dashboard, phone, *, owner=False):
     member = DashboardMember.objects.filter(phone_number=phone).first()
     if member and member.dashboard_id != dashboard.pk:
         raise ValidationError(
-            "This number already has a dashboard assignment. Remove it there before assigning it here."
+            "This number already has access to another dashboard. "
+            "A number can view one dashboard only."
         )
     user = User.objects.filter(phone_number=phone, is_phone_verified=True).first()
     if owner:

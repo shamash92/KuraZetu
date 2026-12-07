@@ -198,6 +198,10 @@ export function DashboardAccess() {
             setNotice(variables.remove ? "Viewer removed." : "Viewer added.");
         },
     });
+    const addError =
+        memberMutation.isError && !memberMutation.variables.remove
+            ? memberMutation.error.message
+            : undefined;
     return (
         <AccessShell>
             {dashboard.isPending ? (
@@ -224,7 +228,7 @@ export function DashboardAccess() {
                         </span>
                         {LABELS[dashboard.data.kind]}
                     </p>
-                    {memberMutation.isError && (
+                    {memberMutation.isError && memberMutation.variables.remove && (
                         <p role="alert">{memberMutation.error.message}</p>
                     )}
                     {notice && <p role="status">{notice}</p>}
@@ -242,21 +246,22 @@ export function DashboardAccess() {
                                 }}
                             >
                                 <PhoneInput
-                                    label="Add a viewer"
+                                    label={false}
+                                    aria-label="Viewer phone number"
                                     value={phone}
-                                    onChange={setPhone}
+                                    onChange={(value) => {
+                                        if (addError) memberMutation.reset();
+                                        setPhone(value);
+                                    }}
+                                    error={addError}
                                 />
                                 <button
                                     type="submit"
                                     disabled={memberMutation.isPending}
                                 >
-                                    {memberMutation.isPending ? "Adding…" : "Add"}
+                                    {memberMutation.isPending ? "Giving access…" : "Give access"}
                                 </button>
                             </form>
-                            <p className="da-help">
-                                A number can belong to one dashboard only. It gets
-                                access once that person verifies it.
-                            </p>
                             <ul className="da-people">
                                 {dashboard.data.members.map((member) => (
                                     <li key={member.id}>
