@@ -1,4 +1,4 @@
-import type {Candidate, StationRow, Tally} from "./dashboardApi";
+import type {Area, Candidate, StationRow, Tally} from "./dashboardApi";
 
 export const RACE_NAMES: Record<string, string> = {
     president: "Presidential race",
@@ -30,6 +30,19 @@ export const AREA_NAME: Record<string, string> = {
     center: "Polling centre",
     station: "Polling station",
 };
+/** An area's name as a reader says it: "Laikipia County", "Kenya". */
+export function placeName(area: Area) {
+    if (area.level === "national") return "Kenya";
+    if (area.level === "center" || area.level === "station") return area.name;
+    return `${area.name} ${AREA_NAME[area.level]}`;
+}
+
+/** The race and the area on screen: "Governor race in Laikipia County". */
+export function raceTitle(race: string, area: Area) {
+    const at = area.level === "center" || area.level === "station";
+    return `${RACE_NAMES[race] ?? "Results"} ${at ? "at" : "in"} ${placeName(area)}`;
+}
+
 export const NEXT_LEVEL: Record<string, string> = {
     national: "county",
     county: "constituency",

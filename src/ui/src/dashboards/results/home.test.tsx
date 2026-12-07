@@ -143,7 +143,7 @@ test("a ward dashboard lists centres with streams and opens one alongside", asyn
     show();
 
     expect(
-        await screen.findByRole("heading", {name: "MCA race · all of Kaloleni"}),
+        await screen.findByRole("heading", {name: "MCA race in Kaloleni Ward"}),
     ).toBeInTheDocument();
     expect(screen.getByText("Tied with Brian Kamau")).toBeInTheDocument();
     expect(screen.getByRole("link", {name: "Manage viewers"})).toHaveAttribute(
