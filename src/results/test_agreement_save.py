@@ -334,12 +334,12 @@ def test_a_saved_agreement_verifies_both_photos(client, station, earlier, provid
 
     first, agreement = listing(other_client(), station).json()["uploads"]
 
-    assert labels(first) == ["First upload", "Verified by 2 people", "AI verified"]
+    assert labels(first) == ["First upload", "2 people agree", "Machine check agrees"]
     # The person who agreed is a party agent (the reading tests read as one).
     assert labels(agreement) == [
         "Agent uploaded",
-        "Verified by 2 people",
-        "AI verified",
+        "2 people agree",
+        "Machine check agrees",
     ]
     assert agreement["agrees_with"] == str(earlier.id)
     assert agreement["may_agree"] is False
@@ -376,7 +376,7 @@ def test_a_persons_agreement_comes_first_with_its_tags(
     own, first = listing(client, station).json()["uploads"]
 
     assert own["mine"] is True and own["agrees_with"] == str(earlier.id)
-    assert labels(own) == ["Agent uploaded", "Verified by 2 people", "AI verified"]
+    assert labels(own) == ["Agent uploaded", "2 people agree", "Machine check agrees"]
     assert first["id"] == str(earlier.id)
 
 
