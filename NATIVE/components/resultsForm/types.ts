@@ -54,7 +54,6 @@ export type ReadingStep =
           kind: "read";
           checkId: string | null;
           instruction: string | null;
-          /** The boxes hold the reading's figures. */
           prefilled: boolean;
           unread: string[];
           /** The earlier upload whose results the photo shows, if any. */

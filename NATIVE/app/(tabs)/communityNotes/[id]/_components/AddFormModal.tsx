@@ -26,7 +26,6 @@ export interface IAspirant {
     constituency: null | string;
     county: null | string;
     first_name: string;
-    /** All three names, as stored on the server. */
     full_name?: string;
     id: number;
     is_verified: boolean;
@@ -154,7 +153,6 @@ export function AddFormModal({
         capturedAt: string | null;
         checkId: string | null;
     }) => {
-        // Submit is enabled only once every box has a typed number.
         const tally = Object.fromEntries(
             candidates.map((candidate) => [
                 String(candidate.id),

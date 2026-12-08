@@ -52,24 +52,24 @@ import {useQuickActionRouting} from "expo-quick-actions/router";
 // Hold the native splash until the fonts are ready, so the launch screen never
 // flashes unstyled text.
 SplashScreen.preventAutoHideAsync();
-// Cross-fade the splash out rather than cutting to the launch screen.
 SplashScreen.setOptions({duration: 320, fade: true});
 
-// The crowd Lottie is 113 frames at 60fps. Hold the finished frame long enough
-// to register before the app takes over.
+/**
+ * The crowd Lottie is 113 frames at 60fps. Hold the finished frame long enough
+ * to register before the app takes over.
+ */
 const CROWD_DURATION_MS = 1883;
 const FINISHED_FRAME_HOLD_MS = 600;
 const LAUNCH_DURATION_MS = CROWD_DURATION_MS + FINISHED_FRAME_HOLD_MS;
 const MARK_LOCKUP_SIZE = 58;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const BOILING_DURATION_MS = 2500;
-// Room the scene makes at the bottom for the buttons once the animation ends.
 const ACTIONS_LIFT = 78;
 
 type LaunchAnimation = "crowd" | "boiling";
 const LAUNCH_ORDER: readonly LaunchAnimation[] = ["crowd", "boiling"];
 
-// Each launch plays the next animation in turn.
+/** Each launch plays the next animation in turn. */
 async function pickLaunchAnimation(): Promise<LaunchAnimation> {
     let last: string | null = null;
     try {
@@ -89,7 +89,6 @@ async function pickLaunchAnimation(): Promise<LaunchAnimation> {
     return next;
 }
 
-/** Moves the scene up to make room for the buttons once they show. */
 function useMakeRoom(isShowingActions: boolean) {
     const lift = useSharedValue(0);
 
@@ -102,10 +101,6 @@ function useMakeRoom(isShowingActions: boolean) {
     }));
 }
 
-/**
- * Shown under the launch animation once it ends, for anyone not signed in:
- * Sign in and Sign up side by side.
- */
 function LaunchActions({isDark, onDone}: {isDark: boolean; onDone: () => void}) {
     const appear = useSharedValue(0);
 
@@ -152,7 +147,6 @@ function LaunchActions({isDark, onDone}: {isDark: boolean; onDone: () => void}) 
 
 type LaunchProps = {
     onComplete: () => void;
-    /** The buttons, once the animation has ended for someone not signed in. */
     actions: React.ReactNode;
 };
 
@@ -418,10 +412,8 @@ function RootLayoutNav() {
     );
 }
 
-/** Server requests that are asked again, such as a photo's reading. */
 const queryClient = new QueryClient();
 
-// Export the complete component with provider
 export default function AuthenticatedLayout() {
     // playing: the launch animation runs alone.
     // choosing: it has ended for someone not signed in; the app is ready

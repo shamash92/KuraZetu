@@ -12,10 +12,8 @@ export function SameResultsPane({
     onAgree,
     onType,
 }: {
-    /** The agreement is being started. */
     sending: boolean;
     onAgree: () => void;
-    /** Type the results anyway. */
     onType: () => void;
 }) {
     return (

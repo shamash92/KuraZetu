@@ -1,10 +1,8 @@
 import {IPollingCenterFeature, Location} from "../types/Location";
 
 export const updateLocation = (location: Location): Promise<Location> => {
-    // Simulate API update with a delay
     return new Promise((resolve) => {
         setTimeout(() => {
-            // In a real app, this would make an API call to update the location
             resolve({
                 ...location,
                 lastUpdated: new Date().toISOString().split("T")[0],
@@ -14,21 +12,20 @@ export const updateLocation = (location: Location): Promise<Location> => {
 };
 
 export const getStatusColor = (pollingCenter: IPollingCenterFeature): string => {
-    // console.log(pollingCenter, "pollingCenter");
     if (pollingCenter.properties.is_verified === true) {
-        return "#10B981"; // Green for verified
+        return "#10B981";
     }
     if (pollingCenter.properties.pin_location_error) {
-        return "#EF4444"; // Red for error
+        return "#EF4444";
     }
     if (
         pollingCenter.properties.pin_location_error === null &&
         !pollingCenter.properties.is_verified
     ) {
-        return "#F59E0B"; // Amber/Yellow for unverified
+        return "#F59E0B";
     }
 
-    return "#9CA3AF"; // Gray for missing or unknown status
+    return "#9CA3AF";
 };
 
 export const getStatusText = (location: IPollingCenterFeature): string => {

@@ -6,9 +6,11 @@ import {getBiometricUnlock} from "./biometricUnlock";
 import {shouldLock} from "./lockRules";
 import {signOut} from "./session";
 
-// Returns true while the app is not in front, so a cover can hide it from the
-// app switcher. Only time in the background counts towards the lock: a long
-// stay on one screen, or a Face ID prompt ("inactive"), never locks.
+/**
+ * Returns true while the app is not in front, so a cover can hide it from the
+ * app switcher. Only time in the background counts towards the lock: a long
+ * stay on one screen, or a Face ID prompt ("inactive"), never locks.
+ */
 export function useBackgroundLock() {
     const [isAway, setIsAway] = useState(false);
 

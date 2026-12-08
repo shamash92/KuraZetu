@@ -242,7 +242,6 @@ export function usePhotoCapture({
         };
     }, [releaseOwnedPhotos]);
 
-    /** Empty, for a form that has just opened. */
     const reset = () => {
         setCapturedImage(null);
         setPendingImage(null);
@@ -297,7 +296,6 @@ export function usePhotoCapture({
                 (streamCheck.kind === "unread" &&
                     unreadPhotos >= UNREAD_PHOTOS_BEFORE_OVERRIDE)));
 
-    /** Use the photo under review; returns it, or null when it cannot be used. */
     const acceptPendingPhoto = (): string | null => {
         const uri = pendingImageRef.current;
         if (!uri || !canUsePhoto) return null;

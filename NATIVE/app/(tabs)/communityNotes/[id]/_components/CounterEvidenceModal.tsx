@@ -91,7 +91,6 @@ export function CounterEvidenceModal({
                 {
                     text: "Submit",
                     onPress: () => {
-                        // TODO: wire counter-evidence submission to the API.
                         Alert.alert(
                             "Success",
                             "Counter-evidence submitted successfully",

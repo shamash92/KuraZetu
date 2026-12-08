@@ -126,8 +126,10 @@ interface CaptureGuidanceProps {
 
 type GuidanceTone = "good" | "settling" | "caution" | "bad";
 
-// Each tone sets the banner, icon and text colours together so text never
-// lands on a background it cannot be read against.
+/**
+ * Each tone sets the banner, icon and text colours together so text never
+ * lands on a background it cannot be read against.
+ */
 const TONE = {
     good: {Icon: CircleCheck, background: perk.lime, icon: perk.limeInk, text: perk.limeInk},
     settling: {Icon: Hand, background: perk.yellow, icon: perk.ink, text: perk.ink},
@@ -208,7 +210,6 @@ interface LightButtonProps {
     onChange: (light: LightSetting) => void;
 }
 
-/** Cycles Off, Auto, On. Lime while the torch is lit. */
 function LightButton({light, lit, onChange}: LightButtonProps) {
     const color = lit ? perk.lime : perk.card;
     const Icon = light === "off" ? FlashlightOff : Flashlight;
@@ -312,7 +313,6 @@ function CaptureControl({
     );
 }
 
-/** The live camera and its guidance, kept separate from form orchestration. */
 export function LiveCameraPane({
     active,
     aspect,

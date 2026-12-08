@@ -22,7 +22,6 @@ export async function deleteFromSecureStore(key: SecureStoreKey) {
     await SecureStore.deleteItemAsync(key);
 }
 
-// Default export: a placeholder React component for routing requirements
 export default function SecureStoreUtils() {
     return null;
 }

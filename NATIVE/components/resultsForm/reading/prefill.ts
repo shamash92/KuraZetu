@@ -16,7 +16,6 @@ export interface AgreementCheck {
     details: string[];
 }
 
-/** A reading as the server sends it to the phone. */
 export interface Reading {
     check_id: string;
     status: "running" | "done" | "failed";
@@ -65,7 +64,6 @@ function digits(value: number | null | undefined): string | null {
     return value === null || value === undefined ? null : voteDigits(String(value));
 }
 
-/** Fill every box the reading has; every other box stays empty. */
 export function fillBoxes(prefill: Prefill | null, candidateKeys: string[]): FilledBoxes {
     const filled: FilledBoxes = {votes: {}, rejectedVotes: "", disputedVotes: "", unread: []};
     for (const key of candidateKeys) {

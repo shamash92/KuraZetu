@@ -247,7 +247,6 @@ function formSheet(x: number, y: number, width: number, height: number) {
     );
 }
 
-/** Tape holding a posted form to the wall. */
 function tape(x: number, y: number, degrees: number) {
     return (
         <Rect
@@ -290,7 +289,6 @@ function brackets(
 
 type ArtProps = {fit: Fit};
 
-/** A cloth wipes smudges off the camera lens. */
 function WipeArt({fit}: ArtProps) {
     const progress = useLoop(4400);
     const smudges = useAnimatedStyle(() => ({

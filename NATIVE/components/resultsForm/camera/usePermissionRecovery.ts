@@ -4,7 +4,6 @@ import React, {useState} from "react";
 
 import {getCameraPermissionRecovery} from "./cameraPermission";
 
-/** Camera permission, and asking again or opening Settings when it is missing. */
 export function usePermissionRecovery() {
     const {hasPermission, canRequestPermission, requestPermission} =
         useCameraPermission();

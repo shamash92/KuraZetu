@@ -4,7 +4,6 @@ import {perk} from "@/app/_utils/colors";
 
 const STEPS = 3;
 
-/** Photo, reading, check and submit: done steps ink, the current one lime. */
 export function StepBar({step}: {step: 1 | 2 | 3}) {
     return (
         <View

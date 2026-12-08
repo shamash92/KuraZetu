@@ -33,7 +33,6 @@ export type StationUpload =
 
 export type StationUploadList = {
     uploads: StationUpload[];
-    /** Someone else uploaded and this person has not. */
     may_disagree: boolean;
 };
 
@@ -64,7 +63,6 @@ export function StationUploads({
     const [page, setPage] = useState(0);
     const count = list.uploads.length;
     const current = list.uploads[Math.min(page, count - 1)];
-    // Agree acts on the card showing.
     const mayAgree = !!current && !current.mine && current.may_agree;
     const showButtons = mayAgree || list.may_disagree;
     // Room under each card for the buttons floating over it.

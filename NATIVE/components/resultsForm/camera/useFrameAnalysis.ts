@@ -29,14 +29,15 @@ export type CaptureAspect = "16:9" | "4:3";
 /** Measure one frame in every interval instead of stalling the camera. */
 const FRAME_SAMPLE_INTERVAL = 5;
 
-// VisionCamera 5.2 exposes Android frame timestamps in nanoseconds and iOS
-// frame timestamps in seconds.
+/**
+ * VisionCamera 5.2 exposes Android frame timestamps in nanoseconds and iOS
+ * frame timestamps in seconds.
+ */
 const FRAME_TIMESTAMP_TO_SECONDS = Platform.OS === "android" ? 1e-9 : 1;
 
 /** Development-only switch for calibrating thresholds on a printed form. */
 const LOG_READINGS = false;
 
-/** Width the frame is reduced to before edge detection. */
 const DETECTION_WIDTH = 240;
 
 /** Frame-processing resolution stays small; only the shape needs to match. */

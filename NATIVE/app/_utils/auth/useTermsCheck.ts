@@ -4,8 +4,10 @@ import {useEffect} from "react";
 import {apiBaseURL} from "../apiBaseURL";
 import {useAuthStore} from "./authStore";
 
-// Asks the server whether this person has accepted the current terms, on
-// every sign-in and each time the app comes back to the front.
+/**
+ * Asks the server whether this person has accepted the current terms, on
+ * every sign-in and each time the app comes back to the front.
+ */
 export function useTermsCheck() {
     const userToken = useAuthStore((state) => state.userToken);
 

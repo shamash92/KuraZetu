@@ -72,16 +72,13 @@ export default function LocationsScreen() {
 
     const mapRef = useRef<MapView>(null);
 
-    // Animation values
     const listHeight = useSharedValue(height * 0.45);
     const isDragging = useSharedValue(false);
 
-    // Fetch locations
     useEffect(() => {
         requestLocationPermission();
     }, []);
 
-    // Fetch locations
     useEffect(() => {
         if (userLocationFound) {
             let data = {
@@ -114,10 +111,8 @@ export default function LocationsScreen() {
                         setLoading(false);
                         setRefreshing(false);
                     }
-                    // Process the data as needed
                     if (data.features && data.features.length > 0) {
                         if (locations !== null) {
-                            // Filter out features that already exist based on unique key (name + code)
                             const existingKeys = new Set(
                                 locations.map((loc) => loc.id),
                             );
@@ -141,7 +136,6 @@ export default function LocationsScreen() {
 
     const requestLocationPermission = async () => {
         if (Platform.OS === "web") {
-            // Handle web differently
             try {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
@@ -189,13 +183,11 @@ export default function LocationsScreen() {
 
     const handleRefresh = () => {
         setRefreshing(true);
-        // fetchLocations();
     };
 
     const handleLocationSelect = (location: IPollingCenterFeature) => {
         setSelectedLocation(location);
 
-        // Animate to the selected location
         mapRef.current?.animateToRegion(
             {
                 latitude: location?.geometry.coordinates[1],
@@ -216,14 +208,12 @@ export default function LocationsScreen() {
         try {
             const savedLocation = await updateLocation(updatedLocation);
 
-            // Update locations list
             setLocations((prevLocations) =>
                 prevLocations.map((loc) =>
                     loc.id === savedLocation.id ? savedLocation : loc,
                 ),
             );
 
-            // Update selected location if it's the one being edited
             if (selectedLocation?.id === savedLocation.id) {
                 setSelectedLocation(savedLocation);
             }
@@ -244,7 +234,6 @@ export default function LocationsScreen() {
                 longitude,
             });
 
-            // Move map to new location
             mapRef.current?.animateToRegion(
                 {
                     latitude,
@@ -260,21 +249,18 @@ export default function LocationsScreen() {
     const handleMarkerDragEnd = (e: any, locationId: string) => {
         const {latitude, longitude} = e.nativeEvent.coordinate;
 
-        // Update location in the state
         setLocations((prevLocations) =>
             prevLocations.map((loc) =>
                 loc.id === locationId ? {...loc, latitude, longitude} : loc,
             ),
         );
 
-        // Update selected location if it's the one being dragged
         if (selectedLocation?.id === locationId) {
             setSelectedLocation((prev) =>
                 prev ? {...prev, latitude, longitude} : null,
             );
         }
 
-        // Update editing location if it's the one being dragged
         if (editingLocation?.id === locationId) {
             setEditingLocation((prev) =>
                 prev ? {...prev, latitude, longitude} : null,
@@ -296,7 +282,6 @@ export default function LocationsScreen() {
         }
     };
 
-    // Animated styles for the list container
     const listAnimatedStyle = useAnimatedStyle(() => {
         return {
             height: isDragging.value
@@ -305,10 +290,9 @@ export default function LocationsScreen() {
         };
     });
 
-    // Handle list drag gesture
     const handleListDrag = (e: any) => {
         const newHeight = Math.max(
-            height * 0.2, // Min height
+            height * 0.2,
             Math.min(height * 0.8, e.nativeEvent.locationY), // Max height
         );
 
@@ -399,7 +383,6 @@ export default function LocationsScreen() {
                                 thumbTintColor="#3B82F6"
                                 onValueChange={setSearchDistance}
                                 onSlidingComplete={() => {
-                                    // Trigger a refresh when the radius is changed
                                     setRefreshing(true);
                                 }}
                             />
@@ -445,11 +428,6 @@ export default function LocationsScreen() {
                                     latitude: location?.geometry.coordinates[1],
                                     longitude: location?.geometry.coordinates[0],
                                 }}
-                                // onPress={() => handleLocationSelect(location)}
-                                // draggable={editingLocation?.id === location.id}
-                                // onDragEnd={(e) =>
-                                //     handleMarkerDragEnd(e, location.properties.code)
-                                // }
                             >
                                 <LocationPin
                                     location={location}

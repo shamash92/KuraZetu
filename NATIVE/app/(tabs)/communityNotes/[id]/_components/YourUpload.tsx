@@ -23,7 +23,6 @@ export type OwnUpload = {
     photo_full: string;
 };
 
-// Why an upload cannot count, by its location grade.
 const WARNINGS: Record<string, string> = {
     location_unknown: "No precise location, so this upload cannot count.",
     location_mismatch: "Not made at the polling centre, so this upload cannot count.",

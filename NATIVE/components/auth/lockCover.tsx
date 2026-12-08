@@ -13,7 +13,6 @@ import {
 import {UnlockOutcome} from "../../app/_utils/auth/lockRules";
 import {signOut, unlockWithBiometrics} from "../../app/_utils/auth/session";
 
-// Title and message for the outcomes the user needs to hear about.
 const UNLOCK_ALERTS: Partial<Record<UnlockOutcome, [string, string]>> = {
     prompt_failed: ["Couldn't unlock", "Try again, or use your password."],
     biometrics_changed: [
@@ -27,8 +26,10 @@ const UNLOCK_ALERTS: Partial<Record<UnlockOutcome, [string, string]>> = {
     ],
 };
 
-// Covers the app in white while it is locked or not in front. When locked, it asks for
-// Face ID or a fingerprint once, then shows buttons to retry or use the password.
+/**
+ * Covers the app in white while it is locked or not in front. When locked, it asks for
+ * Face ID or a fingerprint once, then shows buttons to retry or use the password.
+ */
 export default function LockCover({isLocked}: {isLocked: boolean}) {
     const biometricLabel = useBiometricLabel();
     const insets = useSafeAreaInsets();

@@ -4,7 +4,6 @@ export interface CameraPermissionRecovery {
     buttonLabel: string;
 }
 
-/** Describe the recovery action that the operating system still permits. */
 export function getCameraPermissionRecovery(
     canRequestPermission: boolean,
 ): CameraPermissionRecovery {

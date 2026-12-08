@@ -11,12 +11,14 @@ import React, {useState} from "react";
 
 const {width: screenWidth} = Dimensions.get("window");
 
-// A drag past the photo's edge moves at this fraction of the finger, then
-// springs back on release.
+/**
+ * A drag past the photo's edge moves at this fraction of the finger, then
+ * springs back on release.
+ */
 const OVERDRAG = 0.3;
 const SPRING_BACK = {damping: 20, stiffness: 220};
 
-// How far the photo may move from centre before its edge leaves the frame.
+/** How far the photo may move from centre before its edge leaves the frame. */
 function limit(size: number, scale: number) {
     "worklet";
     return Math.max(0, (size * (scale - 1)) / 2);
@@ -35,7 +37,7 @@ function clamp(value: number, bound: number) {
 }
 
 interface ZoomableImageProps {
-    uri: string | number; // Accept string (URL) or number (require)
+    uri: string | number;
     // Sent with a URL, e.g. the sign-in token for a private photo.
     headers?: Record<string, string>;
     onLoad?: () => void;
@@ -69,7 +71,6 @@ export function ZoomableImage({
     const frameWidth = useSharedValue(0);
     const frameHeight = useSharedValue(0);
 
-    // Pull the photo back inside the frame for the given zoom.
     const settle = (zoom: number) => {
         "worklet";
         const x = clamp(translateX.value, limit(frameWidth.value, zoom));
@@ -161,7 +162,6 @@ export function ZoomableImage({
             }}
             style={{
                 height: "100%",
-                // backgroundColor: '#F8F8F8',
                 borderRadius: 8,
                 overflow: "hidden",
             }}
@@ -180,7 +180,6 @@ export function ZoomableImage({
                             borderRadius: 12,
                             // backgroundColor: "#F8F8F8",
                         }}
-                        // The whole form shows; zoom in for detail.
                         resizeMode="contain"
                         onLoad={onLoad}
                         onError={onError}

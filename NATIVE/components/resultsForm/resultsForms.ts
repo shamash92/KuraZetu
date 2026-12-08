@@ -1,8 +1,4 @@
-/**
- * The polling-station results form for each level: 34A for President up to
- * 39A for Woman Rep. Only 34A has been confirmed to end its QR in its series;
- * the others are assumed to follow the same pattern.
- */
+/** The polling-station results form for each level: 34A for President up to 39A for Woman Rep. */
 
 import type {TLevelTabs} from "@/app/types";
 

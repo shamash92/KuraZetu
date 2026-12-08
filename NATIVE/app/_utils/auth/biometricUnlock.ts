@@ -10,12 +10,14 @@ import {
     saveToSecureStore,
 } from "../device/secureStore";
 
-// A copy of the Knox token that only Face ID or a fingerprint can read. The
-// preference is stored apart from it, so an expired token can be dropped
-// without turning biometric unlock off:
-//   on             - the copy is stored; the login screen offers unlock.
-//   needs_password - the copy was dropped; the next password sign-in stores a new one.
-//   off            - no copy.
+/**
+ * A copy of the Knox token that only Face ID or a fingerprint can read. The
+ * preference is stored apart from it, so an expired token can be dropped
+ * without turning biometric unlock off:
+ *   on             - the copy is stored; the login screen offers unlock.
+ *   needs_password - the copy was dropped; the next password sign-in stores a new one.
+ *   off            - no copy.
+ */
 export type BiometricUnlock = "on" | "needs_password" | "off";
 
 const TOKEN_KEY = "biometricToken";
@@ -24,9 +26,11 @@ const PROTECTED = {
     authenticationPrompt: "Unlock KuraZetu",
 };
 
-// iOS keeps Keychain items after the app is deleted. The documents folder is
-// deleted with the app, so a missing marker means a fresh install, and the
-// previous install's copy must not unlock it.
+/**
+ * iOS keeps Keychain items after the app is deleted. The documents folder is
+ * deleted with the app, so a missing marker means a fresh install, and the
+ * previous install's copy must not unlock it.
+ */
 const previousInstallCleared = (async () => {
     const marker = new File(Paths.document, "installed");
     if (marker.exists) return;
@@ -43,7 +47,6 @@ export async function getBiometricUnlock(): Promise<BiometricUnlock> {
     return value === "on" || value === "needs_password" ? value : "off";
 }
 
-// True when the phone has strong biometrics enrolled.
 export function canUseBiometricUnlock() {
     return SecureStore.canUseBiometricAuthentication();
 }
@@ -66,12 +69,10 @@ async function biometricLabel() {
     return "biometrics";
 }
 
-/** True when the label names a face scan, for picking the icon. */
 export function isFaceLabel(label: string) {
     return label === "Face ID" || label === "face unlock";
 }
 
-/** The label at the start of a sentence: "fingerprint" becomes "Fingerprint". */
 export function capitalizeLabel(label: string) {
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
@@ -88,14 +89,14 @@ export function useBiometricLabel() {
     return label;
 }
 
-// Android asks for a fingerprint to save; iOS saves without asking.
+/** Android asks for a fingerprint to save; iOS saves without asking. */
 async function storeBiometricToken(token: string) {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.setItemAsync(TOKEN_KEY, token, PROTECTED);
     await saveToSecureStore("biometricUnlock", "on");
 }
 
-// Prompts. Resolves null when the biometrics changed since the copy was saved.
+/** Prompts. Resolves null when the biometrics changed since the copy was saved. */
 export function readBiometricToken() {
     return SecureStore.getItemAsync(TOKEN_KEY, PROTECTED);
 }
@@ -118,8 +119,10 @@ export async function disableBiometricUnlock() {
     await deleteFromSecureStore("biometricUnlock");
 }
 
-// Asks for Face ID or a fingerprint before a sensitive step when biometric
-// unlock is on. True when the check passes or biometric unlock is off.
+/**
+ * Asks for Face ID or a fingerprint before a sensitive step when biometric
+ * unlock is on. True when the check passes or biometric unlock is off.
+ */
 export async function confirmWithBiometrics(promptMessage: string) {
     if ((await getBiometricUnlock()) === "off") return true;
 
@@ -130,7 +133,7 @@ export async function confirmWithBiometrics(promptMessage: string) {
     return result.success;
 }
 
-// The token was revoked or rejected: drop the copy but keep the preference.
+/** The token was revoked or rejected: drop the copy but keep the preference. */
 export async function expireBiometricToken() {
     if ((await getBiometricUnlock()) !== "on") return;
 
@@ -138,8 +141,10 @@ export async function expireBiometricToken() {
     await saveToSecureStore("biometricUnlock", "needs_password");
 }
 
-// Every password sign-in replaces the Knox token, so an enabled unlock stores
-// the new one. Otherwise, offer biometric unlock once.
+/**
+ * Every password sign-in replaces the Knox token, so an enabled unlock stores
+ * the new one. Otherwise, offer biometric unlock once.
+ */
 export async function afterPasswordSignIn(token: string) {
     const label = await biometricLabel();
 

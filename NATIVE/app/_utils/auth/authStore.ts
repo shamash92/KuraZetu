@@ -26,7 +26,7 @@ void deleteItemAsync("userToken").catch(() => {});
 // The old station store kept the user's polling center in the keychain.
 void deleteItemAsync("current-stations-store").catch(() => {});
 
-// The Knox token lives only in memory: a new process always starts signed out.
+/** The Knox token lives only in memory: a new process always starts signed out. */
 export const useAuthStore = create<UserState>((set) => ({
     isLoggedIn: false,
     isLocked: false,
@@ -44,7 +44,6 @@ export const useAuthStore = create<UserState>((set) => ({
         if (expoPushToken) {
             saveToSecureStore("expoPushToken", expoPushToken);
         } else {
-            // If the token is null, remove it from secure storage
             deleteItemAsync("expoPushToken");
         }
     },

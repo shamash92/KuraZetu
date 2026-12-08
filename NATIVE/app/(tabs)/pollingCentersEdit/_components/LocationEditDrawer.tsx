@@ -101,7 +101,6 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
         >
             <View
                 style={{
-                    // flex: 1,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -301,11 +300,9 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                         >
                             <View
                                 style={{
-                                    // backgroundColor: "#EF4444",
                                     borderRadius: 24,
                                     padding: 4,
                                     elevation: 4,
-                                    // shadowColor: "#fefefe",
                                     shadowOffset: {width: 0, height: 2},
                                     shadowOpacity: 0.1,
                                     shadowRadius: 4,
@@ -364,7 +361,6 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                         alignItems: "center",
                         justifyContent: "center",
                         paddingVertical: 12,
-                        // marginRight: 8,
                         borderWidth: 1,
                         borderColor: "#E2E8F0",
                         borderRadius: 8,
