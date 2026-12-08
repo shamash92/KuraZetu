@@ -590,6 +590,8 @@ AGENT_INVITATION_URL = config(
 
 # The machine reading of results form photos. Empty switches it off.
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
+# Calls to the provider per worker, in Celery's rate notation.
+MACHINE_READING_RATE = config("MACHINE_READING_RATE", default="30/m")
 
 # Background work, such as reading results form photos. Redis must keep its
 # data on disk and never evict, or queued work is lost.

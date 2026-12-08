@@ -63,7 +63,7 @@ ERROR_REASONS = {
     REQUEST_REJECTED: "Anthropic rejected the request: a fault in our code.",
     AUTH_FAILED: "The API key is wrong, revoked, or not allowed.",
     NO_CREDIT: "The Anthropic account is out of credit.",
-    SWITCHED_OFF: "No API key is set, so reading is switched off.",
+    SWITCHED_OFF: "Machine reading is switched off.",
     PHOTO_DELETED: "The new photo was not a results form and was deleted.",
 }
 

@@ -26,6 +26,7 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
+    ReadingSwitch,
     ResultFlag,
     ResultUpload,
     Review,
@@ -686,3 +687,11 @@ class NotificationAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ReadingSwitch)
+class ReadingSwitchAdmin(admin.ModelAdmin):
+    """Switch machine reading off at once, for everyone."""
+
+    list_display = ("__str__", "off", "changed_at")
+    list_editable = ("off",)

@@ -116,6 +116,16 @@ def compare_with(read_check, reference):
     transaction.on_commit(lambda: _queue_comparison(comparison_id))
 
 
+def switched_off():
+    """No API key is set, or staff switched machine reading off."""
+    from results.models import ReadingSwitch
+
+    return (
+        not settings.ANTHROPIC_API_KEY
+        or ReadingSwitch.objects.filter(off=True).exists()
+    )
+
+
 def _queue(check_id):
     from results.tasks import read_check
 
@@ -175,7 +185,7 @@ def _store(account, station, race, photo, reference=None, clock=time.monotonic):
         # The QR code names another station or race: retake, no model call.
         check.outcome = wrong
         _finish(check, started, clock)
-    elif not settings.ANTHROPIC_API_KEY:
+    elif switched_off():
         _finish(check, started, clock, error=reading.SWITCHED_OFF)
     return check
 

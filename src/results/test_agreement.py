@@ -322,6 +322,7 @@ def test_a_voter_is_refused_before_anything_is_stored(
     fake = provider()
     account.role = "voter"
     account.save()
+    account.agent_approvals.all().delete()
 
     response = agree(client, station, earlier.id)
 

@@ -737,6 +737,7 @@ from results.review_models import (  # noqa: E402, F401
     NotificationPreference,
     NotificationSwitch,
     PartyRepresentative,
+    ReadingSwitch,
     RefusedAgentNumber,
     Review,
     ReviewerGrant,

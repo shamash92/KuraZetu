@@ -80,6 +80,12 @@ def other_client(phone="+254700000010", role="voter"):
     person.is_phone_verified = True
     person.polling_center = PollingStation.objects.get().polling_center
     person.save()
+    if role == "party_agent":
+        from results.models import ApprovedAgent, Party
+
+        ApprovedAgent.objects.create(
+            account=person, party=Party.objects.get(short_name="AGP")
+        )
     api_client = APIClient()
     api_client.force_authenticate(user=person)
     return api_client
