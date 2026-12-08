@@ -26,7 +26,14 @@ export interface ResultsFormUpload {
 
 export type UploadOutcome =
     /** `message` says why the upload cannot support a result, when it cannot. */
-    | {kind: "stored"; countable: boolean; message: string | null; contradicted?: Contradicted}
+    | {
+          kind: "stored";
+          countable: boolean;
+          message: string | null;
+          contradicted?: Contradicted;
+          /** The stream the form's QR code names, at the same centre. */
+          moveTo?: {uploadId: string; stream: number};
+      }
     | {kind: "refused"; message: string}
     | {kind: "signed_out"}
     | {kind: "failed"};
@@ -37,6 +44,21 @@ export interface Contradicted {
     message: string;
     /** How many attempts are left before the account cannot upload. */
     warning: string;
+}
+
+/** File an upload under the stream its QR code names. */
+export async function moveToPrintedStream(token: string, uploadId: string): Promise<string | null> {
+    try {
+        const response = await fetch(`${apiBaseURL}/api/results/uploads/${uploadId}/move/`, {
+            method: "POST",
+            headers: {Accept: "application/json", Authorization: `Bearer ${token}`},
+        });
+        if (response.ok) return null;
+        const data = await response.json().catch(() => null);
+        return data?.error ?? "The form could not be moved.";
+    } catch {
+        return "Check your connection and try again.";
+    }
 }
 
 /** The uploader's choice after a contradicted entry. */
@@ -95,6 +117,7 @@ export async function uploadResultsForm(upload: ResultsFormUpload): Promise<Uplo
                 kind: "stored",
                 countable: data?.countable === true,
                 message: data?.location_message ?? null,
+                moveTo: data?.move_to ? {uploadId: data.id, stream: data.move_to.stream} : undefined,
                 contradicted: data?.contradicted
                     ? {uploadId: data.id, message: data.contradicted_message, warning: data.strike_warning}
                     : undefined,

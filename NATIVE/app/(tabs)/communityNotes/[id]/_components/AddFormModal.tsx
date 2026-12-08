@@ -12,6 +12,7 @@ import {
     newUploadKey,
     submitAgreement,
     chooseAfterContradiction,
+    moveToPrintedStream,
     uploadResultsForm,
 } from "@/components/resultsForm/upload/uploadResultsForm";
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
@@ -122,6 +123,23 @@ export function AddFormModal({
                     onPress: () => choose("ask_review", "A reviewer will read your photo."),
                 },
             ]);
+            onClose();
+        } else if (outcome.kind === "stored" && outcome.moveTo && userToken) {
+            const {uploadId, stream} = outcome.moveTo;
+            Alert.alert(
+                "Uploaded, but it cannot count",
+                `The QR code on this form is for Stream ${stream} at this centre, so it cannot count here.`,
+                [
+                {text: "Not now", style: "cancel"},
+                {
+                    text: `File under Stream ${stream}`,
+                    onPress: () =>
+                        void moveToPrintedStream(userToken, uploadId).then((error) =>
+                            Alert.alert(error ? "Not moved" : "Moved", error ?? `Your form is filed under Stream ${stream}.`),
+                        ),
+                },
+                ],
+            );
             onClose();
         } else if (outcome.kind === "stored") {
             Alert.alert(
