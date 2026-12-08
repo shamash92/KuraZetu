@@ -11,6 +11,7 @@ import PasswordReset from "../auth/passwordReset/PasswordReset";
 import UserDashBoard from "../dashboards/results/home";
 import ReviewDashboard from "../dashboards/review";
 import ReviewApplications from "../dashboards/review/applications";
+import PartyAgents from "../dashboards/agents";
 import {DashboardOnboarding, DashboardAccess} from "../dashboards/access";
 import {useAuth} from "../App";
 import APKDownloadPage from "../pages/APKDownload";
@@ -115,6 +116,7 @@ function RoutesApp() {
                     <Route path="/ui/dashboards/user/" element={<UserDashBoard />} />
                     <Route path="/ui/review/" element={<ReviewDashboard />} />
                     <Route path="/ui/review/applications/" element={<ReviewApplications />} />
+                    <Route path="/ui/agents/" element={<PartyAgents />} />
                     {/* Signing up again is not a thing an account holder does. */}
                     <Route path="/ui/signup/*" element={<RedirectToSite to="/" />} />
                 </>
