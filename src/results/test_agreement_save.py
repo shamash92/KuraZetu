@@ -303,6 +303,18 @@ def labels(card):
     return [tag["label"] for tag in card["tags"]]
 
 
+def test_agree_is_hidden_while_staff_have_reading_switched_off(
+    client, station, earlier
+):
+    from results.models import ReadingSwitch
+
+    ReadingSwitch.objects.create(off=True)
+
+    (card,) = listing(client, station).json()["uploads"]
+
+    assert card["may_agree"] is False
+
+
 def test_a_station_with_no_upload_lists_nothing(client, station, mca_candidates):
     data = listing(client, station).json()
 
