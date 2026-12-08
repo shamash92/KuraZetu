@@ -3,9 +3,10 @@ never public and changes no state, tally or total; nothing is corrected."""
 
 from django.utils import timezone
 
-from results import confirmation, reading, review
+from results import confirmation, notifications, reading, review
 from results.models import (
     MachineCheck,
+    Notification,
     ResultFlag,
     ResultUpload,
     Review,
@@ -25,25 +26,42 @@ def update(station, race_key, tallies):
     first."""
     confirmed = tallies[0] if tallies else None
     supporting = _supporting_uploads(confirmed)
+    reviewed = Review.objects.filter(
+        item__upload__in=supporting, kind=Review.READING, party__isnull=True
+    ).exists()
+    adds_up = not (
+        confirmed is not None and _does_not_add_up(station, confirmed, supporting)
+    )
     _set(
         station,
         race_key,
         ResultFlag.ARITHMETIC,
-        confirmed is not None and _does_not_add_up(station, confirmed, supporting),
+        not adds_up,
         supporting,
         ReviewItem.ARITHMETIC,
     )
-    _set(
-        station,
-        race_key,
-        ResultFlag.ALTERATION,
-        confirmed is not None and _changed_figure_seen(supporting),
-    )
+    if not adds_up:
+        level = Notification.CONFIRMED if reviewed else Notification.SOFT
+        notifications.on_flag(station, race_key, Notification.ARITHMETIC, level)
+    elif reviewed:
+        notifications.on_flag(
+            station, race_key, Notification.ARITHMETIC, Notification.WITHDRAWN
+        )
+    altered = confirmed is not None and _changed_figure_seen(supporting)
+    _set(station, race_key, ResultFlag.ALTERATION, altered)
+    if altered:
+        # Raised only once a reviewer has seen the change.
+        notifications.on_flag(
+            station, race_key, Notification.ALTERATION, Notification.CONFIRMED
+        )
     if ResultUpload.objects.filter(
         polling_station=station, race=race_key, is_current=True, form_changed=True
     ).exists():
         # Cleared only by a staff member, so it is raised and never withdrawn here.
         _raise(station, race_key, ResultFlag.FORM_CHANGED)
+        notifications.on_flag(
+            station, race_key, Notification.FORM_CHANGED, Notification.SOFT
+        )
     for stream in PollingStation.objects.filter(
         polling_center_id=station.polling_center_id
     ):

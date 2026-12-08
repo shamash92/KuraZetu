@@ -14,6 +14,8 @@ from results.models import (
     ApprovedAgent,
     Aspirant,
     MachineCheck,
+    Notification,
+    NotificationSwitch,
     Party,
     PartyRepresentative,
     PollingStationGovernorResults,
@@ -603,4 +605,25 @@ class ApprovedAgentAdmin(admin.ModelAdmin):
     readonly_fields = ("account", "party", "registered_by", "registered_at")
 
     def has_add_permission(self, request):
+        return False
+
+
+@admin.register(NotificationSwitch)
+class NotificationSwitchAdmin(admin.ModelAdmin):
+    """Stop all notifications, or one kind, at once."""
+
+    list_display = ("kind", "stopped")
+    list_editable = ("stopped",)
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "kind", "level", "audience", "text")
+    list_filter = ("kind", "level", "audience")
+    readonly_fields = [f.name for f in Notification._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

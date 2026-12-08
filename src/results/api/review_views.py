@@ -45,9 +45,10 @@ class ReviewerView(APIView):
         )
 
     def reviewer(self, request):
-        if not review.is_reviewer(request.user):
-            return None
-        return request.user
+        """A KuraZetu reviewer or a party reviewer."""
+        if review.is_reviewer(request.user) or review.is_party_reviewer(request.user):
+            return request.user
+        return None
 
 
 class HomeView(ReviewerView):
@@ -59,9 +60,21 @@ class HomeView(ReviewerView):
             "grant": grant.status if grant else None,
             "party": grant.party.name if grant and grant.party else None,
             "may_review": review.is_reviewer(request.user),
+            "party_reviewer": review.is_party_reviewer(request.user),
             "staff": request.user.is_staff,
         }
-        if body["may_review"]:
+        if body["party_reviewer"]:
+            # The alert already named each station.
+            body["items"] = [
+                {
+                    "id": item.pk,
+                    "station": str(item.upload.polling_station),
+                    "race": item.upload.race,
+                    "reason": item.get_reason_display(),
+                }
+                for item in review.party_items(request.user)
+            ]
+        if body["may_review"] or body["party_reviewer"]:
             holding = review.held(request.user)
             body["counts"] = review.counts()
             body["holding"] = (
@@ -101,9 +114,20 @@ def _item_body(request, item):
     }
 
 
+class TakeView(ReviewerView):
+    def post(self, request, item_id):
+        if not review.is_party_reviewer(request.user):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        try:
+            item = review.take(request.user, item_id)
+        except review.ReviewRefused as error:
+            return _refused(error)
+        return Response(_item_body(request, item))
+
+
 class NextView(ReviewerView):
     def post(self, request):
-        if self.reviewer(request) is None:
+        if not review.is_reviewer(request.user):
             return Response(status=status.HTTP_403_FORBIDDEN)
         item = review.next_item(request.user)
         if item is None:

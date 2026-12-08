@@ -7,8 +7,14 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from results import confirmation, machine_checks
-from results.models import ApprovedAgent, Review, ReviewerGrant, ReviewItem
+from results import confirmation, machine_checks, notifications
+from results.models import (
+    ApprovedAgent,
+    Notification,
+    Review,
+    ReviewerGrant,
+    ReviewItem,
+)
 from results.qr import FORM_SERIES
 from results.races import RACES, candidates_for
 
@@ -63,6 +69,55 @@ def is_reviewer(account):
             account=account, revoked_at__isnull=True
         ).exists()
     )
+
+
+def is_party_reviewer(account):
+    """A party reviewer: an approved grant naming a party. Never a support."""
+    grant = grant_of(account)
+    return (
+        grant is not None
+        and grant.status == ReviewerGrant.APPROVED
+        and grant.party_id is not None
+        and not ApprovedAgent.objects.filter(
+            account=account, revoked_at__isnull=True
+        ).exists()
+    )
+
+
+def party_items(account):
+    """The items behind alerts sent to party representatives, which a party
+    reviewer may choose among, newest first."""
+    alerted = Notification.objects.filter(
+        audience=Notification.REPRESENTATIVES, polling_station__isnull=False
+    ).values("polling_station")
+    return (
+        ReviewItem.objects.filter(
+            upload__polling_station__in=alerted, upload__is_current=True
+        )
+        .exclude(reviews__reviewer=account)
+        .select_related("upload__polling_station__polling_center")
+        .order_by("-created_at")[:100]
+    )
+
+
+def take(account, item_id):
+    """A party reviewer holds a chosen item, unless someone else holds it."""
+    now = timezone.now()
+    with transaction.atomic():
+        item = (
+            ReviewItem.objects.select_for_update()
+            .filter(pk__in=[i.pk for i in party_items(account)], pk=item_id)
+            .filter(
+                Q(held_until__isnull=True) | Q(held_until__lte=now) | Q(held_by=account)
+            )
+            .first()
+        )
+        if item is None:
+            raise ReviewRefused("not_available", "Someone else is reviewing this item.")
+        item.held_by = account
+        item.held_until = now + HOLD
+        item.save(update_fields=["held_by", "held_until"])
+    return item
 
 
 def add_item(upload, reason):
@@ -153,7 +208,8 @@ def item_for(reviewer, item_id):
         .filter(pk=item_id, held_by=reviewer, held_until__gt=timezone.now())
         .first()
     )
-    if item is None or item.closed_at is not None:
+    # A party reviewer may still read an item the queue has closed.
+    if item is None or (item.closed_at is not None and not is_party_reviewer(reviewer)):
         raise ReviewRefused(
             "not_held", "This item is no longer yours. Open the next one."
         )
@@ -222,6 +278,17 @@ def answer_differences(reviewer, review, answers):
         raise ReviewRefused("invalid_answer", "Answer each difference.")
     review.differences = {**review.differences, **answers}
     review.save(update_fields=["differences"])
+    upload = review.item.upload
+    answered = set(review.differences.values())
+    if "seen" in answered:
+        level = Notification.CONFIRMED
+    elif answered == {"not_seen"}:
+        level = Notification.WITHDRAWN
+    else:
+        return review
+    notifications.on_flag(
+        upload.polling_station, upload.race, Notification.FORM_CHANGED, level
+    )
     return review
 
 

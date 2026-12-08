@@ -79,6 +79,37 @@ def register(representative, numbers):
     return approved, refused
 
 
+def nominate_reviewer(representative, raw):
+    """Nominate a party reviewer by phone; a staff member approves it.
+    Returns the refusal reason, or None."""
+    phone = to_python(str(raw).strip(), region="KE")
+    account = (
+        User.objects.filter(phone_number=phone, is_phone_verified=True).first()
+        if phone is not None and phone.is_valid()
+        else None
+    )
+    if account is None:
+        return "No account with this verified phone number exists."
+    if active_agent(account):
+        return "This account is an agent and cannot also review."
+    grant = ReviewerGrant.objects.filter(account=account).first()
+    if grant is not None and grant.status in (
+        ReviewerGrant.APPLIED,
+        ReviewerGrant.APPROVED,
+    ):
+        return "This account already has a reviewer grant or application."
+    ReviewerGrant.objects.update_or_create(
+        account=account,
+        defaults={
+            "party": representative.party,
+            "status": ReviewerGrant.APPLIED,
+            "decided_at": None,
+            "decided_by": None,
+        },
+    )
+    return None
+
+
 def revoke(representative, agent_id):
     """Revoke one of the representative's own party's agents."""
     agent = ApprovedAgent.objects.get(
