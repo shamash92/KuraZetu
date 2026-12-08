@@ -326,6 +326,17 @@ class NotificationPreference(models.Model):
     alerts = models.BooleanField(default=True)
 
 
+class ReadingSwitch(models.Model):
+    """Staff switch machine reading off; a request then ends at once with
+    ``switched_off`` and the person types the counts."""
+
+    off = models.BooleanField(default=True)
+    changed_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "Machine reading is off" if self.off else "Machine reading is on"
+
+
 class NotificationSwitch(models.Model):
     """Staff stop all notifications, or one kind, at once."""
 

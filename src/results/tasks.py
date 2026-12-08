@@ -1,15 +1,17 @@
+from django.conf import settings
+
 from celery import shared_task
 
 from results import machine_checks, notifications
 from results.models import Notification
 
 
-@shared_task
+@shared_task(rate_limit=settings.MACHINE_READING_RATE)
 def read_check(check_id):
     machine_checks.read_stored(check_id)
 
 
-@shared_task
+@shared_task(rate_limit=settings.MACHINE_READING_RATE)
 def compare_check(check_id):
     machine_checks.compare_stored(check_id)
 
