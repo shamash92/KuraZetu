@@ -50,6 +50,7 @@ export default function LevelResultsScreen() {
     const [results, setResults] = useState<IPollingStationResult[] | null>(null);
     // Every confirmed tally; more than one when contested.
     const [tallies, setTallies] = useState<ConfirmedTally[]>([]);
+    const [tagged, setTagged] = useState<ConfirmedTally[]>([]);
     const [resultState, setResultState] = useState<ResultState>("no_result");
     // Someone's upload can count here but is not confirmed yet.
     const [waiting, setWaiting] = useState(false);
@@ -118,6 +119,7 @@ export default function LevelResultsScreen() {
                 setUploads(await uploadsResponse.json());
                 setResults(data["data"] ?? []);
                 setTallies(data["tallies"] ?? []);
+                setTagged(data["tagged"] ?? []);
                 setResultState(data["state"] ?? "no_result");
                 setWaiting(data["waiting"] === true);
             } catch (error) {
@@ -136,6 +138,8 @@ export default function LevelResultsScreen() {
     }
 
     const levelLabel = LEVEL_LABELS[level];
+    // A confirmed tally, or an approved agent's tagged upload, to show.
+    const shown = tallies.length > 0 || tagged.length > 0;
 
     const openForm = (uploadId: string | null) => {
         setAgreeWith(uploadId);
@@ -245,7 +249,7 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {results && tallies.length === 0 && uploads?.uploads.length && userToken ? (
+            {results && !shown && uploads?.uploads.length && userToken ? (
                 <StationUploads
                     list={uploads}
                     levelLabel={levelLabel}
@@ -265,7 +269,7 @@ export default function LevelResultsScreen() {
                 />
             ) : null}
 
-            {results && tallies.length === 0 && !uploads?.uploads.length ? (
+            {results && !shown && !uploads?.uploads.length ? (
                 <>
                     {stationHeader}
                     <EmptyResults
@@ -282,7 +286,7 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {tallies.length > 0 && showForms && uploads && userToken ? (
+            {shown && showForms && uploads && userToken ? (
                 <>
                     {bare ? null : viewTabs}
                     <UploadFeed
@@ -297,7 +301,7 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {tallies.length > 0 && userToken && !showForms ? (
+            {shown && userToken && !showForms ? (
                 <>
                     <ScrollView
                         showsVerticalScrollIndicator={false}
@@ -307,6 +311,7 @@ export default function LevelResultsScreen() {
                         {viewTabs}
                         <ConfirmedTallies
                             tallies={tallies}
+                            tagged={tagged}
                             state={resultState}
                             registeredVoters={station?.registered_voters ?? 0}
                         />
