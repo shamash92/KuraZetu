@@ -1,9 +1,16 @@
 import "../landing-pages/landing.css";
 import "./apk-download.css";
 
-import {AlertTriangle, Download, ExternalLink} from "lucide-react";
+import {Download, ExternalLink} from "lucide-react";
 
 import {LandingFooter, LandingNav} from "../landing-pages";
+import {Admonition} from "@/src/@/components/ui/admonition";
+import {Badge} from "@/src/@/components/ui/badge";
+import {Button} from "@/src/@/components/ui/button";
+import {Card, CardContent, CardHeader} from "@/src/@/components/ui/card";
+import {Hero} from "@/src/@/components/ui/hero";
+import {List, ListItem} from "@/src/@/components/ui/list";
+import {Heading} from "@/src/@/components/ui/typography";
 
 type Release = {
     version: string;
@@ -78,75 +85,81 @@ export default function APKDownloadPage() {
             <div className="kz-paper-bg" aria-hidden="true" />
             <LandingNav />
 
-            <section className="kz-apk-hero">
-                <div className="kz-apk-lead">
-                    <h1>
+            <Hero
+                title={
+                    <>
                         KuraZetu for <span>Android</span>
-                    </h1>
-                    <p>
-                        Collect and verify Kenyan election results from your own polling
-                        station. Photograph the Form 34A, enter the figures, and check
-                        what others submitted.
-                    </p>
-                    <a
-                        className="kz-button kz-button-lime kz-button-large"
-                        href={`https://kurazetu.s3.eu-west-1.amazonaws.com/static/builds/${latest.version}.apk`}
+                    </>
+                }
+                description="Collect and verify Kenyan election results from your own polling station. Photograph the Form 34A, enter the figures, and check what others submitted."
+                actions={
+                    <Button asChild size="lg">
+                        <a
+                            href={`https://kurazetu.s3.eu-west-1.amazonaws.com/static/builds/${latest.version}.apk`}
+                        >
+                            <Download size={17} aria-hidden="true" />
+                            Download APK
+                        </a>
+                    </Button>
+                }
+                media={
+                    <Card
+                        role="complementary"
+                        aria-labelledby="kz-apk-install-title"
                     >
-                        <Download size={17} aria-hidden="true" />
-                        Download APK
-                    </a>
-                    <ul className="kz-apk-meta" aria-label="About this build">
-                        <li>
-                            v{latest.version} {latest.codeName}
-                        </li>
-                        <li>{APK_SIZE}</li>
-                        <li>{MIN_ANDROID}</li>
-                        <li>{formatDate(latest.date)}</li>
-                    </ul>
-                </div>
-
-                <aside className="kz-apk-install" aria-labelledby="kz-apk-install-title">
-                    <h2 id="kz-apk-install-title">Installation instructions</h2>
-                    <ol>
-                        {installSteps.map((step) => (
-                            <li key={step}>{step}</li>
-                        ))}
-                    </ol>
-                    <div className="kz-apk-beta">
-                        <AlertTriangle size={18} aria-hidden="true" />
-                        <div>
-                            <strong>Beta testing notice</strong>
-                            <p>
-                                This is a <b>beta version</b> of the KuraZetu mobile
-                                app. While stable for most users, it may still contain
-                                bugs or incomplete features. Help us refine the platform
-                                by reporting any issues you encounter.
-                            </p>
-                        </div>
-                    </div>
-                </aside>
-            </section>
+                        <CardHeader>
+                            <Heading id="kz-apk-install-title">
+                                Installation instructions
+                            </Heading>
+                        </CardHeader>
+                        <CardContent>
+                            <List ordered>
+                                {installSteps.map((step) => (
+                                    <ListItem key={step}>{step}</ListItem>
+                                ))}
+                            </List>
+                        </CardContent>
+                        <CardContent>
+                            <Admonition kind="warning" title="Beta testing notice">
+                                This is a <b>beta version</b> of the KuraZetu mobile app.
+                                While stable for most users, it may still contain bugs or
+                                incomplete features. Help us refine the platform by
+                                reporting any issues you encounter.
+                            </Admonition>
+                        </CardContent>
+                    </Card>
+                }
+            >
+                <ul className="kz-apk-meta" aria-label="About this build">
+                    <li>
+                        v{latest.version} {latest.codeName}
+                    </li>
+                    <li>{APK_SIZE}</li>
+                    <li>{MIN_ANDROID}</li>
+                    <li>{formatDate(latest.date)}</li>
+                </ul>
+            </Hero>
 
             <section className="kz-apk-releases">
-                <h2>Release history</h2>
+                <Heading size="headline">Release history</Heading>
                 <div className="kz-apk-release-list">
                     {releases.map((release, index) => (
                         <article key={release.version}>
                             <header>
                                 <h3>
                                     v{release.version}
-                                    {index === 0 && <span>Latest</span>}
+                                    {index === 0 && <Badge variant="secondary">Latest</Badge>}
                                 </h3>
                                 <p>{release.codeName}</p>
                                 <time dateTime={release.date}>
                                     {formatDate(release.date)}
                                 </time>
                             </header>
-                            <ul>
+                            <List>
                                 {release.changes.map((change) => (
-                                    <li key={change}>{change}</li>
+                                    <ListItem key={change}>{change}</ListItem>
                                 ))}
-                            </ul>
+                            </List>
                         </article>
                     ))}
                 </div>
@@ -158,9 +171,11 @@ export default function APKDownloadPage() {
                         <h2>Found a bug?</h2>
                         <p>Report issues and help us improve KuraZetu.</p>
                     </div>
-                    <a href={BUG_REPORT_URL} target="_blank" rel="noreferrer">
-                        Report issue <ExternalLink size={16} aria-hidden="true" />
-                    </a>
+                    <Button asChild>
+                        <a href={BUG_REPORT_URL} target="_blank" rel="noreferrer">
+                            Report issue <ExternalLink size={16} aria-hidden="true" />
+                        </a>
+                    </Button>
                 </div>
             </section>
 
