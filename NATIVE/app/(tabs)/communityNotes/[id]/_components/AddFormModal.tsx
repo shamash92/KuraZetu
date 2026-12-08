@@ -11,6 +11,7 @@ import {
     UploadOutcome,
     newUploadKey,
     submitAgreement,
+    chooseAfterContradiction,
     uploadResultsForm,
 } from "@/components/resultsForm/upload/uploadResultsForm";
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
@@ -105,7 +106,24 @@ export function AddFormModal({
     };
 
     const tell = (outcome: UploadOutcome) => {
-        if (outcome.kind === "stored") {
+        if (outcome.kind === "stored" && outcome.contradicted && userToken) {
+            const {uploadId, message, warning} = outcome.contradicted;
+            const choose = (action: "enter_again" | "ask_review", done: string) =>
+                void chooseAfterContradiction(userToken, uploadId, action).then((ok) =>
+                    Alert.alert(ok ? "Done" : "Not sent", ok ? done : "Check your connection and try again."),
+                );
+            Alert.alert("Check your entry", `${message}\n\n${warning}`, [
+                {
+                    text: "Enter again",
+                    onPress: () => choose("enter_again", "Take the photo again and type the figures."),
+                },
+                {
+                    text: "Ask for a reviewer",
+                    onPress: () => choose("ask_review", "A reviewer will read your photo."),
+                },
+            ]);
+            onClose();
+        } else if (outcome.kind === "stored") {
             Alert.alert(
                 outcome.countable ? "Uploaded" : "Uploaded, but it cannot count",
                 outcome.message ?? "Your results form was uploaded.",
