@@ -4,17 +4,16 @@ import io
 import logging
 
 from django.conf import settings
-from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from results import comparing, machine_checks
+from results import comparing, confirmation, machine_checks
 from results.location import grade_location
 from results.models import MachineCheck, ResultUpload, UploadDeviceFix
 from results.qr import NOT_CHECKED, classify, read_qr
-from results.races import candidates_for, race_from, station_results_cache_key
+from results.races import candidates_for, race_from
 from stations.models import PollingStation
 
 logger = logging.getLogger(__name__)
@@ -251,8 +250,7 @@ def _store(upload, photo, fix, check):
         },
     )
     if upload.countable:
-        # The station's public results now say it is waiting for confirmation.
-        cache.delete(station_results_cache_key(race, station.code))
+        confirmation.refresh(station, race)
     return upload, True
 
 

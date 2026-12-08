@@ -1,0 +1,202 @@
+"""The public state of one station and race, calculated by fixed rules from
+the readings that support each tally, and the tally the public result tables
+hold."""
+
+from django.core.cache import cache
+from django.db import transaction
+from django.db.models import OuterRef, Subquery
+
+from results.location import COUNTABLE
+from results.models import (
+    Aspirant,
+    PollingStationPresidentialExtras,
+    ResultState,
+    ResultUpload,
+)
+from results.qr import COUNTS as QR_COUNTS
+from results.races import RACES, station_results_cache_key
+from stations.models import PollingStation
+
+PERSON = "person"
+
+# A tally becomes confirmed with this many independent supports.
+CONFIRMING_SUPPORTS = 2
+
+
+def person_readings(station, race_key):
+    """The tally of each countable current upload, oldest first."""
+    uploads = ResultUpload.objects.filter(
+        polling_station=station,
+        race=race_key,
+        is_current=True,
+        location_grade__in=COUNTABLE,
+        server_qr_result__in=QR_COUNTS,
+        form_changed=False,
+    ).order_by("created_at", "pk")
+    return [
+        {
+            "kind": PERSON,
+            "id": str(upload.pk),
+            "account": upload.added_by_id,
+            "votes": {str(k): v for k, v in upload.votes.items()},
+            "rejected": upload.rejected_votes,
+            "disputed": upload.disputed_votes,
+        }
+        for upload in uploads
+    ]
+
+
+def readings(station, race_key):
+    """Every reading that can support a tally. A machine reading is never a
+    separate support: the person checked it before submitting."""
+    return person_readings(station, race_key)
+
+
+def group(found):
+    """The readings grouped into tallies, most supports first, then the
+    tally supported earliest."""
+    tallies = {}
+    for reading in found:
+        key = (
+            tuple(sorted(reading["votes"].items())),
+            reading["rejected"],
+            reading["disputed"],
+        )
+        tally = tallies.setdefault(
+            key,
+            {
+                "votes": dict(sorted(reading["votes"].items())),
+                "rejected": reading["rejected"],
+                "disputed": reading["disputed"],
+                "supports": [],
+                "accounts": set(),
+            },
+        )
+        tally["supports"].append({"kind": reading["kind"], "id": reading["id"]})
+        # An account supplies one support however many readings it made; a
+        # deleted account's readings were made by different accounts.
+        tally["accounts"].add(reading["account"] or ("deleted", reading["id"]))
+    ordered = list(tallies.values())
+    for position, tally in enumerate(ordered):
+        tally["count"] = len(tally.pop("accounts"))
+        tally["order"] = position
+    ordered.sort(key=lambda tally: (-tally["count"], tally["order"]))
+    for tally in ordered:
+        del tally["order"]
+    return ordered
+
+
+def decide(tallies):
+    """The state, and the index of the tally the public tables hold."""
+    confirmed = [t for t in tallies if t["count"] >= CONFIRMING_SUPPORTS]
+    if not tallies:
+        return ResultState.NO_RESULT, None
+    if not confirmed:
+        return ResultState.WAITING, None
+    if len(confirmed) == 1:
+        state = (
+            ResultState.CONFIRMED
+            if len(tallies) == 1
+            else ResultState.DIFFERENT_READING
+        )
+        return state, 0
+    # Contested: the tally with the most supports, unless two share the most.
+    if confirmed[0]["count"] == confirmed[1]["count"]:
+        return ResultState.CONTESTED, None
+    return ResultState.CONTESTED, 0
+
+
+def current(station, race_key):
+    """The newest state of a station and race, or None when it never had
+    an upload."""
+    return (
+        ResultState.objects.filter(polling_station=station, race=race_key)
+        .order_by("-created_at", "-pk")
+        .first()
+    )
+
+
+def refresh(station, race_key):
+    """Recalculate the state from the current readings, record it when it
+    changed, and put the published tally in the public result tables.
+
+    Returns the newest state record, or None for a station and race that
+    never had a reading.
+    """
+    with transaction.atomic():
+        # Readings for one station are processed one at a time.
+        station = PollingStation.objects.select_for_update().get(pk=station.pk)
+        tallies = group(readings(station, race_key))
+        state, published = decide(tallies)
+        latest = current(station, race_key)
+        if latest is None and state == ResultState.NO_RESULT:
+            return None
+        if latest is not None and (
+            latest.state,
+            latest.tallies,
+            latest.published,
+        ) == (state, tallies, published):
+            return latest
+        record = ResultState.objects.create(
+            polling_station=station,
+            race=race_key,
+            state=state,
+            tallies=tallies,
+            published=published,
+        )
+        publish(station, race_key, None if published is None else tallies[published])
+    cache.delete(station_results_cache_key(race_key, station.code))
+    return record
+
+
+def publish(station, race_key, tally):
+    """Replace the station's row in the public result tables with the tally,
+    or remove it when there is none."""
+    race = RACES[race_key]
+    race.results_model.objects.filter(polling_station=station).delete()
+    if race_key == "president":
+        PollingStationPresidentialExtras.objects.filter(
+            polling_station=station
+        ).delete()
+    if tally is None:
+        return
+    # A candidate removed after the upload was made has no row.
+    standing = set(
+        Aspirant.objects.filter(
+            pk__in=[int(c) for c in tally["votes"]], level=race_key
+        ).values_list("pk", flat=True)
+    )
+    race.results_model.objects.bulk_create(
+        race.results_model(
+            polling_station=station,
+            votes=votes,
+            **{race.candidate_field + "_id": int(candidate)},
+        )
+        for candidate, votes in tally["votes"].items()
+        if int(candidate) in standing
+    )
+    if race_key == "president":
+        PollingStationPresidentialExtras.objects.create(
+            polling_station=station,
+            rejected_votes=tally["rejected"],
+            disputed_votes=tally["disputed"],
+            valid_votes_cast=sum(tally["votes"].values()),
+        )
+
+
+def stations_in_state(stations, race_key, state):
+    """The ids of the stations whose current state for the race is ``state``."""
+    newest = (
+        ResultState.objects.filter(
+            polling_station=OuterRef("polling_station"), race=race_key
+        )
+        .order_by("-created_at", "-pk")
+        .values("pk")[:1]
+    )
+    return set(
+        ResultState.objects.filter(
+            polling_station__in=stations, race=race_key, state=state
+        )
+        .filter(pk=Subquery(newest))
+        .values_list("polling_station_id", flat=True)
+    )

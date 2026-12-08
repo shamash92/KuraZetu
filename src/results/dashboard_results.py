@@ -8,8 +8,9 @@ from django.db.models import Count, Max, Q, Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
+from results import confirmation
 from results.location import COUNTABLE
-from results.models import Aspirant, ResultUpload
+from results.models import Aspirant, ResultState, ResultUpload
 from results.qr import COUNTS as QR_COUNTS
 from results.races import race_from
 from stations.models import Constituency, County, PollingCenter, PollingStation, Ward
@@ -361,6 +362,7 @@ def station_rows(dashboard, level, pk):
             row["votes"] or 0
         )
     disputed = {row["polling_station_id"] for row in disagreements(stations, race)}
+    waiting = confirmation.stations_in_state(stations, race.key, ResultState.WAITING)
     rows = []
     for station in stations:
         counts = votes.get(station.pk)
@@ -372,6 +374,7 @@ def station_rows(dashboard, level, pk):
             },
             "stream": station.stream_number,
             "reported": counts is not None,
+            "waiting": station.pk in waiting,
             "disagrees": station.pk in disputed,
             "votes": None,
             "position": None,

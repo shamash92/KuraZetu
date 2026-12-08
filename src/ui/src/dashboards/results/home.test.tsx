@@ -100,6 +100,7 @@ function respond(context: unknown) {
                                   center: {id: 7, name: "Kaloleni Primary"},
                                   stream: 1,
                                   reported: false,
+                                  waiting: false,
                                   disagrees: false,
                                   votes: null,
                                   position: null,
