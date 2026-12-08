@@ -42,9 +42,9 @@ test("a person resets a password after proving control of their phone", async ()
     );
 
     await user.type(screen.getByLabelText("Phone number"), "700000000");
-    await user.click(screen.getByRole("button", {name: /send six-digit code/i}));
+    await user.click(screen.getByRole("button", {name: /send code/i}));
     await user.type(screen.getByLabelText("Six-digit code"), "123456");
-    await user.click(screen.getByRole("button", {name: /verify and continue/i}));
+    await user.click(screen.getByRole("button", {name: /verify code/i}));
     await user.type(screen.getByLabelText("New password"), "New-long-unique-password-123!");
     await user.type(
         screen.getByLabelText("Confirm new password"),
@@ -88,7 +88,7 @@ test("an unverified phone has a verification-specific entry point", async () => 
     expect(screen.getByRole("heading", {name: "Verify your phone."})).toBeVisible();
     expect(
         screen.getByText(
-            "We’ll send a six-digit code, then you’ll set a new password to continue.",
+            "We’ll text a six-digit code, then you’ll set a new password.",
         ),
     ).toBeVisible();
     expect(await screen.findByDisplayValue("700000001")).toBeVisible();
