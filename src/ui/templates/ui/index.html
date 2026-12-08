@@ -67,7 +67,7 @@
             '{{ user.polling_center.ward.constituency.county.number |safe}}'
     </script>
 
-    {% comment %}For some reason if the above script is moved down, the variables are not passed{% endcomment %}
+    {% comment %}App.tsx reads these globals as soon as its bundle loads, so this script must come first.{% endcomment %}
 
     <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-50">
         <div class="flex flex-col items-center space-y-8">
