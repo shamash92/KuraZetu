@@ -14,6 +14,7 @@ from results.models import (
     Review,
     ReviewerGrant,
     ReviewItem,
+    Strike,
 )
 from results.qr import FORM_SERIES
 from results.races import RACES, candidates_for
@@ -252,6 +253,19 @@ def store_reading(reviewer, item, votes, rejected, disputed, checklist):
         disputed_votes=disputed,
         checklist=checklist,
     )
+    if (
+        upload.contradicted
+        and review.party_id is None
+        and review.votes == upload.votes
+        and rejected == upload.rejected_votes
+        and disputed == upload.disputed_votes
+    ):
+        # The reviewer read what the uploader typed: it counts again.
+        upload.contradicted = False
+        upload.save(update_fields=["contradicted"])
+        Strike.objects.filter(upload=upload, removed_at__isnull=True).update(
+            removed_at=timezone.now(), removed_by=reviewer
+        )
     confirmation.refresh(upload.polling_station, upload.race)
     return review
 

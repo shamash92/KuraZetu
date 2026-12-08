@@ -452,3 +452,49 @@ def test_a_photo_that_does_not_count_is_not_shown(client, earlier):
     response = client.get(reverse("result-upload-shared-photo", args=[earlier.id]))
 
     assert response.status_code == 404
+
+
+def test_the_same_sheet_with_other_figures_is_a_contradicted_entry(
+    client, account, station, mca_candidates, earlier, provider
+):
+    from results.models import ReviewItem, Strike
+
+    data = disagree(client, station, provider, comparison())
+    response = submit(client, station, mca_candidates, data["check_id"])
+
+    body = response.json()
+    assert body["contradicted"] is True
+    assert body["contradicted_message"].startswith("Your photograph shows the same")
+    assert body["strike_warning"].startswith("Warning 1 of 3. You have 2 attempts")
+    stored = ResultUpload.objects.exclude(pk=earlier.pk).get()
+    stored.location_grade = CENTRE_MATCH
+    assert not stored.countable
+
+    asked = client.post(
+        reverse("result-upload-contradicted", args=[stored.pk]),
+        {"action": "ask_review"},
+        format="json",
+    )
+    assert asked.status_code == 204
+    assert ReviewItem.objects.filter(
+        upload=stored, reason=ReviewItem.CONTRADICTED
+    ).exists()
+    assert Strike.objects.filter(account=account, removed_at__isnull=True).count() == 1
+
+
+def test_an_account_at_the_strike_limit_cannot_upload(
+    client, account, station, mca_candidates, earlier
+):
+    from results.models import Strike
+
+    for _ in range(3):
+        struck = ResultUpload.objects.get(pk=earlier.pk)
+        struck.pk, struck.key, struck.is_current = uuid.uuid4(), uuid.uuid4(), False
+        struck.added_by = account
+        struck.save(force_insert=True)
+        Strike.objects.create(account=account, upload=struck)
+
+    response = upload(client, station, mca_candidates)
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "suspended"

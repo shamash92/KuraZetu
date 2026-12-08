@@ -14,7 +14,14 @@ from results.location import MESSAGES, Fix
 from results.models import Aspirant, ResultUpload
 from results.qr import MESSAGES as QR_MESSAGES
 from results.races import race_from
-from results.uploads import UploadRefused, submit_upload
+from results.review_models import STRIKE_LIMIT
+from results.uploads import (
+    UploadRefused,
+    ask_review_of_contradicted,
+    retire_contradicted,
+    strikes_of,
+    submit_upload,
+)
 
 REFUSAL_STATUS = {
     "station_not_found": status.HTTP_404_NOT_FOUND,
@@ -23,7 +30,28 @@ REFUSAL_STATUS = {
     "key_used": status.HTTP_409_CONFLICT,
     "already_uploaded": status.HTTP_409_CONFLICT,
     "check_running": status.HTTP_409_CONFLICT,
+    "suspended": status.HTTP_403_FORBIDDEN,
 }
+
+CONTRADICTED_MESSAGE = (
+    "Your photograph shows the same form as the result already recorded, but "
+    "the figures you typed are different. Check your entry."
+)
+
+
+def strike_warning(strikes):
+    """What the uploader is told with each strike. Never names fraud."""
+    if strikes >= STRIKE_LIMIT:
+        return (
+            f"Warning {strikes} of {STRIKE_LIMIT}. You cannot upload until our "
+            "team has reviewed your account."
+        )
+    left = STRIKE_LIMIT - strikes
+    return (
+        f"Warning {strikes} of {STRIKE_LIMIT}. You have {left} "
+        f"attempt{'s' if left != 1 else ''} left. After a third, you will not be "
+        "able to upload until our team has reviewed your account."
+    )
 
 
 class UploadRequestSerializer(serializers.Serializer):
@@ -102,6 +130,15 @@ class ResultUploadView(APIView):
                 "countable": upload.countable,
                 "location_message": MESSAGES.get(upload.location_grade),
                 "qr_message": QR_MESSAGES.get(upload.server_qr_result),
+                "contradicted": upload.contradicted,
+                "contradicted_message": (
+                    CONTRADICTED_MESSAGE if upload.contradicted else None
+                ),
+                "strike_warning": (
+                    strike_warning(strikes_of(request.user))
+                    if upload.contradicted
+                    else None
+                ),
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
@@ -125,6 +162,32 @@ class ResultUploadView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(own_upload(request, current))
+
+
+class ContradictedView(APIView):
+    """The uploader's choice after a contradicted entry: enter the figures
+    again, or keep the upload and ask for a reviewer."""
+
+    authentication_classes = NATIVE_AUTHENTICATION
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, upload_id):
+        action = request.data.get("action")
+        if action == "enter_again":
+            done = retire_contradicted(request.user, upload_id)
+        elif action == "ask_review":
+            done = ask_review_of_contradicted(request.user, upload_id)
+        else:
+            return Response(
+                {"code": "invalid_request", "error": "Choose an action."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not done:
+            return Response(
+                {"code": "not_found", "error": "No such upload."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def own_upload(request, upload):

@@ -496,6 +496,9 @@ class ResultUpload(models.Model):
     # The photo shows an earlier upload's sheet with a figure changed since
     # that photo was taken. Such an upload never counts.
     form_changed = models.BooleanField(default=False)
+    # The photo shows the same sheet as an earlier upload, but the figures
+    # typed differ from it. Countable again only once a reviewer agrees.
+    contradicted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set by accounts.deletion when the linked account is deleted.
@@ -511,6 +514,7 @@ class ResultUpload(models.Model):
             self.location_grade in COUNTABLE
             and self.server_qr_result in QR_COUNTS
             and not self.form_changed
+            and not self.contradicted
         )
 
 
@@ -677,4 +681,5 @@ from results.review_models import (  # noqa: E402, F401
     Review,
     ReviewerGrant,
     ReviewItem,
+    Strike,
 )
