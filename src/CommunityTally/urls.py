@@ -22,7 +22,6 @@ from blog.sitemaps import BlogSitemap, StaticViewSitemap
 from CommunityTally.schema_views import SpectacularRapiDocView
 from ui.views import react_view
 
-# Django admin customizations
 admin.site.site_header = "Kura Zetu Admin"
 admin.site.site_title = "Kura Zetu Admin Portal"
 admin.site.index_title = "Welcome to the Kura Zetu Admin"
@@ -35,7 +34,7 @@ if not settings.DEBUG:
 
 admin_url_suffix = config("ADMIN_URL_SUFFIX", default="backend")
 urlpatterns = [
-    path(f"{admin_url_suffix}/", admin.site.urls),  # to use OTP and dynamic name
+    path(f"{admin_url_suffix}/", admin.site.urls),
     path("admin/", include("admin_honeypot.urls")),
     path(
         "sitemap.xml",

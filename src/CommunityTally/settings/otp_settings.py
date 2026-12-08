@@ -1,5 +1,3 @@
-"""Phone-verification settings shared by every deployment environment."""
-
 from django.core.exceptions import ImproperlyConfigured
 
 from decouple import config

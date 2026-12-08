@@ -7,8 +7,6 @@ from django.db.models import F
 
 from tqdm import tqdm
 
-# Set the settings module
-# Add the root project directory to Python path
 CURRENT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.path.dirname(CURRENT_DIR)
 sys.path.append(PROJECT_ROOT)
@@ -37,14 +35,9 @@ User = get_user_model()
 
 
 def create_dummy_100k_pres_results():
-    """
-    Create 100,000 presidential results for testing purposes.
-    """
 
-    # Get all polling stations
     polling_stations_qs = PollingStation.objects.all()
 
-    # Get all aspirants
     aspirants_qs = Aspirant.objects.filter(level="president")
 
     for station in tqdm(
@@ -94,14 +87,11 @@ def create_dummy_county_results():
     user_constituency = user_ward.constituency
     user_county = user_constituency.county
 
-    # Get all polling stations
     polling_stations_qs = PollingStation.objects.filter(
         polling_center__ward__constituency__county=user_county,
     )
 
     print(polling_stations_qs.count(), "polling stations qs")
-
-    # Get all aspirants
 
     aspirants_qs = Aspirant.objects.filter(
         Q(county=user_county) | Q(constituency=user_constituency) | Q(ward=user_ward),

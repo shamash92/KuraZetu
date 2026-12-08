@@ -1,5 +1,3 @@
-"""Views for alternate presentations of the generated OpenAPI schema."""
-
 from drf_spectacular.plumbing import get_relative_url, set_query_parameters
 from drf_spectacular.settings import spectacular_settings
 from drf_spectacular.utils import extend_schema
@@ -11,7 +9,6 @@ from rest_framework.views import APIView
 
 
 class SpectacularRapiDocView(APIView):
-    """Render the drf-spectacular schema with the RapiDoc web component."""
 
     renderer_classes = [TemplateHTMLRenderer]
     permission_classes = spectacular_settings.SERVE_PERMISSIONS

@@ -1,7 +1,8 @@
-import os
-import pandas as pd
 import json
+import os
 import re
+
+import pandas as pd
 from tqdm import tqdm
 
 
@@ -11,7 +12,6 @@ def clean_newlines(obj):
     elif isinstance(obj, list):
         return [clean_newlines(x) for x in obj]
     elif isinstance(obj, str):
-        # Remove newlines
         s = re.sub(r"\n+", " ", obj)
         # Fix numbers with points as thousands/millions separator (e.g. 99.190)
         # If the string matches a number with points and no commas, convert to comma format
@@ -32,7 +32,6 @@ def main(excel_path, output_path):
         df = excel.parse(sheet_name)
         records = df.fillna("").to_dict(orient="records")
         cleaned = clean_newlines(records)
-        # Ensure COUNTY CODE is always an int if possible
         for rec in cleaned:
             if "COUNTY CODE" in rec:
                 try:

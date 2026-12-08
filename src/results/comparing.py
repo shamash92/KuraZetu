@@ -25,7 +25,6 @@ DIFFERENT_COPY = "different_copy"
 COMPARE_INCONCLUSIVE = "compare_inconclusive"
 FORM_CHANGED = "form_changed"
 
-# The parts of the form that hold the tally.
 TALLY_PARTS = {
     "candidate_votes",
     "valid_votes_under_table",
@@ -36,7 +35,6 @@ TALLY_PARTS = {
 
 
 def request(model, earlier, later):
-    """The request for one attempt: photo A, then photo B, then the text."""
     return reading.body(
         model,
         SYSTEM,
@@ -107,7 +105,6 @@ def marked(photo, reply):
     draw = ImageDraw.Draw(canvas)
     for x, y in found:
         tip_x, tip_y = min(width, max(0, x)), min(height, max(0, y))
-        # From the right on the right half of the photo, else from the left.
         side = 1 if tip_x >= width / 2 else -1
         tip = (tip_x + side * gap, tip_y)
         tail = (tip[0] + side * length, tip_y)
@@ -126,7 +123,6 @@ def marked(photo, reply):
 
 
 def outcome(reply):
-    """The comparison's code: the first check below that fits."""
     if not reply["both_usable"] or reply["sheet"] == "cannot_tell":
         return COMPARE_INCONCLUSIVE
     if TALLY_PARTS & set(reply["not_compared"]):

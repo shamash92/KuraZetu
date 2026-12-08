@@ -73,7 +73,6 @@
   font-size: 14px;
   font-weight: 500;
 }
-/* Hover and where you are: a lime rule under the link. */
 .site-nav__links .is-current {
   font-weight: 700;
 }

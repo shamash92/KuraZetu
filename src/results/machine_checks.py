@@ -43,7 +43,6 @@ QR_OUTCOMES = {
 LOST_AFTER = timedelta(seconds=reading.DEADLINE_S + 30)
 
 
-# What the phone shows for each outcome of agreeing.
 AGREES = "agrees"
 FIGURES_DIFFER = "figures_differ"
 NOT_CHECKED = "not_checked"
@@ -300,7 +299,6 @@ def for_phone(check):
 
 
 def _told(check, answer):
-    """What the person was told, for the checks log."""
     return {
         "check_id": answer["check_id"],
         "station": check.polling_station.code,
@@ -390,8 +388,7 @@ def _answer(check):
 
 
 def agreement(read_check, comparison):
-    """Whether the new photo agrees with the earlier upload: the first check
-    below that fits. A retake is decided before this."""
+    """The first check below that fits; a retake is decided before this."""
     if MachineCheck.FAILED in (read_check.status, comparison.status):
         return NOT_CHECKED
     if comparison.outcome == comparing.FORM_CHANGED:
@@ -610,7 +607,6 @@ def _finish(check, started, clock, error="", attempts=None):
 
 
 def _summary(check):
-    """What each check found, for the checks log."""
     reply = check.reply or {}
     summary = {
         "check_id": str(check.id),

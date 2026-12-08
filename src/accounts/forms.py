@@ -9,7 +9,6 @@ from accounts.models import User
 
 
 class LoginForm(forms.Form):
-    # get user field
     phone_number = PhoneNumberField(
         initial="+254",
         help_text="Enter your phone number in +254",
@@ -44,13 +43,10 @@ class LoginForm(forms.Form):
 class UserUpdateForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ["first_name", "last_name", "phone_number"]  # Add fields as needed
+        fields = ["first_name", "last_name", "phone_number"]
 
 
 class UserAdminCreationForm(forms.ModelForm):
-    """A form for creating new users. Includes all the required
-    fields, plus a repeated password.
-    """
 
     phone_number = forms.CharField(max_length=13, initial="+254")
     first_name = forms.CharField(
@@ -78,7 +74,6 @@ class UserAdminCreationForm(forms.ModelForm):
         )
 
     def clean_password2(self):
-        # Check that the two password entries match
         password1 = self.cleaned_data.get("password1")
         password2 = self.cleaned_data.get("password2")
         if password1 and password2 and password1 != password2:
@@ -86,7 +81,6 @@ class UserAdminCreationForm(forms.ModelForm):
         return password2
 
     def save(self, commit=True):
-        # Save the provided password in hashed format
 
         user = super(UserAdminCreationForm, self).save(commit=False)
         user.phone_number = self.cleaned_data["phone_number"]
@@ -96,16 +90,11 @@ class UserAdminCreationForm(forms.ModelForm):
         if commit:
             user.save()
 
-            # TODO: verification of user?
-
         return user
 
 
 class MyAdminPasswordChangeForm(AdminPasswordChangeForm):
     def save(self, commit=True):
-        """
-        Saves the new password.
-        """
         password = self.cleaned_data["password1"]
         self.user.set_password(password)
         if commit:
@@ -123,9 +112,6 @@ class UserAdminChangeForm(forms.ModelForm):
     """
 
     password = ReadOnlyPasswordHashField()
-
-    # # password reset
-    # new_password1 = forms.CharField(label="New password", widget=forms.PasswordInput)
 
     class Meta:
         model = User

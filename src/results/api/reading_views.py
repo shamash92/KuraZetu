@@ -42,12 +42,10 @@ class ReadRequestSerializer(serializers.Serializer):
     station = serializers.CharField()
     race = serializers.CharField()
     photo = serializers.FileField()
-    # The earlier upload the person agrees with.
     reference = serializers.UUIDField(required=False)
 
 
 class AgreeRequestSerializer(serializers.Serializer):
-    # The earlier upload whose results the photo shows.
     reference = serializers.UUIDField()
 
 
@@ -74,7 +72,6 @@ class ReadPhotoView(APIView):
     parser_classes = [MultiPartParser]
 
     def post(self, request):
-        # First, before the photo is read or the model is called.
         if not may_read(request.user):
             return Response(
                 {

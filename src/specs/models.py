@@ -55,7 +55,6 @@ DISCLOSURE = {
 
 
 class Stage(models.TextChoices):
-    """How far the work a specification describes has come."""
 
     BRAINDUMP = "BRAINDUMP"
     DRAFT = "DRAFT"
@@ -162,7 +161,6 @@ class Specification(models.Model):
 
     @transaction.atomic
     def publish(self, actor):
-        """Copy the draft into a new revision and make it current."""
         spec = Specification.objects.select_for_update().get(pk=self.pk)
         latest = spec.revisions.aggregate(latest=Max("sequence"))["latest"] or 0
         revision = Revision.objects.create(
@@ -228,9 +226,8 @@ class AuthorGrant(models.Model):
     def __str__(self):
         return f"Author grant {self.pk}"
 
-    # Keeps the grant and the record its signal writes in one transaction.
-    # Deletion already runs inside one.
     def save(self, *args, **kwargs):
+        """Save with the record its signal writes in one transaction, as delete does."""
         with transaction.atomic():
             super().save(*args, **kwargs)
 

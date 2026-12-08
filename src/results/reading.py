@@ -40,7 +40,6 @@ DEADLINE_S = 60
 # Too little time left for a second model to finish.
 MIN_FALLBACK_S = 3
 
-# Why a reading did not finish.
 PROVIDER_UNAVAILABLE = "provider_unavailable"
 RATE_LIMITED = "rate_limited"
 TIMEOUT = "timeout"
@@ -54,7 +53,6 @@ SWITCHED_OFF = "switched_off"
 # A comparison whose new photo was deleted as not a results form.
 PHOTO_DELETED = "photo_deleted"
 
-# What each error code means, for the admin.
 ERROR_REASONS = {
     PROVIDER_UNAVAILABLE: "Anthropic was down or could not be reached.",
     RATE_LIMITED: "Too many readings at once for the account's limit.",
@@ -88,7 +86,6 @@ OTHER_STATION = "other_station"
 OTHER_FORM = "other_form"
 OTHER_CANDIDATES = "other_candidates"
 
-# What the phone tells the person for each outcome.
 MESSAGES = {
     READ_COMPLETE: (
         "The values below were extracted by our system and may be inaccurate. "
@@ -141,7 +138,6 @@ BLOCKED_REASONS = {
     "political_material",
 }
 
-# The fields of a reply that hold the tally.
 TALLY_FIELDS = {
     "candidate_votes",
     "valid_votes_under_table",

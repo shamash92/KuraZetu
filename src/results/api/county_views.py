@@ -119,7 +119,6 @@ class CountyTotalResultsAPIView(APIView):
                 else:
                     candidate["percentage"] = 0
 
-            # Sort the results by votes in descending order
             candidate_results = sorted(
                 candidate_results, key=lambda x: x["totalVotes"], reverse=True
             )
@@ -129,8 +128,6 @@ class CountyTotalResultsAPIView(APIView):
                 candidate_results,
                 timeout=3,
             )
-
-            # 3 seconds TODO: Set to an appropriate timeout in production
 
         return Response(
             {

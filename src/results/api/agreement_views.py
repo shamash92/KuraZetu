@@ -84,7 +84,6 @@ class StationUploadsView(APIView):
         return Response(
             {
                 "uploads": cards,
-                # Someone else uploaded, and this person has not.
                 "may_disagree": mine is None and bool(cards),
             }
         )

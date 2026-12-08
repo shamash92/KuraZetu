@@ -23,13 +23,9 @@ STORAGES = {
 }
 
 S3DIRECT_REGION = config("S3_REGION_NAME")
-# AWS_S3_SIGNATURE_VERSION = "s3v4"
-AWS_S3_HOST = "eu-west-1"  # change to your region
+AWS_S3_HOST = "eu-west-1"
 AWS_S3_REGION_NAME = config("S3_REGION_NAME")
-# S3_USE_SIGV4 = True
-# os.environ['S3_USE_SIGV4'] = 'True'
 os.environ.setdefault("S3_USE_SIGV4", "False")
-# S3_USE_SIGV4 = True
 
 AWS_STORAGE_BUCKET_NAME = config("S3_BUCKET_NAME")
 S3_URL = "//%s.s3.amazonaws.com/" % AWS_STORAGE_BUCKET_NAME
@@ -50,7 +46,6 @@ AWS_HEADERS = {
 }
 
 
-# LARGE FILE UPLOAD SETTINGS
 AWS_UPLOAD_BUCKET = config("S3_REGION_NAME")
 AWS_UPLOAD_USERNAME = config("AWS_UPLOAD_USERNAME")
 AWS_UPLOAD_GROUP = config("AWS_UPLOAD_GROUP")

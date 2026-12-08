@@ -109,7 +109,6 @@ class PollingStationPresidentialExtrasAdmin(KeptContributionAdmin, admin.ModelAd
     ]
     search_fields = ("polling_station__polling_center__name", "added_by")
     list_filter = ("is_verified",)
-    # ordering = ("-is_verified",)
 
 
 admin.site.register(
@@ -119,9 +118,6 @@ admin.site.register(
 
 
 class PollingStationGovernorResultsAdmin(admin.ModelAdmin):
-    # raw_id_fields = [
-    #     "polling_station",
-    # ]
     autocomplete_fields = ["polling_station", "governor_candidate"]
 
     list_display = (

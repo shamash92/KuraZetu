@@ -30,8 +30,6 @@ def mask_handle(user) -> str:
     return "Anonymous neighbour"
 
 
-# ── Clustering / consensus ──────────────────────────────────────────────
-
 # Rough metres-per-degree near the equator (Kenya); good enough for the
 # small radii we cluster within.
 _M_PER_DEG = 111_320.0
