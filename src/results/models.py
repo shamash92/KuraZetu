@@ -666,6 +666,9 @@ from results.dashboard_models import (  # noqa: E402, F401
     ResultsDashboard,
 )
 from results.review_models import (  # noqa: E402, F401
+    ApprovedAgent,
+    PartyRepresentative,
+    RefusedAgentNumber,
     ResultFlag,
     Review,
     ReviewerGrant,
