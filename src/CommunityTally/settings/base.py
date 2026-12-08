@@ -590,6 +590,9 @@ AGENT_INVITATION_URL = config(
 
 # The machine reading of results form photos. Empty switches it off.
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
+# The model that reads every photo, and the one tried when it fails.
+READING_MODEL = config("READING_MODEL", default="claude-sonnet-5-5")
+READING_FALLBACK_MODEL = config("READING_FALLBACK_MODEL", default="claude-opus-5-5")
 # Calls to the provider per worker, in Celery's rate notation.
 MACHINE_READING_RATE = config("MACHINE_READING_RATE", default="30/m")
 
