@@ -1,10 +1,8 @@
 import {IPollingCenterFeature, Location} from "../types/Location";
 
 export const updateLocation = (location: Location): Promise<Location> => {
-    // Simulate API update with a delay
     return new Promise((resolve) => {
         setTimeout(() => {
-            // In a real app, this would make an API call to update the location
             resolve({
                 ...location,
                 lastUpdated: new Date().toISOString().split("T")[0],

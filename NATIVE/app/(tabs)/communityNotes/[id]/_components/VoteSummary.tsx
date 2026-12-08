@@ -11,7 +11,6 @@ interface VoteSummaryProps {
     rejectedObjectedTo: number;
 }
 
-//TODO: Flag (in UI) if there is issues with the data, e.g bigger turnout than registered voters
 export function VoteSummary({
     totalValidVotes,
     rejectedVotes,

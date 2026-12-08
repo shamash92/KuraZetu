@@ -10,7 +10,6 @@ import {
 import {perk} from "@/app/_utils/colors";
 import {useState} from "react";
 
-//TODO: Pull the data from the API
 const presidentialData = [
     {name: "Candidate 1", party: "Party A", votes: 5400000, color: perk.limeDeep},
     {name: "Candidate 2", party: "Party B", votes: 4800000, color: perk.coralDeep},
