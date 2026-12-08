@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'docs/**'   # Only run on changes to the docs directory
+      - 'docs/**'
 
 jobs:
   build-docs:
