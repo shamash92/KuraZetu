@@ -6,7 +6,6 @@ import pytest
 BASE_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)))
 RESULTS_PATH = os.path.join(BASE_DIR, "2017_pres_results.json")
 
-# List of candidate keys to sum
 CANDIDATE_KEYS = [
     "JOHN EKURU LONGOGGY AUKOT",
     "MOHAMED ABDUBA DIDA",
@@ -40,7 +39,6 @@ def test_presidential_votes_tally():
         total_votes = county.get("TOTAL VALID VOTES")
         if total_votes is None:
             continue
-        # Sum candidate votes
         candidate_sum = 0
         for key in CANDIDATE_KEYS:
             val = county.get(key)

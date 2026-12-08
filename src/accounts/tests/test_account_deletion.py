@@ -53,7 +53,6 @@ def user():
 
 @pytest.fixture
 def deletion_log():
-    """The lines the deletion logger writes, formatted as in production."""
     lines = []
 
     class Collect(logging.Handler):

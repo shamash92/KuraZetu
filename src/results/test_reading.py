@@ -176,9 +176,6 @@ def failing(monkeypatch):
     return use
 
 
-# ── The copy the model reads ────────────────────────────────────────────
-
-
 def test_a_phone_photo_is_shrunk_to_the_largest_size_read_in_full():
     data, width, height = reading.model_copy(io.BytesIO(jpeg(4032, 3024)))
 
@@ -200,9 +197,6 @@ def test_a_small_photo_is_not_enlarged():
     _, width, height = reading.model_copy(io.BytesIO(jpeg(1200, 1600)))
 
     assert (width, height) == (1200, 1600)
-
-
-# ── Sonnet, then Opus only when Sonnet fails ────────────────────────────
 
 
 def test_sonnet_reads_and_opus_is_not_called():
@@ -269,9 +263,6 @@ def test_no_opus_when_too_little_of_the_time_is_left(failing):
         reading.read(None, b"jpeg", "text", clock=lambda: next(times))
 
     assert len(failed.value.attempts) == 1
-
-
-# ── Outcome: the first check that fits ────────────────────────────────
 
 
 def outcome(body):
@@ -389,9 +380,6 @@ def test_only_figures_read_one_way_fill_the_form():
     }
 
 
-# ── The reading step ────────────────────────────────────────────────────
-
-
 def start(api_client, at, photo=None):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -409,7 +397,6 @@ def start(api_client, at, photo=None):
 
 
 def send(api_client, at, photo=None):
-    """Start a reading, then ask for its result as the phone does."""
     started = start(api_client, at, photo)
     if started.status_code != 202:
         return started
@@ -589,9 +576,6 @@ def test_a_failed_reading_still_answers(
     }
 
 
-# ── The QR code is read first ───────────────────────────────────────────
-
-
 def test_a_qr_for_another_station_ends_the_check_without_the_model(
     client, station, mca_candidates, provider, monkeypatch
 ):
@@ -642,9 +626,6 @@ def test_a_photo_that_is_not_a_form_is_deleted_at_once(
     assert check.reply == {"screening": screening}
 
 
-# ── Why a reading failed ────────────────────────────────────────────────
-
-
 @pytest.mark.parametrize(
     "status, code",
     [
@@ -691,9 +672,6 @@ def test_a_reading_is_cut_off_when_the_time_is_up():
         reading._call(client, {}, 60, clock=lambda: next(times))
 
     assert failed.value.code == reading.TIMEOUT
-
-
-# ── Reading in the background ───────────────────────────────────────────
 
 
 def test_the_photo_post_answers_before_the_reading_ends(

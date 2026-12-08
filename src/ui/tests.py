@@ -10,7 +10,6 @@ from ui import views
 
 @pytest.fixture
 def manifest(tmp_path, monkeypatch):
-    """Point the view at a temporary BASE_DIR and write a manifest into it."""
 
     def _write(contents):
         static_dir = tmp_path / "ui" / "static" / "ui"

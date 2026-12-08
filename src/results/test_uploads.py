@@ -165,7 +165,6 @@ def test_a_second_upload_for_the_same_station_and_race_is_refused(
     assert second.status_code == 409
     assert second.data["code"] == "already_uploaded"
     assert [str(u.id) for u in ResultUpload.objects.all()] == [first.data["id"]]
-    # Only the first upload's photo is on disk.
     assert len(list(private_uploads.rglob("*.jpg"))) == 1
 
 
@@ -325,9 +324,6 @@ def test_signing_in_is_required(station, mca_candidates):
     assert response.status_code == 401
 
 
-# ── Reading your own upload ─────────────────────────────────────────────
-
-
 def mine(client, at, race="mca"):
     return client.get(URL, {"station": at.code, "race": race})
 
@@ -396,8 +392,6 @@ def test_nobody_else_reads_an_upload_or_its_photo(client, station, mca_candidate
         assert photo(other_client, link)[0] == 404
         assert photo(APIClient(), link)[0] == 401
 
-
-# ── Location check ──────────────────────────────────────────────────────
 
 M_PER_DEG_LAT = 111_320
 CENTRE = (36.5, 0.5)  # lng, lat
@@ -596,9 +590,6 @@ def test_the_position_is_kept_apart_from_the_upload(client, located, mca_candida
     assert round(stored.distance_to_centre_m) == 80
     assert stored.device_fix.point.y == pytest.approx(CENTRE[1] + 80 / M_PER_DEG_LAT)
     assert not hasattr(stored, "latitude")
-
-
-# ── Public status ───────────────────────────────────────────────────────
 
 
 @pytest.fixture

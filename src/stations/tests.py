@@ -19,7 +19,6 @@ User = get_user_model()
 
 @pytest.mark.django_db
 def test_county_creation():
-    """Test the creation of a County instance."""
 
     boundary_polygon = Polygon(((0, 0), (1, 1), (1, 0), (0, 0)))
 
@@ -192,7 +191,7 @@ def test_polling_center_update_does_not_refetch(django_assert_num_queries):
     polling_center = PollingCenter.objects.get(pk=polling_center.pk)
     polling_center.name = "Renamed Polling Center"
 
-    with django_assert_num_queries(1):  # the UPDATE only
+    with django_assert_num_queries(1):
         polling_center.save()
 
     polling_center.refresh_from_db()

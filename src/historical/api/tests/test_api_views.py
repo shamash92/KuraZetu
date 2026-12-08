@@ -1,18 +1,19 @@
-import pytest
 from django.urls import reverse
+
+import pytest
 from rest_framework import status
 
 from historical.models import (
-    PresidentialResults,
+    Aspirant2017,
     GovernorResults,
+    MCAResults,
+    MPResults,
+    PresidentialResults,
     SenatorResults,
     WomenRepResults,
-    MPResults,
-    MCAResults,
-    Aspirant2017,
 )
-from stations.models import County, Constituency, Ward
 from results.models import Party
+from stations.models import Constituency, County, Ward
 
 
 @pytest.fixture
@@ -50,7 +51,6 @@ def test_data(db):
 
 
 def test_presidential_results_by_county_and_year(api_client, test_data):
-    # Create test presidential result
     PresidentialResults.objects.create(
         county=test_data["county"],
         aspirant=test_data["aspirant"],
@@ -83,11 +83,10 @@ def test_presidential_results_empty(api_client, test_data):
 
 
 def test_governor_results_by_county_and_year(api_client, test_data):
-    # Create test governor result
     GovernorResults.objects.create(
         county=test_data["county"],
         aspirant=test_data["aspirant"],
-        running_mate=test_data["aspirant"],  # Same aspirant for simplicity
+        running_mate=test_data["aspirant"],
         aspirant_votes=300,
     )
 
@@ -103,7 +102,6 @@ def test_governor_results_by_county_and_year(api_client, test_data):
 
 
 def test_senator_results_by_county_and_year(api_client, test_data):
-    # Create test senator result
     SenatorResults.objects.create(
         county=test_data["county"], aspirant=test_data["aspirant"], aspirant_votes=200
     )
@@ -120,7 +118,6 @@ def test_senator_results_by_county_and_year(api_client, test_data):
 
 
 def test_women_rep_results_by_county_and_year(api_client, test_data):
-    # Create test women rep result
     WomenRepResults.objects.create(
         county=test_data["county"], aspirant=test_data["aspirant"], aspirant_votes=150
     )
@@ -137,7 +134,6 @@ def test_women_rep_results_by_county_and_year(api_client, test_data):
 
 
 def test_mp_results_by_constituency_and_year(api_client, test_data):
-    # Create test MP result
     MPResults.objects.create(
         constituency=test_data["constituency"],
         aspirant=test_data["aspirant"],
@@ -156,7 +152,6 @@ def test_mp_results_by_constituency_and_year(api_client, test_data):
 
 
 def test_mca_results_by_ward_and_year(api_client, test_data):
-    # Create test MCA result
     MCAResults.objects.create(
         ward=test_data["ward"], aspirant=test_data["aspirant"], aspirant_votes=50
     )
@@ -171,7 +166,6 @@ def test_mca_results_by_ward_and_year(api_client, test_data):
 
 
 def test_different_year_filtering(api_client, test_data):
-    # Create result for 2017
     PresidentialResults.objects.create(
         county=test_data["county"],
         aspirant=test_data["aspirant"],
@@ -181,7 +175,6 @@ def test_different_year_filtering(api_client, test_data):
         rejected_ballots=50,
     )
 
-    # Query for 2022
     url = reverse(
         "presidential-results-by-county", kwargs={"year": 2022, "county_number": 1}
     )

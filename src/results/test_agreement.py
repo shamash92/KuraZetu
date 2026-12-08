@@ -1,6 +1,3 @@
-"""Agreeing with an earlier upload: the new photo is read and compared with
-the earlier one at the same time."""
-
 import io
 import uuid
 
@@ -126,9 +123,6 @@ def agree_and_ask(api_client, at, reference, photo=None):
     return api_client.get(result_url(started.json()["check_id"])).json()
 
 
-# ── Outcomes ────────────────────────────────────────────────────────────
-
-
 def test_the_same_form_with_the_same_figures_agrees(client, station, earlier, provider):
     fake = provider(message(reply()), message(comparison()))
 
@@ -139,7 +133,6 @@ def test_the_same_form_with_the_same_figures_agrees(client, station, earlier, pr
     assert data["outcome"] == machine_checks.AGREES
     assert data["message"] == "Your photo matches the uploaded form."
     assert data["retake"] is False
-    # Sonnet read the photo, then Sonnet compared the two.
     assert fake.models == [reading.MODEL, reading.MODEL]
     read, compared = MachineCheck.objects.order_by("created_at")
     assert (read.kind, compared.kind) == (MachineCheck.READ, MachineCheck.COMPARE)
@@ -296,7 +289,6 @@ def test_a_photo_that_is_not_a_form_is_retaken_and_not_compared(
     assert data["outcome"] == reading.NOT_A_RESULTS_FORM
     compared = MachineCheck.objects.get(kind=MachineCheck.COMPARE)
     assert compared.error == reading.PHOTO_DELETED
-    # Only the reading called the model.
     assert fake.models == [reading.MODEL]
 
 
@@ -322,9 +314,6 @@ def test_a_first_reading_is_not_an_agreement(client, station, earlier, provider)
     assert data["agreement"] is False
     assert data["outcome"] == reading.READ_COMPLETE
     assert MachineCheck.objects.get(kind=MachineCheck.READ).reference is None
-
-
-# ── Who may agree, and with what ────────────────────────────────────────
 
 
 def test_a_voter_is_refused_before_anything_is_stored(
@@ -417,9 +406,6 @@ def test_the_earlier_photo_sent_again_is_refused(client, station, earlier, provi
     assert fake.models == []
 
 
-# ── Agreeing after a reading that shows the same results ───────────────
-
-
 def read_only(api_client, at):
     """Read a photo with no earlier upload to agree with, as Disagree does.
     It is compared with the earliest upload at the same time."""
@@ -495,9 +481,6 @@ def test_a_photo_already_compared_is_not_compared_again(
     assert answered.json()["code"] == "not_comparable"
 
 
-# ── The comparison request ──────────────────────────────────────────────
-
-
 def test_the_model_gets_both_photos_and_no_figures():
     body = comparing.request(reading.MODEL, jpeg(30, 40), jpeg(60, 80))
 
@@ -511,9 +494,6 @@ def test_the_model_gets_both_photos_and_no_figures():
     )
     assert body["system"][0]["text"] == comparing.SYSTEM
     assert body["output_config"]["format"]["schema"] == comparing.REPLY_FORMAT
-
-
-# ── The checklist the phone shows ───────────────────────────────────────
 
 
 def lines(data):
@@ -623,9 +603,6 @@ def test_lines_still_running_show_as_running(
     assert lines(data)["votes"] == ("passed", [])
 
 
-# ── The photo with an arrow at each difference ──────────────────────────
-
-
 def test_each_difference_gets_an_arrow_on_the_persons_photo(
     client, station, earlier, provider
 ):
@@ -639,10 +616,8 @@ def test_each_difference_gets_an_arrow_on_the_persons_photo(
     marked = Image.open(io.BytesIO(response.content)).convert("RGB")
     check = MachineCheck.objects.get(pk=data["check_id"])
     assert marked.size == Image.open(check.model_copy.open("rb")).size
-    # The arrow runs to the right of the figure at (1600, 800).
     right = [marked.getpixel((x, 800)) for x in range(1600, 1800)]
     assert any(r > 150 and g < 100 and b < 100 for r, g, b in right)
-    # Nothing is drawn to its left.
     left = [marked.getpixel((x, 800)) for x in range(0, 1550)]
     assert not any(r > 150 and g < 100 and b < 100 for r, g, b in left)
 

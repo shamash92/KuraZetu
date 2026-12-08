@@ -1,6 +1,3 @@
-"""The component catalog page frames the static Storybook build."""
-
-
 def test_signed_out_visitor_gets_the_catalog_frame(client):
     response = client.get("/components/")
 

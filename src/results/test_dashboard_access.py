@@ -1,5 +1,3 @@
-"""Sales onboarding, pending phone invitations, and owner-managed access."""
-
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
 from django.urls import reverse

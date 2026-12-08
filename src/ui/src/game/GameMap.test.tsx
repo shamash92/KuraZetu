@@ -29,7 +29,7 @@ jest.mock("sonner", () => ({
     },
 }));
 
-// The signed-out random track. Levels walk a list instead; see the end of file.
+/** The signed-out random track. Levels walk a list instead; see the end of file. */
 const RANDOM_URL = "/api/stations/polling-centers/unverified/random/null/";
 const LEVEL_URL = "/api/stations/polling-centers/level/ward/";
 const roundUrl = (id: number) => `/api/stations/polling-centers/${id}/round/`;
@@ -329,7 +329,6 @@ test("a center the volunteer already verified is announced once, not treated as 
         ),
     );
 
-    // Rendering again must not re-announce the same centre.
     expect(mockToastError).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("map")).toBeInTheDocument();
 });
@@ -393,7 +392,7 @@ function mockLevel(centers: IPollingCenterFeature[]) {
     };
 }
 
-// Stands in for the URL: GameMap reports the next centre, the page shows it.
+/** Stands in for the URL: GameMap reports the next centre, the page shows it. */
 function LevelGame({initialCenter = null}: {initialCenter?: number | null}) {
     const [centerId, setCenterId] = useState<number | null>(initialCenter);
     return <GameMap level="ward" centerId={centerId} onCenterChange={setCenterId} />;
