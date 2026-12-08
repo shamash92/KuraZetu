@@ -67,7 +67,6 @@ def aspirant_pic_upload_fn(instance, filename):
     return f"party/aspirants/{instance.first_name}.{extension}"
 
 
-# TODO: add a running mate model and foreignkey it to this model. Perhaps extend this model to a new one
 class Aspirant(models.Model):
     class Meta:
         verbose_name = "Aspirant"
@@ -155,8 +154,6 @@ class Aspirant(models.Model):
             raise ValidationError(
                 _("Member of County Assembly must be associated with a ward only.")
             )
-
-        # TODO: Add validation to make sure aspirants from same party are not running for the same position in the same county/constituency/ward
 
     def save(self, *args, **kwargs):
         self.clean()
@@ -252,8 +249,6 @@ class PollingStationPresidentialExtras(models.Model):
     # Set by accounts.deletion when the linked account is deleted.
     account_deleted = models.BooleanField(default=False, editable=False)
     deletion_id = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
-
-    # TODO: We need to make sure that the form_34A is uploaded
 
     def __str__(self) -> str:
         return f"Pres extras for {self.polling_station}"

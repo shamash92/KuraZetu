@@ -129,8 +129,6 @@ class CountyTotalResultsAPIView(APIView):
                 timeout=3,
             )
 
-            # 3 seconds TODO: Set to an appropriate timeout in production
-
         return Response(
             {
                 "results": candidate_results,

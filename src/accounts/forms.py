@@ -90,8 +90,6 @@ class UserAdminCreationForm(forms.ModelForm):
         if commit:
             user.save()
 
-            # TODO: verification of user?
-
         return user
 
 

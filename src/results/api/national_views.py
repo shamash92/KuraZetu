@@ -63,9 +63,7 @@ class TotalPresResultsAPIView(APIView):
             candidate_results = sorted(
                 candidate_results, key=lambda x: x["votes"], reverse=True
             )
-            cache.set(
-                "presidential_candidate_results", candidate_results, timeout=3
-            )  # 3 seconds TODO: Set to an appropriate timeout in production
+            cache.set("presidential_candidate_results", candidate_results, timeout=3)
 
         return Response(
             {"results": candidate_results},

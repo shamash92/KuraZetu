@@ -78,7 +78,6 @@ def save_polling_stations_and_streams(geojson_file_path):
                             stream_code = polling_station["stream_code"]
                             registered_voters = polling_station["registered_voters"]
 
-                            # TODO: We have a bug where we can have duplicate stream codes from data (data entry error)
                             try:
                                 polling_station_obj = PollingStation.objects.get(
                                     code=stream_code, polling_center=reg_center_obj

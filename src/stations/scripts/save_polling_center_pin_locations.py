@@ -80,8 +80,7 @@ def save_polling_center_pin_locations(geojson_file_path):
             if not polling_center_obj.is_verified:
                 try:
                     polling_center_obj.pin_location = point
-                    polling_center_obj.is_verified = True  # this is a temporary fix just to filter the saved centers, it wil be removed later once a better solution is found.
-                    # Also, the function of the is_verified is to actually have the community verify the location and name etc of teh station and verify the streams. So this will def be removed later
+                    polling_center_obj.is_verified = True
                     polling_center_obj.save()
                 except Exception as e:
                     print(f"Error saving polling center {polling_center_obj}: {e}")
@@ -202,8 +201,7 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 point = Point(point_coordinates)
                 try:
                     polling_center_obj.pin_location = point
-                    polling_center_obj.is_verified = True  # TODO:this is a temporary fix just to filter the saved centers, it wil be removed later once a better solution is found.
-                    # Also, the function of the is_verified is to actually have the community verify the location and name etc of teh station and verify the streams. So this will def be removed later
+                    polling_center_obj.is_verified = True
                     polling_center_obj.save()
                 except Exception as e:
                     print(f"Error saving polling station {polling_center_obj}: {e}")

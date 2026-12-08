@@ -75,9 +75,7 @@ class User(AbstractBaseUser):
 
     phone_number = PhoneNumberField(unique=True)
     id_number = models.CharField(unique=True, max_length=20, blank=True, null=True)
-    age = models.IntegerField(
-        blank=True, null=True
-    )  # TODO: Enforce over 18 check in user creation
+    age = models.IntegerField(blank=True, null=True)
     gender = models.CharField(
         choices=GENDER_CHOICES, max_length=6, blank=True, null=True
     )
