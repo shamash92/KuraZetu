@@ -200,3 +200,23 @@ def stations_in_state(stations, race_key, state):
         .filter(pk=Subquery(newest))
         .values_list("polling_station_id", flat=True)
     )
+
+
+KIND_NAMES = {PERSON: ("person", "people")}
+
+
+def support_label(tally):
+    """The number and kind of a tally's supports, e.g. "2 people"."""
+    counts = {}
+    for support in tally["supports"]:
+        counts[support["kind"]] = counts.get(support["kind"], 0) + 1
+    return " and ".join(
+        f"{n} {KIND_NAMES[kind][0 if n == 1 else 1]}" for kind, n in counts.items()
+    )
+
+
+def confirmed_tallies(record):
+    """The confirmed tallies of a state record, most supports first."""
+    if record is None:
+        return []
+    return [t for t in record.tallies if t["count"] >= CONFIRMING_SUPPORTS]

@@ -1,6 +1,7 @@
 from django.core.cache import cache
 from django.db.models import Sum
 from django.shortcuts import render
+from django.urls import reverse
 
 from rest_framework import status
 from rest_framework.decorators import permission_classes
@@ -476,11 +477,49 @@ class PollingStationLevelResultsAPIView(APIView):
             # Uploaded, waiting for confirmation. Only yes or no: no numbers,
             # no photo, no count of uploads.
             "waiting": latest is not None and latest.state == ResultState.WAITING,
+            "state": latest.state if latest else ResultState.NO_RESULT,
+            # Every confirmed tally, side by side when contested. None is
+            # marked as the winner.
+            "tallies": [
+                self.tally(request, race, polling_station, tally)
+                for tally in confirmation.confirmed_tallies(latest)
+            ],
             "status": status.HTTP_200_OK,
         }
         cache.set(cache_key, payload, timeout=self.CACHE_TIMEOUT)
 
         return Response(payload)
+
+    def tally(self, request, race, station, tally):
+        rows = [
+            race.results_model(
+                polling_station=station,
+                votes=votes,
+                **{race.candidate_field + "_id": int(candidate)},
+            )
+            for candidate, votes in tally["votes"].items()
+            if Aspirant.objects.filter(pk=int(candidate), level=race.key).exists()
+        ]
+        rows.sort(key=lambda row: row.votes)
+        serialized = self.SERIALIZERS[race.key](
+            rows, many=True, context={"request": request}
+        ).data
+        return {
+            "supports": confirmation.support_label(tally),
+            "data": [
+                {"candidate": row[race.candidate_field], "votes": row["votes"]}
+                for row in serialized
+            ],
+            "rejected_votes": tally["rejected"],
+            "disputed_votes": tally["disputed"],
+            "photos": [
+                request.build_absolute_uri(
+                    reverse("result-upload-shared-photo", args=[support["id"]])
+                )
+                for support in tally["supports"]
+                if support["kind"] == confirmation.PERSON
+            ],
+        }
 
 
 class PollingStationPresidentialResultsAPIView(APIView):

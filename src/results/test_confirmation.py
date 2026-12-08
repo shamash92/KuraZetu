@@ -135,3 +135,29 @@ def test_the_command_fills_the_public_tables_from_existing_uploads(
     call_command("refresh_result_states", stdout=open("/dev/null", "w"))
 
     assert figures(station) == [10, 11]
+
+
+def test_a_confirmed_tally_shows_its_supports_and_their_photos(station, mca_candidates):
+    reading(station, mca_candidates, (10, 11))
+    reading(station, mca_candidates, (10, 11))
+
+    shown = public(station)
+
+    assert shown["state"] == ResultState.CONFIRMED
+    [tally] = shown["tallies"]
+    assert tally["supports"] == "2 people"
+    assert len(tally["photos"]) == 2
+    assert sorted(row["votes"] for row in tally["data"]) == [10, 11]
+
+
+def test_a_contested_station_shows_every_confirmed_tally(station, mca_candidates):
+    for counts in ((10, 11), (10, 11), (10, 12), (10, 12)):
+        reading(station, mca_candidates, counts)
+
+    shown = public(station)
+
+    assert shown["state"] == ResultState.CONTESTED
+    assert [sorted(r["votes"] for r in t["data"]) for t in shown["tallies"]] == [
+        [10, 11],
+        [10, 12],
+    ]
