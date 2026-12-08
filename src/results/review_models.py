@@ -1,0 +1,145 @@
+"""Staff review of uploads: who may review, what waits for a review, and
+each review stored."""
+
+from django.conf import settings
+from django.db import models
+
+
+class ReviewerGrant(models.Model):
+    """An account's application to review, and the staff decision on it.
+
+    Separate from the account's role and from staff status. A grant naming
+    a party is a party reviewer's.
+    """
+
+    APPLIED = "applied"
+    APPROVED = "approved"
+    DECLINED = "declined"
+    REMOVED = "removed"
+    STATUSES = [
+        (APPLIED, "Applied"),
+        (APPROVED, "Approved"),
+        (DECLINED, "Declined"),
+        (REMOVED, "Removed"),
+    ]
+
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="reviewer_grant",
+    )
+    party = models.ForeignKey(
+        "results.Party", on_delete=models.PROTECT, null=True, blank=True
+    )
+    status = models.CharField(max_length=10, choices=STATUSES, default=APPLIED)
+    applied_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewer_decisions",
+    )
+
+    def __str__(self):
+        return f"{self.account} - {self.status}"
+
+
+class ReviewItem(models.Model):
+    """One upload waiting for reviewer readings."""
+
+    UPLOADER_ASKED = "uploader_asked"
+    CHANGED_FIGURE = "changed_figure"
+    DIFFERENT_READING = "different_reading"
+    ARITHMETIC = "arithmetic"
+    CHANGED_FORM = "changed_form"
+    CONTRADICTED = "contradicted"
+    STREAM_OUTLIER = "stream_outlier"
+    SCREEN_PHOTO = "screen_photo"
+    REASONS = [
+        (UPLOADER_ASKED, "Uploader asked"),
+        (CHANGED_FIGURE, "Changed figure reported"),
+        (DIFFERENT_READING, "Different reading"),
+        (ARITHMETIC, "Arithmetic"),
+        (CHANGED_FORM, "Changed form"),
+        (CONTRADICTED, "Contradicted entry disputed"),
+        (STREAM_OUTLIER, "Stream outlier"),
+        (SCREEN_PHOTO, "Photograph of a screen"),
+    ]
+    # Given out first, and read by two different reviewers.
+    PRIORITY = {DIFFERENT_READING, ARITHMETIC, CHANGED_FORM}
+
+    upload = models.ForeignKey(
+        "results.ResultUpload", on_delete=models.CASCADE, related_name="review_items"
+    )
+    reason = models.CharField(max_length=20, choices=REASONS)
+    priority = models.BooleanField(default=False)
+    readings_needed = models.PositiveSmallIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Set when the item has its readings or its upload stops counting.
+    closed_at = models.DateTimeField(null=True, blank=True)
+    held_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="held_review_items",
+    )
+    held_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["upload", "reason"],
+                condition=models.Q(closed_at__isnull=True),
+                name="one_open_review_item_per_reason",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.upload_id} - {self.reason}"
+
+
+class Review(models.Model):
+    """One reviewer's answer on one item. Never changed once stored, except
+    the answers about a changed form's differences."""
+
+    READING = "reading"
+    UNREADABLE = "unreadable"
+    SKIPPED = "skipped"
+    KINDS = [
+        (READING, "Reading"),
+        (UNREADABLE, "Cannot read"),
+        (SKIPPED, "Skipped"),
+    ]
+
+    item = models.ForeignKey(
+        ReviewItem, on_delete=models.CASCADE, related_name="reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="reviews",
+    )
+    # Set for a party reviewer's review, which is never a support.
+    party = models.ForeignKey(
+        "results.Party", on_delete=models.PROTECT, null=True, blank=True
+    )
+    kind = models.CharField(max_length=10, choices=KINDS)
+    # Aspirant id (as text) to votes, for every candidate in the race.
+    votes = models.JSONField(null=True, blank=True)
+    rejected_votes = models.PositiveIntegerField(null=True, blank=True)
+    disputed_votes = models.PositiveIntegerField(null=True, blank=True)
+    # The form checklist: question code to answer.
+    checklist = models.JSONField(default=dict, blank=True)
+    # For an unreadable photo: the candidate figures, the totals, or all.
+    unreadable_part = models.CharField(max_length=20, blank=True)
+    # For a changed form: each reported difference to "seen", "not_seen" or
+    # "cannot_tell".
+    differences = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.item_id} - {self.kind}"

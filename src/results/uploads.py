@@ -9,9 +9,15 @@ from django.db import IntegrityError, transaction
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from results import comparing, confirmation, machine_checks
+from results import comparing, confirmation, machine_checks, review
 from results.location import grade_location
-from results.models import MachineCheck, ResultState, ResultUpload, UploadDeviceFix
+from results.models import (
+    MachineCheck,
+    ResultState,
+    ResultUpload,
+    ReviewItem,
+    UploadDeviceFix,
+)
 from results.qr import NOT_CHECKED, classify, read_qr
 from results.races import candidates_for, race_from
 from stations.models import PollingStation
@@ -249,6 +255,12 @@ def _store(upload, photo, fix, check):
             "countable": upload.countable,
         },
     )
+    if check is not None and check.kind == MachineCheck.READ:
+        reason = review.OUTCOME_REASONS.get(check.outcome)
+        if reason is not None:
+            review.add_item(upload, reason)
+    if upload.form_changed:
+        review.add_item(upload, ReviewItem.CHANGED_FORM)
     if upload.countable:
         confirmation.refresh(station, race)
     return upload, True

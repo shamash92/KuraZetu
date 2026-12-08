@@ -6,18 +6,22 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
+from results import review
 from results.location import COUNTABLE
 from results.models import (
     Aspirant,
     PollingStationPresidentialExtras,
     ResultState,
     ResultUpload,
+    Review,
+    ReviewItem,
 )
 from results.qr import COUNTS as QR_COUNTS
 from results.races import RACES, station_results_cache_key
 from stations.models import PollingStation
 
 PERSON = "person"
+REVIEWER = "reviewer"
 
 # A tally becomes confirmed with this many independent supports.
 CONFIRMING_SUPPORTS = 2
@@ -46,10 +50,38 @@ def person_readings(station, race_key):
     ]
 
 
+def reviewer_readings(station, race_key):
+    """Each KuraZetu reviewer's reading of a countable current upload. A
+    party reviewer's reading is never a support."""
+    reviews = (
+        Review.objects.filter(
+            kind=Review.READING,
+            party__isnull=True,
+            item__upload__polling_station=station,
+            item__upload__race=race_key,
+            item__upload__is_current=True,
+        )
+        .select_related("item__upload")
+        .order_by("created_at", "pk")
+    )
+    return [
+        {
+            "kind": REVIEWER,
+            "id": str(review.pk),
+            "account": review.reviewer_id,
+            "votes": review.votes,
+            "rejected": review.rejected_votes,
+            "disputed": review.disputed_votes,
+        }
+        for review in reviews
+        if review.item.upload.countable
+    ]
+
+
 def readings(station, race_key):
     """Every reading that can support a tally. A machine reading is never a
     separate support: the person checked it before submitting."""
-    return person_readings(station, race_key)
+    return person_readings(station, race_key) + reviewer_readings(station, race_key)
 
 
 def group(found):
@@ -145,6 +177,17 @@ def refresh(station, race_key):
             published=published,
         )
         publish(station, race_key, None if published is None else tallies[published])
+        if len(tallies) > 1:
+            # Readings differ: reviewers read every upload behind them.
+            for upload in ResultUpload.objects.filter(
+                pk__in=[
+                    s["id"]
+                    for t in tallies
+                    for s in t["supports"]
+                    if s["kind"] == PERSON
+                ]
+            ):
+                review.add_item(upload, ReviewItem.DIFFERENT_READING)
     cache.delete(station_results_cache_key(race_key, station.code))
     return record
 
@@ -202,7 +245,7 @@ def stations_in_state(stations, race_key, state):
     )
 
 
-KIND_NAMES = {PERSON: ("person", "people")}
+KIND_NAMES = {PERSON: ("person", "people"), REVIEWER: ("reviewer", "reviewers")}
 
 
 def support_label(tally):
