@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useMemo, useState} from "react";
 import cookie from "react-cookies";
 
+import {Alert, fetchAlerts} from "../review/api";
+import {Alerts} from "../review";
 import "../review/review.css";
 
 type Place = {id: number; name: string} | null;
@@ -41,6 +43,15 @@ export default function PartyAgents() {
     const [latest, setLatest] = useState<{approved: string[]; refused: Refused[]} | null>(null);
     const [query, setQuery] = useState("");
     const [filters, setFilters] = useState<Record<Level, string>>({county: "", constituency: "", ward: ""});
+    const [alerts, setAlerts] = useState<Alert[]>([]);
+    const [nominee, setNominee] = useState("");
+    const [nominated, setNominated] = useState<string | null>(null);
+
+    useEffect(() => {
+        fetchAlerts()
+            .then(setAlerts)
+            .catch(() => setAlerts([]));
+    }, []);
 
     const load = useCallback(() => {
         const params = new URLSearchParams({q: query, ...filters});
@@ -104,6 +115,7 @@ export default function PartyAgents() {
     return (
         <Page>
             <h1>{listing.party} agents</h1>
+            <Alerts alerts={alerts} />
             <form onSubmit={register} className="rv-history">
                 <label htmlFor="agent-numbers">
                     <strong>Add agents by phone number</strong>
@@ -180,6 +192,31 @@ export default function PartyAgents() {
                 </tbody>
             </table>
             {listing.agents.length === 0 ? <p>No agents found.</p> : null}
+
+            <h2>Party reviewers</h2>
+            <form
+                className="rv-history"
+                onSubmit={async (event) => {
+                    event.preventDefault();
+                    setNominated(null);
+                    try {
+                        await send(`${API}reviewers/`, {phone: nominee});
+                        setNominated(`${nominee} is nominated. A staff member approves each party reviewer.`);
+                        setNominee("");
+                    } catch (problem) {
+                        setNominated((problem as Error).message);
+                    }
+                }}
+            >
+                <label htmlFor="reviewer-number">
+                    <strong>Nominate a party reviewer by phone number</strong>
+                </label>
+                <input id="reviewer-number" value={nominee} onChange={(event) => setNominee(event.target.value)} />
+                <button type="submit" className="rv-primary">
+                    Nominate
+                </button>
+                {nominated ? <p aria-live="polite">{nominated}</p> : null}
+            </form>
 
             <h2>Refused numbers</h2>
             {listing.refused.length === 0 ? <p>None.</p> : null}

@@ -8,7 +8,10 @@ export type Home = {
     grant: Grant;
     party: string | null;
     may_review: boolean;
+    party_reviewer: boolean;
     staff: boolean;
+    /** For a party reviewer: the items behind alerts to party representatives. */
+    items?: Array<{id: number; station: string; race: string; reason: string}>;
     counts?: {priority: number; other: number};
     holding?: {id: number; held_until: string} | null;
 };
@@ -62,6 +65,22 @@ export type StaffStats = {
     read_twice: number;
     readings_differ: number;
 };
+
+export type Alert = {
+    id: number;
+    kind: string;
+    level: "soft" | "confirmed" | "";
+    text: string;
+    at: string;
+    withdrawn: boolean;
+};
+
+/** The alerts this account can read, newest first, confirmed above soft. */
+export async function fetchAlerts(): Promise<Alert[]> {
+    const response = await fetch("/api/results/notifications/", {credentials: "same-origin", cache: "no-store"});
+    if (!response.ok) throw new Error("Alerts could not be loaded.");
+    return response.json();
+}
 
 export class RequestError extends Error {
     constructor(message: string, readonly status: number) {

@@ -27,16 +27,13 @@ const ITEM = {
 function serve(routes: Record<string, unknown>) {
     global.fetch = jest.fn((url: string) => {
         const path = url.replace("/api/results/review/", "");
-        return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: () => Promise.resolve(routes[path]),
-        });
+        const body = url === "/api/results/notifications/" ? [] : routes[path];
+        return Promise.resolve({ok: true, status: 200, json: () => Promise.resolve(body)});
     }) as unknown as typeof fetch;
 }
 
 test("a person without a grant is shown how to apply", async () => {
-    serve({"": {grant: null, party: null, may_review: false, staff: false}});
+    serve({"": {grant: null, party: null, may_review: false, party_reviewer: false, staff: false}});
     render(<ReviewDashboard />);
 
     expect(await screen.findByRole("button", {name: "Apply to review"})).toBeInTheDocument();
@@ -44,7 +41,15 @@ test("a person without a grant is shown how to apply", async () => {
 
 test("a reviewer reads a photo blind and submits only once every answer is given", async () => {
     serve({
-        "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 1, other: 0}, holding: null},
+        "": {
+            grant: "approved",
+            party: null,
+            may_review: true,
+            party_reviewer: false,
+            staff: false,
+            counts: {priority: 1, other: 0},
+            holding: null,
+        },
         "next/": ITEM,
     });
     render(<ReviewDashboard />);
