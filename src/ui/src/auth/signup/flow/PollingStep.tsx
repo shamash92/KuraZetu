@@ -236,7 +236,6 @@ export default function PollingStep({flow}: PollingStepProps) {
 
     return (
         <SelectorShell
-            accentWord="Polling Center"
             variant="polling"
             step={4}
             items={items}

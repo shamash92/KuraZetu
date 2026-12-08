@@ -1,3 +1,4 @@
+import {Badge} from "@/src/@/components/ui/badge";
 import {MapContainer, TileLayer, useMap} from "react-leaflet";
 import React, {useEffect} from "react";
 
@@ -62,7 +63,15 @@ export default function BoundaryMap({
                 {children}
             </MapContainer>
 
-            {errorMessage && <div className="geo-toast">{errorMessage}</div>}
+            {errorMessage && (
+                <Badge
+                    variant="destructive"
+                    role="status"
+                    className="absolute top-4 left-1/2 z-[1000] max-w-[80%] -translate-x-1/2 text-center whitespace-normal"
+                >
+                    {errorMessage}
+                </Badge>
+            )}
         </div>
     );
 }

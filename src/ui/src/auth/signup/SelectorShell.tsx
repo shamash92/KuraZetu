@@ -1,8 +1,19 @@
 import {ArrowLeft, ArrowRight} from "lucide-react";
+import {Button} from "@/src/@/components/ui/button";
+import {ListView, ListViewItem} from "@/src/@/components/ui/list-view";
+import {Progress} from "@/src/@/components/ui/progress";
+import {Heading} from "@/src/@/components/ui/typography";
 
 import React from "react";
 
 export type SelectorVariant = "county" | "constituency" | "ward" | "polling";
+
+const NAMES: Record<SelectorVariant, {one: string; many: string}> = {
+    county: {one: "county", many: "Counties"},
+    constituency: {one: "constituency", many: "Constituencies"},
+    ward: {one: "ward", many: "Wards"},
+    polling: {one: "polling centre", many: "Polling centres"},
+};
 
 export interface SelectorItem {
     id: string | number;
@@ -10,16 +21,14 @@ export interface SelectorItem {
 }
 
 interface SelectorShellProps {
-    /** Accent word in the heading, e.g. "County", "Polling Center". */
-    accentWord: string;
     variant: SelectorVariant;
     /** 1-based position in the 4-step geo ladder, for the progress bar. */
     step: 1 | 2 | 3 | 4;
     items: SelectorItem[];
     activeId: string | number | null;
-    /** First click on a row — highlights it (and pans the map). */
+    /** Click on a row — highlights it (and pans the map). */
     onPick: (id: string | number) => void;
-    /** Confirm the highlighted row via the Select pill. */
+    /** Confirm the highlighted row with the Continue button. */
     onSelect: (id: string | number) => void;
     /** Back to the previous step. Omit to hide the button. */
     onBack?: () => void;
@@ -28,7 +37,6 @@ interface SelectorShellProps {
 }
 
 export default function SelectorShell({
-    accentWord,
     variant,
     step,
     items,
@@ -38,65 +46,58 @@ export default function SelectorShell({
     onBack,
     map,
 }: SelectorShellProps) {
-    const isPoll = variant === "polling";
+    const names = NAMES[variant];
+    const active = items.find((item) => item.id === activeId);
 
     return (
         <div className="geo">
             <div className="geo-list">
-                <div className="geo-head">
-                    <h2>
-                        Select your home <span className="what">{accentWord}</span>
-                    </h2>
-                    {onBack && (
-                        <button type="button" className="geo-back" onClick={onBack}>
-                            <ArrowLeft />
-                            Back
-                        </button>
-                    )}
+                <div className="grid gap-4 px-6 pt-6 pb-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <Heading as="h1" size="title" className="text-balance">
+                            Choose your {names.one}.
+                        </Heading>
+                        {onBack && (
+                            <Button variant="outline" size="sm" onClick={onBack}>
+                                <ArrowLeft aria-hidden="true" />
+                                Back
+                            </Button>
+                        )}
+                    </div>
+                    <Progress
+                        label={`Step ${step} of 4`}
+                        value={step}
+                        max={4}
+                        size="thin"
+                        showValue={false}
+                    />
                 </div>
 
-                <div className="geo-progress">
-                    {[1, 2, 3, 4].map((segment) => (
-                        <span
-                            key={segment}
-                            className={
-                                segment < step
-                                    ? "done"
-                                    : segment === step
-                                      ? "now"
-                                      : undefined
-                            }
-                        />
-                    ))}
-                </div>
-
-                <div className="geo-scroll">
-                    {items.map((item) => {
-                        const isActive = activeId === item.id;
-                        return (
-                            <div
+                <div className="min-h-0 flex-1 px-4.5 max-[860px]:h-[50vh] max-[860px]:flex-none">
+                    <ListView label={names.many} maxHeight="100%">
+                        {items.map((item) => (
+                            <ListViewItem
                                 key={item.id}
-                                role="button"
-                                tabIndex={0}
-                                className={`geo-item${isPoll ? " is-poll" : ""}${
-                                    isActive ? " selected" : ""
-                                }`}
-                                onClick={() => onPick(item.id)}
+                                selected={activeId === item.id}
+                                onSelect={() => onPick(item.id)}
                             >
-                                <span className="name">{item.label}</span>
-                                <button
-                                    type="button"
-                                    className="geo-select"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        onSelect(item.id);
-                                    }}
-                                >
-                                    Select <ArrowRight />
-                                </button>
-                            </div>
-                        );
-                    })}
+                                {item.label}
+                            </ListViewItem>
+                        ))}
+                    </ListView>
+                </div>
+
+                <div className="px-6 pt-4 pb-6">
+                    <Button
+                        className="w-full"
+                        disabled={!active}
+                        onClick={() => {
+                            if (active) onSelect(active.id);
+                        }}
+                    >
+                        Continue
+                        <ArrowRight aria-hidden="true" />
+                    </Button>
                 </div>
             </div>
 

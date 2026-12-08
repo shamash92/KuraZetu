@@ -128,7 +128,6 @@ export default function CountyStep({flow}: CountyStepProps) {
 
     return (
         <SelectorShell
-            accentWord="County"
             variant="county"
             step={1}
             items={items}

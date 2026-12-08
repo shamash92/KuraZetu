@@ -144,7 +144,6 @@ export default function WardStep({flow}: WardStepProps) {
 
     return (
         <SelectorShell
-            accentWord="Ward"
             variant="ward"
             step={3}
             items={items}
