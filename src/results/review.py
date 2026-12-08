@@ -149,10 +149,12 @@ def held(reviewer):
 
 def still_open(item):
     """Close an item whose upload was replaced or stopped counting. A
-    changed form never counts and is still reviewed."""
+    changed form or a contradicted entry does not count and is still
+    reviewed."""
     upload = item.upload
     if upload.is_current and (
-        upload.countable or item.reason == ReviewItem.CHANGED_FORM
+        upload.countable
+        or item.reason in (ReviewItem.CHANGED_FORM, ReviewItem.CONTRADICTED)
     ):
         return True
     item.closed_at = timezone.now()
@@ -170,10 +172,17 @@ def next_item(reviewer):
     holding = held(reviewer)
     if holding is not None:
         return holding
+    return _give(reviewer, closed=False) or _give(reviewer, closed=True)
+
+
+def _give(reviewer, closed):
+    """Hold the first item in the queue for the reviewer. Items that already
+    have the readings they need are given only when no open item is left,
+    and each reviewer reads an item once."""
     now = timezone.now()
     with transaction.atomic():
         queue = (
-            ReviewItem.objects.filter(closed_at__isnull=True)
+            ReviewItem.objects.filter(closed_at__isnull=not closed)
             .filter(Q(held_until__isnull=True) | Q(held_until__lte=now))
             .exclude(upload__added_by=reviewer)
             .exclude(reviews__reviewer=reviewer)
@@ -186,8 +195,10 @@ def next_item(reviewer):
                     reviewer.polling_center.ward_id
                 )
             )
+        if closed:
+            queue = queue.filter(upload__is_current=True)
         for item in queue.select_for_update(skip_locked=True, of=("self",)):
-            if not still_open(item):
+            if not closed and not still_open(item):
                 continue
             item.held_by = reviewer
             item.held_until = now + HOLD
@@ -209,8 +220,9 @@ def item_for(reviewer, item_id):
         .filter(pk=item_id, held_by=reviewer, held_until__gt=timezone.now())
         .first()
     )
-    # A party reviewer may still read an item the queue has closed.
-    if item is None or (item.closed_at is not None and not is_party_reviewer(reviewer)):
+    # An item that has its readings may still be read (by a reviewer given
+    # it after the queue emptied, or by a party reviewer); a replaced one not.
+    if item is None or not item.upload.is_current:
         raise ReviewRefused(
             "not_held", "This item is no longer yours. Open the next one."
         )

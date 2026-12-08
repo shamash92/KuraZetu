@@ -156,3 +156,25 @@ def test_a_skipped_item_is_not_offered_to_that_reviewer_again(reviewer, differin
     second = reviewer.post("/api/results/review/next/").data
 
     assert second["id"] != first["id"]
+
+
+def test_an_item_with_its_readings_is_still_given_once_when_the_queue_is_empty(
+    reviewer, differing, mca_candidates
+):
+    ReviewItem.objects.update(readings_needed=1)
+    first = reviewer.post("/api/results/review/next/").data
+    read(reviewer, first, mca_candidates, (10, 11))
+    second = reviewer.post("/api/results/review/next/").data
+    read(reviewer, second, mca_candidates, (10, 11))
+    assert ReviewItem.objects.filter(closed_at__isnull=True).count() == 0
+
+    second_reviewer, other = person("+254700900009")
+    other.post("/api/results/review/apply/")
+    ReviewerGrant.objects.filter(account=second_reviewer).update(
+        status=ReviewerGrant.APPROVED
+    )
+    given = other.post("/api/results/review/next/").data
+
+    assert given["id"] in (first["id"], second["id"])
+    assert read(other, given, mca_candidates, (10, 11)).status_code == 201
+    assert reviewer.post("/api/results/review/next/").data is None
