@@ -1,6 +1,8 @@
 import {useCallback, useEffect, useState} from "react";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
 
+import {Lockup} from "@/src/@/components/ui/brand";
+
 import {Activity} from "./Activity";
 import {Areas} from "./Areas";
 import {DashboardSwitch} from "./DashboardSwitch";
@@ -177,8 +179,8 @@ export function CustomResults({
                 <span>● Citizen tally · Not an IEBC system</span>
             </div>
             <nav className="rd-nav" aria-label="Main">
-                <a href="/">
-                    Kura Zetu<span>.</span>
+                <a className="rd-brand" href="/">
+                    <Lockup width={125} />
                 </a>
                 <div className="rd-nav-actions">
                     <DashboardSwitch current={context.dashboard?.id} />
@@ -187,6 +189,9 @@ export function CustomResults({
                             Manage viewers
                         </a>
                     )}
+                    <a className="rd-logout" href="/accounts/logout/">
+                        Log out
+                    </a>
                 </div>
             </nav>
             <div className="rd-sub">
