@@ -6,7 +6,6 @@ import {
     TLevelDjango,
 } from "../types";
 
-// Format large numbers with commas
 export const formatNumber = (num: number) => {
     return num.toString().replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1,");
 };
@@ -32,12 +31,10 @@ export function getResultPartyColor(
     return neutralResultColors[index % neutralResultColors.length];
 }
 
-// Parse and aggregate candidate results across all streams
 export function aggregateCandidateResults(
     data: IPollingCenterCandidateResults[],
     level: TLevelDjango,
 ): IAggregatedResults {
-    // Map to hold aggregation per candidate id
     const candidateMap: Record<
         number,
         {
@@ -49,7 +46,6 @@ export function aggregateCandidateResults(
         }
     > = {};
 
-    // Find total streams (unique polling_station.code + stream_number)
     const uniqueStreams = new Set(
         data.map(
             (item: IPollingCenterCandidateResults) =>
@@ -76,7 +72,7 @@ export function aggregateCandidateResults(
         }
 
         if (!candidate) {
-            return; // Skip if candidate is not found for this item
+            return;
         }
 
         const candidateId = candidate.id;
@@ -99,13 +95,11 @@ export function aggregateCandidateResults(
         candidateMap[candidateId].countedStreams += 1;
     });
 
-    // Calculate total votes for percentage
     const totalVotes = Object.values(candidateMap).reduce(
         (sum, c) => sum + c.totalVotes,
         0,
     );
 
-    // Sort candidates by totalVotes descending
     const sortedCandidates: IPollingCenterResultsProcessed[] = Object.values(
         candidateMap,
     )
@@ -115,7 +109,6 @@ export function aggregateCandidateResults(
         }))
         .sort((a, b) => b.totalVotes - a.totalVotes);
 
-    // Return as array, including totalStreams for reference and percentage for each candidate
 
     return {
         totalStreams,

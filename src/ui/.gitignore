@@ -4,5 +4,4 @@ node_modules/
 
 yarn.lock
 
-# Generated Storybook catalog.
 /storybook-static/

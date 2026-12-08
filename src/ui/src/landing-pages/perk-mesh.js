@@ -1,22 +1,3 @@
-/* ============================================================
-   KuraZetu — Mesh patch system (shared by every *-perk.html page).
-
-   Usage:
-     <div class="mesh-layer" id="meshLayer"></div>
-     <script src="src/perk-mesh.js"></script>
-     <script>
-       initPerkMesh([
-         { x: 80, y: 60, w: 1320, h: 760, s: 130, jitter: 34, alpha: 0.16,
-           fade: "radial", anchor: [0.5, 0.5], delay: 200, dur: 1600,
-           animate: "load" },
-         // ...
-       ]);
-     </script>
-
-   animate is either "load" (fire on page load) or "scroll" (fire when
-   the patch scrolls into view via IntersectionObserver). Lines stagger
-   outward from the anchor point so the patch feels hand-drawn.
-   ============================================================ */
 
 window.initPerkMesh = function (PATCHES, layerId) {
   const NS = "http://www.w3.org/2000/svg";
@@ -47,7 +28,6 @@ window.initPerkMesh = function (PATCHES, layerId) {
     svg.style.width = w + "px";
     svg.style.height = h + "px";
 
-    // Fade mask (same machinery as hex patches).
     const defs = document.createElementNS(NS, "defs");
     const gradId = `gg-${idx}`, maskId = `gm-${idx}`;
     let grad;
@@ -100,7 +80,6 @@ window.initPerkMesh = function (PATCHES, layerId) {
       [vStops[2], hStops[4], vStops[4] - vStops[2], hStops[6] - hStops[4]],
     ];
 
-    // Render emphasized fills first (under the lines).
     emphRects.forEach(([rx, ry, rw, rh]) => {
       const r = document.createElementNS(NS, "rect");
       r.setAttribute("x", rx); r.setAttribute("y", ry);
@@ -178,7 +157,6 @@ window.initPerkMesh = function (PATCHES, layerId) {
       g.querySelectorAll("rect").forEach(r => {
         r.style.setProperty("--delay", (cfg.delay + cfg.dur * 0.4).toFixed(0) + "ms");
       });
-      // Labels fade in late.
       labels.style.opacity = "0";
       labels.style.transition = `opacity 500ms ease-out ${(cfg.delay + cfg.dur * 0.6).toFixed(0)}ms`;
     };

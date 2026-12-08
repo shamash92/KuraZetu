@@ -4,17 +4,13 @@ import {useEffect} from "react";
 import {motion, useAnimationControls} from "framer-motion";
 
 export default function AppScreenshots() {
-    // Create animation controls for each screenshot
     const controlsLeft = useAnimationControls();
     const controlsRight = useAnimationControls();
 
-    // Run the animation sequence when the component mounts
     useEffect(() => {
         const animateScreenshots = async () => {
-            // Start with a slight delay
             await new Promise((resolve) => setTimeout(resolve, 500));
 
-            // Animate both screenshots simultaneously
             await Promise.all([
                 controlsLeft.start({
                     x: "-30%",

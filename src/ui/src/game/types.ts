@@ -38,7 +38,7 @@ export interface IPollingCenterFeature {
     };
 }
 
-// An existing suggestion. Unlike the center itself, it always has a pin.
+/** An existing suggestion. Unlike the center itself, it always has a pin. */
 export type ISuggestionFeature = IPollingCenterFeature & {
     properties: {
         pin_location: {
@@ -48,7 +48,7 @@ export type ISuggestionFeature = IPollingCenterFeature & {
     };
 };
 
-// Result row from the geocode endpoint (/api/stations/geocode/).
+/** Result row from the geocode endpoint (/api/stations/geocode/). */
 export interface IGeocodeResult {
     name: string;
     lat: number;
@@ -56,7 +56,6 @@ export interface IGeocodeResult {
     type: string;
 }
 
-// Consensus summary returned by the verify endpoint.
 export interface IConsensus {
     verified: boolean;
     agree: number;

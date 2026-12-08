@@ -226,7 +226,6 @@ function Drawing({
     );
 }
 
-/** The areas one level down drawn on a map, shaded by the same figures as the list. */
 export function AreaMap({data, onOpen}: {data: Results; onOpen: (area: Area) => void}) {
     const query = useQuery({
         queryKey: ["dashboard-shapes", data.area],

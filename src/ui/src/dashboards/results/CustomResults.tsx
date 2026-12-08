@@ -123,7 +123,6 @@ function Body({
     );
 }
 
-/** The results page for someone on an active dashboard. */
 export function CustomResults({
     context,
     onAccessLost,

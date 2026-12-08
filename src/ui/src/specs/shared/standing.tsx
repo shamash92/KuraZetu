@@ -1,7 +1,6 @@
 import type {Stage} from "./api";
 import type {AccessPolicy, AuthorEntry} from "./authorApi";
 
-/** How a specification's standing is worded and marked, wherever it shows. */
 
 export const RESTRICTED_NOTICE =
     "Restricted. This specification is available only to named accounts.";
@@ -60,7 +59,6 @@ export function Status({archived, superseded = false}: {
     );
 }
 
-/** How far the work a specification describes has come. */
 export function StageMark({stage}: {stage: Stage}) {
     return (
         <span className="st" data-stage={stage.toLowerCase()}>

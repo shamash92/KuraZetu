@@ -1,6 +1,5 @@
 import React from "react";
 
-/** One guidelines page: its headline, then its content. */
 export function BrandPage({title, children}: {title: string; children: React.ReactNode}) {
     return (
         <section className="kz-brand-section" aria-labelledby="kz-brand-page-title">
@@ -10,7 +9,6 @@ export function BrandPage({title, children}: {title: string; children: React.Rea
     );
 }
 
-/** One part of a longer page: its heading, then its content. */
 export function BrandSubsection({
     id,
     title,

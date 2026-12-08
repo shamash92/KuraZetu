@@ -113,7 +113,6 @@ function CandidateBars({tally, kind}: {tally: Tally; kind: string}) {
     );
 }
 
-/** The figures for the whole area being viewed, in one band across the top. */
 export function Summary({data, kind}: {data: Results; kind: string}) {
     const tally = data.summary;
     return (

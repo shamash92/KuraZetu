@@ -2,7 +2,6 @@ import * as React from "react";
 
 import {cn} from "../lib/utils";
 
-/** Multi-line counterpart of Input, with the same border, fill, and focus ring. */
 function Textarea({className, ...props}: React.ComponentProps<"textarea">) {
     return (
         <textarea

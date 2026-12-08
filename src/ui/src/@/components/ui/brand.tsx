@@ -95,7 +95,6 @@ type MarkProps = ShapesProps & {
     style?: React.CSSProperties;
 };
 
-/** The tally gate, cropped to its bounding box. */
 export function Mark({width, label, style, compact = false, ...shapes}: MarkProps) {
     const geometry = compact ? COMPACT : STANDARD;
     const [, , boxWidth, boxHeight] = geometry.viewBox.split(" ").map(Number);

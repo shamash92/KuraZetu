@@ -147,7 +147,6 @@
   width: min(460px, calc(100% - 88px));
 }
 
-/* Pin-outside-ward notice, laid over the top of the map. */
 .pv-map-ward-alert {
   position: absolute;
   top: 16px;
@@ -449,7 +448,6 @@
   font-family: "Public Sans", system-ui, sans-serif;
 }
 
-/* Suggestion popup: kind, who placed it, when, and where it stands. */
 .pv-game-map .pv-suggestion-popup .leaflet-popup-content {
   min-width: 230px;
   margin: 0;

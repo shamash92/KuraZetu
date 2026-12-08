@@ -25,7 +25,6 @@
   box-sizing: border-box;
 }
 
-/* ── STEP 1 · Welcome / choice ─────────────────────────────────────── */
 .kz-auth .welcome {
   position: relative;
   isolation: isolate;
@@ -58,7 +57,6 @@
   line-height: 1.6;
 }
 
-/* ── STEP 2–5 · Geographic selection (list + map) ──────────────────── */
 .kz-auth .geo {
   display: grid;
   grid-template-columns: 420px 1fr;
@@ -97,7 +95,6 @@
   width: 14px;
   height: 14px;
 }
-/* Map column — hosts the real Leaflet map. */
 .kz-auth .geo-map {
   position: relative;
   overflow: hidden;
@@ -117,7 +114,6 @@
   font-size: 12.5px;
   letter-spacing: 0.06em;
 }
-/* ── STEP 6 · Almost done (summary) ────────────────────────────────── */
 .kz-auth .summary {
   display: flex;
   flex-direction: column;
@@ -210,7 +206,6 @@
   height: 16px;
 }
 
-/* ── STEP 7 · Register form ────────────────────────────────────────── */
 .kz-auth .register {
   width: 100%;
   max-width: 560px;
@@ -314,7 +309,6 @@
   font-weight: 800;
 }
 
-/* ── Phone verification ─────────────────────────────────────────────── */
 .kz-auth .otp-verification {
   max-width: 540px;
 }
@@ -780,7 +774,6 @@
   height: 16px;
 }
 
-/* ── Responsive ────────────────────────────────────────────────────── */
 @media (max-width: 860px) {
   .kz-auth .geo {
     grid-template-columns: 1fr;

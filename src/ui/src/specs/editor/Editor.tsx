@@ -434,10 +434,6 @@ function PropertyBar({spec}: {spec: AuthorSpecification}) {
     );
 }
 
-/**
- * One setting in the side column: a row that names it and says what it holds
- * now, and opens to the form that changes it.
- */
 function Fold({
     title,
     value,
@@ -754,7 +750,6 @@ function RevisionsPanel({
     );
 }
 
-/** An earlier revision, read at full width below the workspace. */
 function RevisionView({
     slug,
     sequence,

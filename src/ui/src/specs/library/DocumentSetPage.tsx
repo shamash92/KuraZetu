@@ -35,7 +35,6 @@ export function DocumentSetPage() {
             queryClient.invalidateQueries({queryKey: specKeys.library()}),
     });
 
-    /** Swaps a member with the one before or after it. */
     function move(index: number, by: -1 | 1) {
         const order = members.map((member) => member.slug);
         [order[index], order[index + by]] = [order[index + by], order[index]];

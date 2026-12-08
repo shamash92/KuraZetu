@@ -13,24 +13,13 @@ declare global {
 
 const MESH_LAYER_ID = "kzDoneMesh";
 
-// Pattern A from claude-design/patterns.html, as four corner patches rather
-// than one centred one. A patch is densest at its anchor and fades outward,
-// so anchoring one per corner leaves the middle of the page empty for the
-// copy — the reverse of what a single centred patch does.
-//
-// The design set draws this at s: 88 as fine texture. These cells are ~3.5x
-// that: a few large hexes reading as scenery, not a weave.
-// A patch's visible reach is roughly `size/2 - overhang + 0.55 * size`, since
-// its radial fade dies out around 55%. At 1100 that reached far enough for the
-// top and bottom patches to meet in the middle, which is the overlap. 640 keeps
-// each one in its own corner.
+/** Small enough that the corner patches never meet in the middle of the page. */
 const PATCH_SIZE = 640;
 
 /** How far a patch is pulled off-screen, so its dense centre lands on the corner. */
 const OVERHANG = PATCH_SIZE * 0.2;
 
-// ~2.3x the design set's s: 88. Large enough to read as a few hexes, small
-// enough that a corner-sized patch still shows three across.
+/** Large hexes, but still three across a corner patch. */
 const CELL = 200;
 
 function cornerPatch(x: number, y: number) {

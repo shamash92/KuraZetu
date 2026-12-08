@@ -178,7 +178,6 @@ export default function PollingStep({flow}: PollingStepProps) {
             const mapBounds = L.latLngBounds(latLng, latLng);
             setZoomBounds(mapBounds.isValid() ? mapBounds : null);
         } else {
-            // Reset zoom and bounds back to the ward if pin location is not present
             setZoomBounds(null);
         }
     };

@@ -82,7 +82,6 @@ function Stations({
     );
 }
 
-/** Contested stations and the latest uploads across the whole dashboard area. */
 export function Activity({onOpen}: {onOpen: (area: Area) => void}) {
     const [contestedAll, setContestedAll] = useState(false);
     const [recentAll, setRecentAll] = useState(false);

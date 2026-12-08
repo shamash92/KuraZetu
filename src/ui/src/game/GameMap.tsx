@@ -52,7 +52,6 @@ type GameRoundResponse = {
     verified_stations_count?: number;
 };
 
-/** The centres a level walks through, in play order. */
 type LevelCentersResponse = {
     results: Array<{
         id: number;
@@ -234,8 +233,7 @@ export default function GameMap({level, centerId = null, onCenterChange}: GameMa
     const verifiedStationsCount = counts?.verified_stations_count ?? 0;
 
     const isUnlocated = currentLocation?.properties.is_unlocated === true;
-    // A pin off its ward can still be confirmed, but only when signed in; the
-    // server keeps that vote as an outlier for staff to review.
+    // Off-ward pins need sign-in; the server flags the vote for staff review.
     const pinOutsideWard = currentLocation ? isPinOutsideWard(currentLocation) : false;
     const canConfirmPin = !isUnlocated && (!pinOutsideWard || isAuthenticated);
     // Unlocated, and nobody (volunteer or AI) has suggested a spot yet.

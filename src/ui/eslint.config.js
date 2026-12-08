@@ -15,11 +15,7 @@ module.exports = defineConfig([
     pluginQuery.configs["flat/recommended"],
     {
         rules: {
-            // This config is new, and the codebase predates it by ~80 files.
-            // These five rules currently report 117 findings that have nothing
-            // to do with data fetching, so they warn rather than block while
-            // the backlog is worked down. Raise each back to "error" as it
-            // reaches zero; do not add new violations.
+            // Old findings: warn until fixed, then set back to "error".
             "prefer-const": "warn",
             "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/no-unused-vars": "warn",
