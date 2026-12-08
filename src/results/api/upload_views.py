@@ -18,6 +18,8 @@ from results.review_models import STRIKE_LIMIT
 from results.uploads import (
     UploadRefused,
     ask_review_of_contradicted,
+    move_to_printed_stream,
+    printed_stream,
     retire_contradicted,
     strikes_of,
     submit_upload,
@@ -130,6 +132,7 @@ class ResultUploadView(APIView):
                 "countable": upload.countable,
                 "location_message": MESSAGES.get(upload.location_grade),
                 "qr_message": QR_MESSAGES.get(upload.server_qr_result),
+                "move_to": _move_to(upload),
                 "contradicted": upload.contradicted,
                 "contradicted_message": (
                     CONTRADICTED_MESSAGE if upload.contradicted else None
@@ -162,6 +165,35 @@ class ResultUploadView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(own_upload(request, current))
+
+
+def _move_to(upload):
+    """The printed stream the uploader may file the form under, if any."""
+    station = printed_stream(upload)
+    if station is None:
+        return None
+    return {"station": station.code, "stream": station.stream_number}
+
+
+class MoveView(APIView):
+    """File an upload under the stream its QR code names, once the uploader
+    agrees."""
+
+    authentication_classes = NATIVE_AUTHENTICATION
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, upload_id):
+        try:
+            moved = move_to_printed_stream(request.user, upload_id)
+        except UploadRefused as refused:
+            return Response(
+                {"code": refused.code, "error": refused.message},
+                status=REFUSAL_STATUS.get(refused.code, status.HTTP_400_BAD_REQUEST),
+            )
+        return Response(
+            {"id": str(moved.id), "station": moved.polling_station.code},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class ContradictedView(APIView):

@@ -135,3 +135,32 @@ def test_a_reader_that_fails_never_blocks_the_upload(
     assert response.data["countable"] is True
     stored = ResultUpload.objects.get()
     assert (stored.server_qr_result, stored.server_qr_value) == ("not_checked", "")
+
+
+def test_a_form_for_another_stream_moves_there_once_the_uploader_agrees(
+    client, located, mca_candidates
+):
+    from django.urls import reverse
+
+    data = send(client, located, mca_candidates, form_photo(STREAM_2 + MCA)).data
+    assert data["move_to"] == {"station": STREAM_2, "stream": 2}
+
+    moved = client.post(reverse("result-upload-move", args=[data["id"]]))
+
+    assert moved.status_code == 201
+    first, second = ResultUpload.objects.order_by("created_at")
+    assert (first.is_current, first.polling_station.code) == (False, STREAM_1)
+    assert (second.is_current, second.polling_station.code) == (True, STREAM_2)
+    assert (second.server_qr_result, second.votes) == ("match", first.votes)
+    again = client.post(reverse("result-upload-move", args=[data["id"]]))
+    assert again.status_code == 400
+
+
+def test_a_form_for_another_centre_is_never_moved(client, located, mca_candidates):
+    from django.urls import reverse
+
+    data = send(client, located, mca_candidates, form_photo(OTHER_CENTRE + MCA)).data
+
+    assert data["move_to"] is None
+    moved = client.post(reverse("result-upload-move", args=[data["id"]]))
+    assert moved.status_code == 400

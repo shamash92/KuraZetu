@@ -33,6 +33,7 @@ from results.api.reading_views import (
 )
 from results.api.upload_views import (
     ContradictedView,
+    MoveView,
     ResultUploadPhotoView,
     ResultUploadView,
 )
@@ -220,6 +221,11 @@ urlpatterns = [
         name="polling-station-candidates-list",
     ),
     path("uploads/", ResultUploadView.as_view(), name="result-uploads"),
+    path(
+        "uploads/<uuid:upload_id>/move/",
+        MoveView.as_view(),
+        name="result-upload-move",
+    ),
     path(
         "uploads/<uuid:upload_id>/contradicted/",
         ContradictedView.as_view(),
