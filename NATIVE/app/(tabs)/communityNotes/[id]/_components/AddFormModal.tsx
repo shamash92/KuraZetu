@@ -11,6 +11,8 @@ import {
     UploadOutcome,
     newUploadKey,
     submitAgreement,
+    chooseAfterContradiction,
+    moveToPrintedStream,
     uploadResultsForm,
 } from "@/components/resultsForm/upload/uploadResultsForm";
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
@@ -105,7 +107,41 @@ export function AddFormModal({
     };
 
     const tell = (outcome: UploadOutcome) => {
-        if (outcome.kind === "stored") {
+        if (outcome.kind === "stored" && outcome.contradicted && userToken) {
+            const {uploadId, message, warning} = outcome.contradicted;
+            const choose = (action: "enter_again" | "ask_review", done: string) =>
+                void chooseAfterContradiction(userToken, uploadId, action).then((ok) =>
+                    Alert.alert(ok ? "Done" : "Not sent", ok ? done : "Check your connection and try again."),
+                );
+            Alert.alert("Check your entry", `${message}\n\n${warning}`, [
+                {
+                    text: "Enter again",
+                    onPress: () => choose("enter_again", "Take the photo again and type the figures."),
+                },
+                {
+                    text: "Ask for a reviewer",
+                    onPress: () => choose("ask_review", "A reviewer will read your photo."),
+                },
+            ]);
+            onClose();
+        } else if (outcome.kind === "stored" && outcome.moveTo && userToken) {
+            const {uploadId, stream} = outcome.moveTo;
+            Alert.alert(
+                "Uploaded, but it cannot count",
+                `The QR code on this form is for Stream ${stream} at this centre, so it cannot count here.`,
+                [
+                {text: "Not now", style: "cancel"},
+                {
+                    text: `File under Stream ${stream}`,
+                    onPress: () =>
+                        void moveToPrintedStream(userToken, uploadId).then((error) =>
+                            Alert.alert(error ? "Not moved" : "Moved", error ?? `Your form is filed under Stream ${stream}.`),
+                        ),
+                },
+                ],
+            );
+            onClose();
+        } else if (outcome.kind === "stored") {
             Alert.alert(
                 outcome.countable ? "Uploaded" : "Uploaded, but it cannot count",
                 outcome.message ?? "Your results form was uploaded.",

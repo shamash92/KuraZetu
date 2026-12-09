@@ -2,6 +2,7 @@
 
 import io
 import logging
+import uuid
 
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -16,10 +17,12 @@ from results.models import (
     ResultState,
     ResultUpload,
     ReviewItem,
+    Strike,
     UploadDeviceFix,
 )
-from results.qr import NOT_CHECKED, classify, read_qr
+from results.qr import MATCH, NOT_CHECKED, OTHER_STREAM, classify, read_qr
 from results.races import candidates_for, race_from
+from results.review_models import STRIKE_LIMIT
 from stations.models import PollingStation
 
 logger = logging.getLogger(__name__)
@@ -93,9 +96,11 @@ def submit_upload(
     _check_not_uploaded(account, station, found.key)
     check = None
     form_changed = False
+    contradicted = False
     if check_id is not None:
         check = _usable_check(check_id, account, station, found.key)
         form_changed = _form_changed(check)
+        contradicted = _contradicted(check, votes, rejected_votes, disputed_votes)
         photo = check.photo.open("rb")
     _check_photo(photo)
     _check_tally(votes, candidates_for(station, found))
@@ -126,6 +131,7 @@ def submit_upload(
         server_qr_value=qr_value,
         captured_at=captured_at,
         form_changed=form_changed,
+        contradicted=contradicted,
     )
     return _store(upload, photo, fix, check)
 
@@ -143,6 +149,94 @@ def _form_changed(check):
             "Your photo is still being checked. Wait a moment, then submit.",
         )
     return comparison.outcome == comparing.FORM_CHANGED
+
+
+def _contradicted(check, votes, rejected, disputed):
+    """The photo shows the same sheet as the earlier upload it was compared
+    with, with no figure changed, yet the typed figures differ from it."""
+    comparison = machine_checks.comparison_of(check)
+    if comparison is None or comparison.outcome not in (
+        comparing.SAME_FORM,
+        comparing.SAME_FORM_WITH_ADDITIONS,
+    ):
+        return False
+    earlier = comparison.reference
+    return (
+        earlier.votes != {str(k): v for k, v in votes.items()}
+        or earlier.rejected_votes != rejected
+        or earlier.disputed_votes != disputed
+    )
+
+
+def strikes_of(account):
+    return Strike.objects.filter(account=account, removed_at__isnull=True).count()
+
+
+def retire_contradicted(account, upload_id):
+    """The uploader enters the figures again: the contradicted upload stops
+    being current, and its strike stays."""
+    updated = ResultUpload.objects.filter(
+        pk=upload_id, added_by=account, contradicted=True, is_current=True
+    ).update(is_current=False)
+    return bool(updated)
+
+
+def ask_review_of_contradicted(account, upload_id):
+    """The uploader keeps a contradicted upload and asks for a reviewer."""
+    upload = ResultUpload.objects.filter(
+        pk=upload_id, added_by=account, contradicted=True, is_current=True
+    ).first()
+    if upload is None:
+        return False
+    review.add_item(upload, ReviewItem.CONTRADICTED)
+    return True
+
+
+def printed_stream(upload):
+    """The stream at the same centre whose code the form's QR code holds,
+    for an upload filed under another stream; else None."""
+    if upload.server_qr_result != OTHER_STREAM:
+        return None
+    return PollingStation.objects.filter(
+        code=upload.server_qr_value[:15],
+        polling_center_id=upload.polling_station.polling_center_id,
+    ).first()
+
+
+def move_to_printed_stream(account, upload_id):
+    """File the uploader's form under the stream its QR code names, with the
+    same photo and tally. The first upload is kept and is not current.
+    Returns the new upload, or raises UploadRefused."""
+    upload = ResultUpload.objects.filter(
+        pk=upload_id, added_by=account, is_current=True
+    ).first()
+    station = printed_stream(upload) if upload is not None else None
+    if station is None:
+        raise UploadRefused("not_movable", "This upload cannot be moved.")
+    _check_not_uploaded(account, station, upload.race)
+    moved = ResultUpload(
+        key=uuid.uuid4(),
+        added_by=account,
+        polling_station=station,
+        race=upload.race,
+        votes=upload.votes,
+        rejected_votes=upload.rejected_votes,
+        disputed_votes=upload.disputed_votes,
+        quality_checked=upload.quality_checked,
+        location_grade=upload.location_grade,
+        fix_accuracy_m=upload.fix_accuracy_m,
+        distance_to_centre_m=upload.distance_to_centre_m,
+        server_qr_result=MATCH,
+        server_qr_value=upload.server_qr_value,
+        captured_at=upload.captured_at,
+    )
+    with transaction.atomic():
+        ResultUpload.objects.filter(pk=upload.pk).update(is_current=False)
+        with upload.photo.open("rb") as stored:
+            photo = ContentFile(stored.read(), name="photo.jpg")
+        moved, _ = _store(moved, photo, None, None)
+    confirmation.refresh(upload.polling_station, upload.race)
+    return moved
 
 
 def submit_agreement(
@@ -261,6 +355,8 @@ def _store(upload, photo, fix, check):
             review.add_item(upload, reason)
     if upload.form_changed:
         review.add_item(upload, ReviewItem.CHANGED_FORM)
+    if upload.contradicted:
+        Strike.objects.create(account=account, upload=upload)
     if upload.countable:
         confirmation.refresh(station, race)
     return upload, True
@@ -339,6 +435,11 @@ def _replay(earlier, account):
 def _check_account(account, station):
     if not account.is_phone_verified:
         raise UploadRefused("not_allowed", "Verify your phone number to upload.")
+    if strikes_of(account) >= STRIKE_LIMIT:
+        raise UploadRefused(
+            "suspended",
+            "Your account cannot upload for now. Our team will review it.",
+        )
     if account.role in WARD_LIMITED_ROLES:
         home = account.polling_center
         if home is None or home.ward_id != station.polling_center.ward_id:

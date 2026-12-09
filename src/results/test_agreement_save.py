@@ -80,6 +80,12 @@ def other_client(phone="+254700000010", role="voter"):
     person.is_phone_verified = True
     person.polling_center = PollingStation.objects.get().polling_center
     person.save()
+    if role == "party_agent":
+        from results.models import ApprovedAgent, Party
+
+        ApprovedAgent.objects.create(
+            account=person, party=Party.objects.get(short_name="AGP")
+        )
     api_client = APIClient()
     api_client.force_authenticate(user=person)
     return api_client
@@ -297,6 +303,18 @@ def labels(card):
     return [tag["label"] for tag in card["tags"]]
 
 
+def test_agree_is_hidden_while_staff_have_reading_switched_off(
+    client, station, earlier
+):
+    from results.models import ReadingSwitch
+
+    ReadingSwitch.objects.create(off=True)
+
+    (card,) = listing(client, station).json()["uploads"]
+
+    assert card["may_agree"] is False
+
+
 def test_a_station_with_no_upload_lists_nothing(client, station, mca_candidates):
     data = listing(client, station).json()
 
@@ -446,3 +464,49 @@ def test_a_photo_that_does_not_count_is_not_shown(client, earlier):
     response = client.get(reverse("result-upload-shared-photo", args=[earlier.id]))
 
     assert response.status_code == 404
+
+
+def test_the_same_sheet_with_other_figures_is_a_contradicted_entry(
+    client, account, station, mca_candidates, earlier, provider
+):
+    from results.models import ReviewItem, Strike
+
+    data = disagree(client, station, provider, comparison())
+    response = submit(client, station, mca_candidates, data["check_id"])
+
+    body = response.json()
+    assert body["contradicted"] is True
+    assert body["contradicted_message"].startswith("Your photograph shows the same")
+    assert body["strike_warning"].startswith("Warning 1 of 3. You have 2 attempts")
+    stored = ResultUpload.objects.exclude(pk=earlier.pk).get()
+    stored.location_grade = CENTRE_MATCH
+    assert not stored.countable
+
+    asked = client.post(
+        reverse("result-upload-contradicted", args=[stored.pk]),
+        {"action": "ask_review"},
+        format="json",
+    )
+    assert asked.status_code == 204
+    assert ReviewItem.objects.filter(
+        upload=stored, reason=ReviewItem.CONTRADICTED
+    ).exists()
+    assert Strike.objects.filter(account=account, removed_at__isnull=True).count() == 1
+
+
+def test_an_account_at_the_strike_limit_cannot_upload(
+    client, account, station, mca_candidates, earlier
+):
+    from results.models import Strike
+
+    for _ in range(3):
+        struck = ResultUpload.objects.get(pk=earlier.pk)
+        struck.pk, struck.key, struck.is_current = uuid.uuid4(), uuid.uuid4(), False
+        struck.added_by = account
+        struck.save(force_insert=True)
+        Strike.objects.create(account=account, upload=struck)
+
+    response = upload(client, station, mca_candidates)
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "suspended"

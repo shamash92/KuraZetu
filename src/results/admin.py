@@ -25,11 +25,13 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
+    ReadingSwitch,
     ResultFlag,
     ResultUpload,
     Review,
     ReviewerGrant,
     ReviewItem,
+    Strike,
 )
 
 
@@ -627,3 +629,30 @@ class NotificationAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(ReadingSwitch)
+class ReadingSwitchAdmin(admin.ModelAdmin):
+    """Switch machine reading off at once, for everyone."""
+
+    list_display = ("__str__", "off", "changed_at")
+    list_editable = ("off",)
+
+
+@admin.register(Strike)
+class StrikeAdmin(admin.ModelAdmin):
+    """Removing a strike lifts a suspension; who removed it is recorded."""
+
+    list_display = ("account", "created_at", "removed_at", "removed_by")
+    list_filter = (("removed_at", admin.EmptyFieldListFilter),)
+    readonly_fields = ("account", "upload", "created_at", "removed_at", "removed_by")
+    actions = ["remove"]
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description="Remove the selected strikes")
+    def remove(self, request, queryset):
+        queryset.filter(removed_at__isnull=True).update(
+            removed_at=timezone.now(), removed_by=request.user
+        )

@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import NATIVE_AUTHENTICATION
-from results import comparing
+from results import agents, comparing
 from results.api.upload_views import REFUSAL_STATUS
 from results.machine_checks import (
     compare_with,
@@ -29,13 +29,10 @@ from results.uploads import (
 )
 from stations.models import PollingStation
 
-# Who may have a photo read, until the reading limits are built. Everyone
-# else types the results, and the upload goes to a reviewer.
-READING_ROLES = {"party_agent"}
-
 
 def may_read(account):
-    return account.is_staff or account.role in READING_ROLES
+    """Staff and approved party agents. Everyone else types the counts."""
+    return account.is_staff or agents.active_agent(account) is not None
 
 
 class ReadRequestSerializer(serializers.Serializer):

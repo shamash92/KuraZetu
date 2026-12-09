@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import NATIVE_AUTHENTICATION
+from results import machine_checks
 from results.agreements import earlier_uploads, tags
 from results.api.reading_views import may_read
 from results.api.upload_views import REFUSAL_STATUS, _fix, own_upload
@@ -57,7 +58,12 @@ class StationUploadsView(APIView):
             is_current=True,
         ).first()
         # Agreeing needs a machine check, open to readers only.
-        may_agree = mine is None and may_read(request.user)
+        # Agreeing needs a reading, so it is hidden while reading is off.
+        may_agree = (
+            mine is None
+            and may_read(request.user)
+            and not machine_checks.switched_off()
+        )
         cards = []
         own_tags = []
         for upload, upload_tags, agreements in earlier_uploads(station, race.key):

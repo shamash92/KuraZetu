@@ -31,7 +31,12 @@ from results.api.reading_views import (
     ReadPhotoView,
     ReadResultView,
 )
-from results.api.upload_views import ResultUploadPhotoView, ResultUploadView
+from results.api.upload_views import (
+    ContradictedView,
+    MoveView,
+    ResultUploadPhotoView,
+    ResultUploadView,
+)
 from results.api.views import (
     PollingCenterGovernorResultsAPIView,
     PollingCenterMCAResultsAPIView,
@@ -216,6 +221,16 @@ urlpatterns = [
         name="polling-station-candidates-list",
     ),
     path("uploads/", ResultUploadView.as_view(), name="result-uploads"),
+    path(
+        "uploads/<uuid:upload_id>/move/",
+        MoveView.as_view(),
+        name="result-upload-move",
+    ),
+    path(
+        "uploads/<uuid:upload_id>/contradicted/",
+        ContradictedView.as_view(),
+        name="result-upload-contradicted",
+    ),
     path(
         "read/",
         ReadPhotoView.as_view(),

@@ -409,9 +409,14 @@ def result_url(check_id):
 
 @pytest.fixture(autouse=True)
 def agent(account):
-    """Readings are open to party agents and staff; the tests read as an agent."""
+    """Readings are open to approved party agents and staff; the tests read
+    as an agent."""
+    from results.models import ApprovedAgent, Party
+
     account.role = "party_agent"
     account.save()
+    party = Party.objects.create(name="Agent party", short_name="AGP")
+    ApprovedAgent.objects.create(account=account, party=party)
     return account
 
 
@@ -445,9 +450,12 @@ def test_reading_needs_a_signed_in_person(station):
 def test_a_voter_is_refused_before_anything_is_read(
     client, account, station, mca_candidates, provider
 ):
+    from results.models import ApprovedAgent
+
     fake = provider(message())
     account.role = "voter"
     account.save()
+    ApprovedAgent.objects.filter(account=account).delete()
 
     response = start(client, station)
 
@@ -711,3 +719,16 @@ def test_a_reading_lost_with_its_server_ends_as_timed_out(
 
     assert (data["status"], data["retake"]) == ("failed", False)
     assert MachineCheck.objects.get(pk=check_id).error == reading.TIMEOUT
+
+
+def test_staff_can_switch_reading_off(client, station, mca_candidates, provider):
+    from results.models import ReadingSwitch
+
+    fake = provider(message(reply()))
+    ReadingSwitch.objects.create(off=True)
+
+    response = send(client, station)
+
+    assert response.json()["status"] == "failed"
+    assert MachineCheck.objects.get().error == reading.SWITCHED_OFF
+    assert fake.models == []
