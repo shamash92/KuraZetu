@@ -13,7 +13,6 @@ import {useQuery} from "@tanstack/react-query";
 
 import CountyResults from "./countyResults";
 import {IPresidentialNationalResults} from "./types";
-import PlayGameCallToActionButton from "../../landing-pages/gameButton";
 import PollingCenterResults from "./pollingCenterResults";
 import {formatNumber, getResultPartyColor} from "./utils";
 import {NATIONAL_PRESIDENTIAL_RESULTS_URL} from "../../api/apiUrls";
@@ -70,8 +69,6 @@ export default function ResultsDashboard() {
                     2027 Election Results Dashboard
                 </h1>
             </header>
-
-            <PlayGameCallToActionButton />
 
             {/* Presidential Results Section */}
             <div className="flex flex-col w-full p-4 mb-6 bg-white rounded-lg shadow-md">
