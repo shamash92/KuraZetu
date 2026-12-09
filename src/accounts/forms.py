@@ -11,11 +11,10 @@ from accounts.models import User
 class LoginForm(forms.Form):
     phone_number = PhoneNumberField(
         initial="+254",
-        help_text="Enter your phone number in +254",
+        help_text="+2547XXXXXXXX or 07XXXXXXXX",
         required=True,
     )
     password = forms.CharField(
-        help_text="Enter your  password",
         widget=forms.PasswordInput,
         required=True,
     )
