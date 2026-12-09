@@ -57,8 +57,6 @@ def tags(upload, people, first=False):
         shown.append({"code": AGENT_UPLOADED, "label": "Agent uploaded"})
     if people >= 2:
         # Every saved agreement passed the comparison and the full reading.
-        shown.append(
-            {"code": VERIFIED_BY_PEOPLE, "label": f"Verified by {people} people"}
-        )
-        shown.append({"code": AI_VERIFIED, "label": "AI verified"})
+        shown.append({"code": VERIFIED_BY_PEOPLE, "label": f"{people} people agree"})
+        shown.append({"code": AI_VERIFIED, "label": "Machine check agrees"})
     return shown
