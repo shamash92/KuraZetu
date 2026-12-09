@@ -301,7 +301,7 @@ export default function LevelResultsScreen() {
                 <>
                     <ScrollView
                         showsVerticalScrollIndicator={false}
-                        contentContainerStyle={{paddingBottom: insets.bottom + 88}}
+                        contentContainerStyle={{paddingBottom: insets.bottom + 16}}
                     >
                         {stationHeader}
                         {viewTabs}
@@ -310,28 +310,8 @@ export default function LevelResultsScreen() {
                             state={resultState}
                             levelLabel={levelLabel}
                             registeredVoters={station?.registered_voters ?? 0}
-                            token={userToken}
                         />
                     </ScrollView>
-
-                    {/* A check is an upload of the person's own photo. */}
-                    {!uploads?.uploads.some((upload) => upload.mine) ? (
-                        <Pressable
-                            style={({pressed}) => [
-                                styles.check,
-                                {bottom: insets.bottom + 16},
-                                pressed && styles.retryPressed,
-                            ]}
-                            onPress={() => {
-                                setAgreeWith(null);
-                                setAddMounted(true);
-                                setAddModalVisible(true);
-                            }}
-                            accessibilityRole="button"
-                        >
-                            <Text style={styles.retryLabel}>Check this result</Text>
-                        </Pressable>
-                    ) : null}
                 </>
             ) : null}
         </View>
@@ -443,15 +423,5 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "700",
         color: perk.paper,
-    },
-    check: {
-        position: "absolute",
-        left: 20,
-        right: 20,
-        height: 52,
-        borderRadius: 26,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: perk.ink,
     },
 });

@@ -296,8 +296,7 @@ def _check_not_uploaded(account, station, race):
 def _check_not_same_as_earlier(account, station, race, votes, rejected, disputed):
     """While a station waits, a person who disagrees must send other counts.
     The same counts as an earlier upload are refused: the person taps Agree
-    instead. Once a tally is confirmed, a person checks it without seeing
-    the uploads, so the same counts add a support."""
+    instead. Once a tally is confirmed, the same counts add a support."""
     latest = confirmation.current(station, race)
     if latest is not None and latest.state != ResultState.WAITING:
         return
