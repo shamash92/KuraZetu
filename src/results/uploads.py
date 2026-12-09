@@ -9,9 +9,15 @@ from django.db import IntegrityError, transaction
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from results import comparing, confirmation, machine_checks
+from results import comparing, confirmation, machine_checks, review
 from results.location import grade_location
-from results.models import MachineCheck, ResultState, ResultUpload, UploadDeviceFix
+from results.models import (
+    MachineCheck,
+    ResultState,
+    ResultUpload,
+    ReviewItem,
+    UploadDeviceFix,
+)
 from results.qr import NOT_CHECKED, classify, read_qr
 from results.races import candidates_for, race_from
 from stations.models import PollingStation
@@ -249,6 +255,12 @@ def _store(upload, photo, fix, check):
             "countable": upload.countable,
         },
     )
+    if check is not None and check.kind == MachineCheck.READ:
+        reason = review.OUTCOME_REASONS.get(check.outcome)
+        if reason is not None:
+            review.add_item(upload, reason)
+    if upload.form_changed:
+        review.add_item(upload, ReviewItem.CHANGED_FORM)
     if upload.countable:
         confirmation.refresh(station, race)
     return upload, True
@@ -296,8 +308,7 @@ def _check_not_uploaded(account, station, race):
 def _check_not_same_as_earlier(account, station, race, votes, rejected, disputed):
     """While a station waits, a person who disagrees must send other counts.
     The same counts as an earlier upload are refused: the person taps Agree
-    instead. Once a tally is confirmed, a person checks it without seeing
-    the uploads, so the same counts add a support."""
+    instead. Once a tally is confirmed, the same counts add a support."""
     latest = confirmation.current(station, race)
     if latest is not None and latest.state != ResultState.WAITING:
         return

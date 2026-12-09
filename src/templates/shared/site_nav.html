@@ -21,9 +21,15 @@
     </button>
     <div class="site-nav__menu" id="site-navigation">
       <nav class="site-nav__links" aria-label="Primary navigation">
-        <a href="/ui/game/">pinVerify254</a>
         <a href="https://kurazetu.readthedocs.io/" target="_blank" rel="noreferrer">Docs</a>
         <a href="{% url 'blog:list' %}"{% if current_nav == "blog" %} class="is-current" aria-current="page"{% endif %}>Blog</a>
+        <details class="site-nav__group">
+          <summary>Volunteers</summary>
+          <div class="site-nav__sub">
+            <a href="/ui/game/">pinVerify254</a>
+            <a href="/ui/review/">Reviewers</a>
+          </div>
+        </details>
         <details class="site-nav__group">
           <summary{% if current_nav == "components" %} class="is-current"{% endif %}>Design</summary>
           <div class="site-nav__sub">

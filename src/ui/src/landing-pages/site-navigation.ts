@@ -4,9 +4,12 @@ export type NavSection = "pinverify" | "specs" | "brand";
 
 export function siteNavigationItems(current?: NavSection): ReadonlyArray<NavbarItem> {
     return [
-        {label: "pinVerify254", href: "/ui/game/", current: current === "pinverify"},
         {label: "Docs", href: "https://kurazetu.readthedocs.io/", external: true},
         {label: "Blog", href: "/blog/"},
+        {label: "Volunteers", current: current === "pinverify", items: [
+            {label: "pinVerify254", href: "/ui/game/", current: current === "pinverify"},
+            {label: "Reviewers", href: "/ui/review/"},
+        ]},
         {label: "Design", current: current === "brand", items: [
             {label: "Brand", href: "/ui/brand/", current: current === "brand"},
             {label: "Components", href: "/components/"},

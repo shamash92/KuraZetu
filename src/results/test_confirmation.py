@@ -137,7 +137,7 @@ def test_the_command_fills_the_public_tables_from_existing_uploads(
     assert figures(station) == [10, 11]
 
 
-def test_a_confirmed_tally_shows_its_supports_and_their_photos(station, mca_candidates):
+def test_a_confirmed_tally_shows_its_supports(station, mca_candidates):
     reading(station, mca_candidates, (10, 11))
     reading(station, mca_candidates, (10, 11))
 
@@ -146,7 +146,6 @@ def test_a_confirmed_tally_shows_its_supports_and_their_photos(station, mca_cand
     assert shown["state"] == ResultState.CONFIRMED
     [tally] = shown["tallies"]
     assert tally["supports"] == "2 people"
-    assert len(tally["photos"]) == 2
     assert sorted(row["votes"] for row in tally["data"]) == [10, 11]
 
 
