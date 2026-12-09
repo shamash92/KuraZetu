@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
-from results import review
+from results import flags, review
 from results.location import COUNTABLE
 from results.models import (
     Aspirant,
@@ -163,33 +163,38 @@ def refresh(station, race_key):
         latest = current(station, race_key)
         if latest is None and state == ResultState.NO_RESULT:
             return None
-        if latest is not None and (
+        changed = latest is None or (
             latest.state,
             latest.tallies,
             latest.published,
-        ) == (state, tallies, published):
-            return latest
-        record = ResultState.objects.create(
-            polling_station=station,
-            race=race_key,
-            state=state,
-            tallies=tallies,
-            published=published,
-        )
-        publish(station, race_key, None if published is None else tallies[published])
-        if len(tallies) > 1:
-            # Readings differ: reviewers read every upload behind them.
-            for upload in ResultUpload.objects.filter(
-                pk__in=[
-                    s["id"]
-                    for t in tallies
-                    for s in t["supports"]
-                    if s["kind"] == PERSON
-                ]
-            ):
-                review.add_item(upload, ReviewItem.DIFFERENT_READING)
-    cache.delete(station_results_cache_key(race_key, station.code))
-    return record
+        ) != (state, tallies, published)
+        if changed:
+            latest = ResultState.objects.create(
+                polling_station=station,
+                race=race_key,
+                state=state,
+                tallies=tallies,
+                published=published,
+            )
+            publish(
+                station, race_key, None if published is None else tallies[published]
+            )
+            if len(tallies) > 1:
+                # Readings differ: reviewers read every upload behind them.
+                for upload in ResultUpload.objects.filter(
+                    pk__in=[
+                        s["id"]
+                        for t in tallies
+                        for s in t["supports"]
+                        if s["kind"] == PERSON
+                    ]
+                ):
+                    review.add_item(upload, ReviewItem.DIFFERENT_READING)
+        # A reviewer's checklist can raise a flag without changing the state.
+        flags.update(station, race_key, confirmed_tallies(latest))
+    if changed:
+        cache.delete(station_results_cache_key(race_key, station.code))
+    return latest
 
 
 def publish(station, race_key, tally):

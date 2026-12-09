@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from accounts.admin import KeptContributionAdmin
-from results import reading
+from results import flags, reading
 from results.dashboard_access import may_onboard
 from results.dashboard_models import DashboardMember, MediaHouse, ResultsDashboard
 from results.models import (
@@ -21,6 +21,7 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
+    ResultFlag,
     ResultUpload,
     Review,
     ReviewerGrant,
@@ -542,6 +543,34 @@ class ReviewItemAdmin(admin.ModelAdmin):
         "held_until",
     )
     inlines = [ReviewInline]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ResultFlag)
+class ResultFlagAdmin(admin.ModelAdmin):
+    list_display = ("polling_station", "race", "kind", "raised_at", "withdrawn_at")
+    list_filter = ("kind", "race", ("withdrawn_at", admin.EmptyFieldListFilter))
+    readonly_fields = (
+        "polling_station",
+        "race",
+        "kind",
+        "raised_at",
+        "withdrawn_at",
+        "cleared_by",
+    )
+    actions = ["clear_form_changed"]
+
+    @admin.action(description="Clear selected form-changed flags")
+    def clear_form_changed(self, request, queryset):
+        for flag in queryset.filter(
+            kind=ResultFlag.FORM_CHANGED, withdrawn_at__isnull=True
+        ):
+            flags.clear_form_changed(flag, request.user)
 
     def has_add_permission(self, request):
         return False

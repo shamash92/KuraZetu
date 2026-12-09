@@ -143,3 +143,47 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.item_id} - {self.kind}"
+
+
+class ResultFlag(models.Model):
+    """A mark on a station and race for staff and reviewers. Never public,
+    and it changes no state, tally or total."""
+
+    ARITHMETIC = "arithmetic"
+    ALTERATION = "alteration"
+    FORM_CHANGED = "form_changed"
+    STREAM_OUTLIER = "stream_outlier"
+    KINDS = [
+        (ARITHMETIC, "Does not add up"),
+        (ALTERATION, "Changed figure seen by a reviewer"),
+        (FORM_CHANGED, "Form changed between photos"),
+        (STREAM_OUTLIER, "Far above other streams"),
+    ]
+
+    polling_station = models.ForeignKey(
+        "stations.PollingStation", on_delete=models.PROTECT, related_name="flags"
+    )
+    race = models.CharField(max_length=40)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    raised_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    # A form-changed flag is cleared only by a staff member.
+    cleared_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cleared_flags",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["polling_station", "race", "kind"],
+                condition=models.Q(withdrawn_at__isnull=True),
+                name="one_open_flag_per_kind",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.polling_station} - {self.race} - {self.kind}"
