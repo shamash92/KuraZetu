@@ -118,6 +118,7 @@ function RoutesApp() {
                 </>
             ) : (
                 <>
+                    <Route path="/ui/review/" element={<RedirectToSite to="/accounts/login/" />} />
                     <Route element={<SignupVerificationLayout />}>
                         <Route path="/ui/signup/" element={<SignupComponent />} />
                     <Route
