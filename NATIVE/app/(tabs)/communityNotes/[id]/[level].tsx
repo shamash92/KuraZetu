@@ -1,37 +1,28 @@
 import {
     ActivityIndicator,
-    Dimensions,
     Pressable,
     ScrollView,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from "react-native";
-import {MessageCircle, ThumbsUp} from "lucide-react-native";
 import React, {useEffect, useState} from "react";
 
 import {AddFormModal} from "./_components/AddFormModal";
-import {CounterEvidenceModal} from "./_components/CounterEvidenceModal";
+import {ConfirmedTallies, ConfirmedTally, ResultState} from "./_components/ConfirmedTallies";
 import {EmptyResults} from "./_components/EmptyResults";
 import {IPollingStationResult, TLevelTabs} from "@/app/types";
 import {RESULTS_FORMS} from "@/components/resultsForm";
-import {ResultsTable} from "./_components/ResultsTable";
-import {VoteSummary} from "./_components/VoteSummary";
 import {StationUploadList, StationUploads} from "./_components/StationUploads";
 import {UploadFeed} from "./_components/UploadFeed";
-import {ZoomableImage} from "./_components/ZoomableImage";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {perk} from "@/app/_utils/colors";
-import {sampleElectionData} from "../_sampleData";
 import useAuthStore from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import {Redirect, Stack, useLocalSearchParams} from "expo-router";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {toTitleCase} from "@/app/_utils/toTitleCase";
 import {useStationInfo} from "@/hooks/useStationInfo";
-
-const windowHeight = Dimensions.get("window").height;
 
 const LEVEL_LABELS: Record<TLevelTabs, string> = {
     president: "Presidential",
@@ -42,18 +33,6 @@ const LEVEL_LABELS: Record<TLevelTabs, string> = {
     mca: "MCA",
 };
 
-interface IPollingStationExtraData {
-    added_by: number;
-    disputed_votes: number;
-    is_verified: boolean;
-    polling_station: number;
-    rejected_objected_to_votes: number;
-    rejected_votes: number;
-    valid_votes_cast: number;
-    form_34A: string | null;
-    registered_voters: number;
-}
-
 /** A request with no answer by then is treated as failed, with Try again. */
 const LOAD_TIMEOUT_MS = 20_000;
 
@@ -61,17 +40,16 @@ export default function LevelResultsScreen() {
     // Inside a tab screen this includes the tab bar, which floats over the content.
     const insets = useSafeAreaInsets();
 
-    const [modalVisible, setModalVisible] = useState(false);
     const [addModalVisible, setAddModalVisible] = useState(false);
     // The form screens set up the camera, so each is built only once it is
     // first opened, and kept so it can slide away when closed.
-    const [counterMounted, setCounterMounted] = useState(false);
     const [addMounted, setAddMounted] = useState(false);
 
-    const [upvoted, setUpvoted] = useState(false);
     // Null until the station answers, so a slow request is not read as "none".
     const [results, setResults] = useState<IPollingStationResult[] | null>(null);
-    const [extraData, setExtraData] = useState<IPollingStationExtraData | null>(null);
+    // Every confirmed tally; more than one when contested.
+    const [tallies, setTallies] = useState<ConfirmedTally[]>([]);
+    const [resultState, setResultState] = useState<ResultState>("no_result");
     // Someone's upload can count here but is not confirmed yet.
     const [waiting, setWaiting] = useState(false);
     // Every upload here the person may see: their own first, then others'.
@@ -138,7 +116,8 @@ export default function LevelResultsScreen() {
 
                 setUploads(await uploadsResponse.json());
                 setResults(data["data"] ?? []);
-                setExtraData(data["extra_data"]);
+                setTallies(data["tallies"] ?? []);
+                setResultState(data["state"] ?? "no_result");
                 setWaiting(data["waiting"] === true);
             } catch (error) {
                 console.error("Error fetching polling station results:", error);
@@ -230,14 +209,6 @@ export default function LevelResultsScreen() {
                     agreeWith={agreeWith}
                 />
             )}
-            {counterMounted && (
-                <CounterEvidenceModal
-                    visible={modalVisible}
-                    onClose={() => setModalVisible(false)}
-                    originalResults={sampleElectionData}
-                    level={level}
-                />
-            )}
 
             {/* The navigation bar names the race. */}
             <Stack.Screen options={{headerTitle: `${levelLabel} results`}} />
@@ -274,7 +245,7 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {results && results.length === 0 && uploads?.uploads.length && userToken ? (
+            {results && tallies.length === 0 && uploads?.uploads.length && userToken ? (
                 <StationUploads
                     list={uploads}
                     levelLabel={levelLabel}
@@ -294,7 +265,7 @@ export default function LevelResultsScreen() {
                 />
             ) : null}
 
-            {results && results.length === 0 && !uploads?.uploads.length ? (
+            {results && tallies.length === 0 && !uploads?.uploads.length ? (
                 <>
                     {stationHeader}
                     <EmptyResults
@@ -311,7 +282,7 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {results && results.length > 0 && showForms && uploads && userToken ? (
+            {tallies.length > 0 && showForms && uploads && userToken ? (
                 <>
                     {bare ? null : viewTabs}
                     <UploadFeed
@@ -326,82 +297,41 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {results && results.length > 0 && !showForms ? (
+            {tallies.length > 0 && userToken && !showForms ? (
                 <>
-                    <ScrollView showsVerticalScrollIndicator={false}>
+                    <ScrollView
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{paddingBottom: insets.bottom + 88}}
+                    >
                         {stationHeader}
                         {viewTabs}
-
-                        {/* Original results form image */}
-                        {extraData && extraData.form_34A && (
-                            <View style={{paddingHorizontal: 8}}>
-                                <Text style={styles.formLabel}>
-                                    Original {RESULTS_FORMS[level].name}
-                                </Text>
-                                <View style={{height: 0.5 * windowHeight}}>
-                                    <ZoomableImage uri={extraData.form_34A} />
-                                </View>
-                            </View>
-                        )}
-
-                        {/* Digital Tabulation */}
-                        <View
-                            style={{
-                                paddingHorizontal: 8,
-                                paddingTop: 8,
-                            }}
-                        >
-                            <ResultsTable
-                                results={results}
-                                title={`${levelLabel} Election Results`}
-                            />
-                            {extraData && (
-                                <VoteSummary
-                                    totalValidVotes={extraData.valid_votes_cast}
-                                    rejectedVotes={extraData.rejected_votes}
-                                    disputedVotes={extraData.disputed_votes}
-                                    rejectedObjectedTo={
-                                        extraData.rejected_objected_to_votes
-                                    }
-                                    registeredVoters={extraData.registered_voters}
-                                />
-                            )}
-                        </View>
+                        <ConfirmedTallies
+                            tallies={tallies}
+                            state={resultState}
+                            levelLabel={levelLabel}
+                            registeredVoters={station?.registered_voters ?? 0}
+                            token={userToken}
+                        />
                     </ScrollView>
 
-                    {/* Floating Action Buttons */}
-                    <View
-                        style={{
-                            position: "absolute",
-                            right: 20,
-                            bottom: insets.bottom + 16,
-                            flexDirection: "column",
-                            gap: 16,
-                        }}
-                    >
-                        <TouchableOpacity
-                            style={[
-                                styles.fab,
-                                styles.upvoteFab,
-                                upvoted && styles.upvotedFab,
+                    {/* A check is an upload of the person's own photo. */}
+                    {!uploads?.uploads.some((upload) => upload.mine) ? (
+                        <Pressable
+                            style={({pressed}) => [
+                                styles.check,
+                                {bottom: insets.bottom + 16},
+                                pressed && styles.retryPressed,
                             ]}
-                            onPress={() => setUpvoted(!upvoted)}
-                            activeOpacity={0.8}
-                        >
-                            <ThumbsUp size={22} color={perk.limeInk} />
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                            style={[styles.fab, styles.commentFab]}
                             onPress={() => {
-                                setCounterMounted(true);
-                                setModalVisible(true);
+                                setAgreeWith(null);
+                                setAddMounted(true);
+                                setAddModalVisible(true);
                             }}
-                            activeOpacity={0.8}
+                            accessibilityRole="button"
                         >
-                            <MessageCircle size={24} color={perk.card} />
-                        </TouchableOpacity>
-                    </View>
+                            <Text style={styles.retryLabel}>Check this result</Text>
+                        </Pressable>
+                    ) : null}
                 </>
             ) : null}
         </View>
@@ -514,34 +444,14 @@ const styles = StyleSheet.create({
         fontWeight: "700",
         color: perk.paper,
     },
-    formLabel: {
-        fontFamily: "SpaceMono-Regular",
-        fontSize: 10,
-        fontWeight: "700",
-        letterSpacing: 1.6,
-        color: perk.mute,
-        textAlign: "center",
-        marginBottom: 6,
-    },
-    fab: {
-        width: 58,
-        height: 58,
-        borderRadius: 29,
+    check: {
+        position: "absolute",
+        left: 20,
+        right: 20,
+        height: 52,
+        borderRadius: 26,
         justifyContent: "center",
         alignItems: "center",
-        shadowColor: perk.ink,
-        shadowOffset: {width: 0, height: 8},
-        shadowOpacity: 0.22,
-        shadowRadius: 14,
-        elevation: 8,
-    },
-    upvoteFab: {
-        backgroundColor: perk.lime,
-    },
-    upvotedFab: {
-        backgroundColor: perk.limeDeep,
-    },
-    commentFab: {
-        backgroundColor: perk.coralDeep,
+        backgroundColor: perk.ink,
     },
 });
