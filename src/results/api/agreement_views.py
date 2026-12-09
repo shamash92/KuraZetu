@@ -98,9 +98,20 @@ def _card(request, upload, upload_tags, may_agree):
             reverse("result-upload-shared-photo", args=[upload.id])
         ),
         "tags": upload_tags,
+        "created_at": upload.created_at,
+        "uploader": _last_digits(upload.added_by),
         # An agreement holds no typed tally of its own to agree with.
         "may_agree": may_agree and upload.agrees_with_id is None,
     }
+
+
+def _last_digits(account):
+    """Who uploaded, as others may see it: only the country code, the first
+    digit and the last three, never enough to find the person."""
+    if account is None:
+        return None
+    number = str(account.phone_number)
+    return f"{number[:4]} {number[4]}•• ••• {number[-3:]}"
 
 
 class SharedPhotoView(APIView):

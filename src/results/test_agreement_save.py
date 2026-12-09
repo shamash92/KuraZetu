@@ -311,10 +311,14 @@ def test_another_persons_upload_shows_its_photo_and_tags_only(client, station, e
     assert card["mine"] is False
     assert labels(card) == ["First upload"]
     assert card["may_agree"] is True
+    assert card["created_at"] == earlier.created_at.isoformat().replace("+00:00", "Z")
     assert data["may_disagree"] is True
     text = json.dumps(data)
     assert "votes" not in text and "added_by" not in text
     assert str(earlier.added_by.phone_number) not in text
+    number = str(earlier.added_by.phone_number)
+    assert card["uploader"] == f"{number[:4]} {number[4]}•• ••• {number[-3:]}"
+    assert number[4:-3] not in text
 
 
 def test_an_agents_upload_is_tagged(client, station, earlier):
