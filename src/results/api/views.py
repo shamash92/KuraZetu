@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
-from results import confirmation
+from results import agents, confirmation
 from results.api.serializers import (
     AspirantSerializer,
     PollingStationGovernorResultsSerializer,
@@ -470,6 +470,7 @@ class PollingStationLevelResultsAPIView(APIView):
                 extra_data = None
 
         latest = confirmation.current(polling_station, race.key)
+        confirmed = confirmation.confirmed_tallies(latest)
         payload = {
             "data": data,
             "extra_data": extra_data,
@@ -480,8 +481,30 @@ class PollingStationLevelResultsAPIView(APIView):
             # Every confirmed tally, side by side when contested. None is
             # marked as the winner.
             "tallies": [
-                self.tally(request, race, polling_station, tally)
-                for tally in confirmation.confirmed_tallies(latest)
+                self.tally(request, race, polling_station, tally) for tally in confirmed
+            ],
+            # An approved agent's upload is shown at once, tagged, until a
+            # second reading confirms it. Named neither party nor agent.
+            "tagged": [
+                {
+                    **self.tally(
+                        request,
+                        race,
+                        polling_station,
+                        {
+                            "votes": upload.votes,
+                            "rejected": upload.rejected_votes,
+                            "disputed": upload.disputed_votes,
+                            "supports": [
+                                {"kind": confirmation.PERSON, "id": str(upload.pk)}
+                            ],
+                        },
+                    ),
+                    "supports": agents.TAG,
+                }
+                for upload in agents.tagged_uploads(
+                    polling_station, race.key, confirmed
+                )
             ],
             "status": status.HTTP_200_OK,
         }

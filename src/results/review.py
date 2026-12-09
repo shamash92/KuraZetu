@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from results import confirmation, machine_checks
-from results.models import Review, ReviewerGrant, ReviewItem
+from results.models import ApprovedAgent, Review, ReviewerGrant, ReviewItem
 from results.qr import FORM_SERIES
 from results.races import RACES, candidates_for
 
@@ -58,6 +58,10 @@ def is_reviewer(account):
         grant is not None
         and grant.status == ReviewerGrant.APPROVED
         and grant.party_id is None
+        # An approved agent cannot also review.
+        and not ApprovedAgent.objects.filter(
+            account=account, revoked_at__isnull=True
+        ).exists()
     )
 
 
