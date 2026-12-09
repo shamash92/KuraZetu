@@ -74,6 +74,7 @@ export type StationRow = Area & {
     center: {id: number; name: string};
     stream: number;
     reported: boolean;
+    waiting: boolean;
     disagrees: boolean;
     votes: number | null;
     position: number | null;

@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
+from results import confirmation
 from results.api.serializers import (
     AspirantSerializer,
     PollingStationGovernorResultsSerializer,
@@ -20,7 +21,6 @@ from results.api.serializers import (
     PollingStationSenatorResultsSerializer,
     PollingStationWomenRepResultsSerializer,
 )
-from results.location import COUNTABLE
 from results.models import (
     Aspirant,
     PollingStationGovernorResults,
@@ -30,9 +30,8 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
-    ResultUpload,
+    ResultState,
 )
-from results.qr import COUNTS as QR_COUNTS
 from results.races import candidates_for, race_from, station_results_cache_key
 from stations.models import PollingCenter, PollingStation, Ward
 
@@ -470,18 +469,13 @@ class PollingStationLevelResultsAPIView(APIView):
             except PollingStationPresidentialExtras.DoesNotExist:
                 extra_data = None
 
+        latest = confirmation.current(polling_station, race.key)
         payload = {
             "data": data,
             "extra_data": extra_data,
             # Uploaded, waiting for confirmation. Only yes or no: no numbers,
             # no photo, no count of uploads.
-            "waiting": ResultUpload.objects.filter(
-                polling_station=polling_station,
-                race=race.key,
-                is_current=True,
-                location_grade__in=COUNTABLE,
-                server_qr_result__in=QR_COUNTS,
-            ).exists(),
+            "waiting": latest is not None and latest.state == ResultState.WAITING,
             "status": status.HTTP_200_OK,
         }
         cache.set(cache_key, payload, timeout=self.CACHE_TIMEOUT)

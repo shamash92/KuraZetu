@@ -623,6 +623,42 @@ class MachineCheck(models.Model):
         return f"{self.polling_station} - {self.race} - {self.status}"
 
 
+class ResultState(models.Model):
+    """One change of the public state of a station and race, with the
+    tallies and supports that caused it. Never edited; the newest row is the
+    current state."""
+
+    NO_RESULT = "no_result"
+    WAITING = "waiting"
+    CONFIRMED = "confirmed"
+    DIFFERENT_READING = "different_reading"
+    CONTESTED = "contested"
+    STATES = [
+        (NO_RESULT, "No result"),
+        (WAITING, "Waiting"),
+        (CONFIRMED, "Confirmed"),
+        (DIFFERENT_READING, "Different reading received"),
+        (CONTESTED, "Contested"),
+    ]
+
+    polling_station = models.ForeignKey(
+        PollingStation, on_delete=models.PROTECT, related_name="result_states"
+    )
+    race = models.CharField(max_length=40, choices=Aspirant.LEVEL_CHOICES)
+    state = models.CharField(max_length=20, choices=STATES)
+    # Every tally with a support: its figures and the ids of its supports.
+    tallies = models.JSONField(default=list)
+    # The index in tallies of the tally in the public result tables, if any.
+    published = models.PositiveSmallIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["polling_station", "race", "-created_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.polling_station} - {self.race} - {self.state}"
+
+
 # Kept in a separate module so result ingestion does not carry access-policy code.
 from results.dashboard_models import (  # noqa: E402, F401
     DashboardMember,

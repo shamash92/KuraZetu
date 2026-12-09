@@ -25,6 +25,9 @@ export type SharedUpload = {
     photo: string;
     tags: UploadTag[];
     may_agree: boolean;
+    created_at: string;
+    /** Only the country code, first digit and last three digits. */
+    uploader: string | null;
 };
 
 export type StationUpload =
