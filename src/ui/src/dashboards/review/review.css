@@ -331,6 +331,32 @@
   border-top: 1px solid var(--rv-rule);
 }
 
+.rv-alerts {
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-alert {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--rv-card);
+  border: 1px solid var(--rv-rule);
+}
+
+.rv-alert-confirmed {
+  background: var(--rv-coral);
+  font-weight: 600;
+}
+
+.rv-alert small {
+  display: block;
+  margin-top: 4px;
+  color: var(--rv-mute);
+  font-weight: 400;
+}
+
 .rv-apply {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);

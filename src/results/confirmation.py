@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
-from results import flags, review
+from results import flags, notifications, review
 from results.location import COUNTABLE
 from results.models import (
     Aspirant,
@@ -169,6 +169,7 @@ def refresh(station, race_key):
             latest.published,
         ) != (state, tallies, published)
         if changed:
+            before = latest.state if latest else ResultState.NO_RESULT
             latest = ResultState.objects.create(
                 polling_station=station,
                 race=race_key,
@@ -190,6 +191,7 @@ def refresh(station, race_key):
                     ]
                 ):
                     review.add_item(upload, ReviewItem.DIFFERENT_READING)
+            notifications.on_state_change(station, race_key, before, state)
         # A reviewer's checklist can raise a flag without changing the state.
         flags.update(station, race_key, confirmed_tallies(latest))
     if changed:

@@ -1,6 +1,17 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
 
-import {Entry, History, Home, Item, MyReview, RequestError, StaffStats, reviewRequest} from "./api";
+import {
+    Alert,
+    Entry,
+    History,
+    Home,
+    Item,
+    MyReview,
+    RequestError,
+    StaffStats,
+    fetchAlerts,
+    reviewRequest,
+} from "./api";
 import "./review.css";
 
 type Screen = {name: "home"} | {name: "review"; item: Item} | {name: "history"; id: number} | {name: "mine"};
@@ -80,6 +91,8 @@ const RACE_NAMES: Record<string, string> = {
 };
 
 const POLL_MS = 10_000;
+// When this reviewer last opened the home screen's alerts.
+const SEEN_KEY = "review-alerts-seen";
 
 /** The reviewer dashboard: home, one review at a time, and its history. */
 export default function ReviewDashboard() {
@@ -89,12 +102,15 @@ export default function ReviewDashboard() {
     const [error, setError] = useState<string | null>(null);
     const lastPriority = useRef<number | null>(null);
     const [priorityRose, setPriorityRose] = useState(false);
+    const [alerts, setAlerts] = useState<Alert[]>([]);
+    const [seenAt, setSeenAt] = useState(() => window.localStorage.getItem(SEEN_KEY) ?? "");
 
     const load = useCallback(async () => {
         try {
-            const data = await reviewRequest<Home>("");
+            const [data, found] = await Promise.all([reviewRequest<Home>(""), fetchAlerts()]);
             setOffline(false);
             setHome(data);
+            setAlerts(found);
             const priority = data?.counts?.priority ?? 0;
             if (lastPriority.current !== null && priority > lastPriority.current) setPriorityRose(true);
             lastPriority.current = priority;
@@ -108,6 +124,12 @@ export default function ReviewDashboard() {
         const timer = window.setInterval(load, POLL_MS);
         return () => window.clearInterval(timer);
     }, [load]);
+
+    const fresh = alerts.filter((alert) => alert.at > seenAt && !alert.withdrawn);
+    // The tab title shows new alerts to a reviewer working in another tab.
+    useEffect(() => {
+        document.title = fresh.length ? `(${fresh.length}) Reviewer dashboard` : "Reviewer dashboard";
+    }, [fresh.length]);
 
     const reviewNext = async () => {
         setError(null);
@@ -134,7 +156,25 @@ export default function ReviewDashboard() {
     if (!home) {
         return <Shell offline={offline}>{offline ? null : <p className="rv-quiet">Loading…</p>}</Shell>;
     }
-    if (!home.may_review)
+    const openHome = () => {
+        const now = new Date().toISOString();
+        window.localStorage.setItem(SEEN_KEY, now);
+        setSeenAt(now);
+        setPriorityRose(false);
+        setScreen({name: "home"});
+    };
+
+    const take = async (id: number) => {
+        setError(null);
+        try {
+            const item = await reviewRequest<Item>(`items/${id}/take/`, {method: "POST"});
+            if (item) setScreen({name: "review", item});
+        } catch (problem) {
+            setError((problem as Error).message);
+        }
+    };
+
+    if (!home.may_review && !home.party_reviewer)
         return (
             <Shell offline={offline} wide>
                 <Apply home={home} onApplied={load} />
@@ -145,10 +185,8 @@ export default function ReviewDashboard() {
         <Bar
             offline={offline}
             priorityRose={priorityRose}
-            onOpen={() => {
-                setPriorityRose(false);
-                setScreen({name: "home"});
-            }}
+            fresh={fresh}
+            onOpen={openHome}
             onReview={screen.name === "review"}
         />
     );
@@ -170,14 +208,14 @@ export default function ReviewDashboard() {
     if (screen.name === "history") {
         return (
             <Shell bar={bar}>
-                <HistoryScreen id={screen.id} onNext={reviewNext} onHome={() => setScreen({name: "home"})} />
+                <HistoryScreen id={screen.id} onNext={home.may_review ? reviewNext : openHome} onHome={openHome} />
             </Shell>
         );
     }
     if (screen.name === "mine") {
         return (
             <Shell bar={bar}>
-                <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={() => setScreen({name: "home"})} />
+                <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={openHome} />
             </Shell>
         );
     }
@@ -185,6 +223,7 @@ export default function ReviewDashboard() {
         <Shell bar={bar}>
             <section className="rv-home">
                 <h1>Review uploads</h1>
+                <Alerts alerts={alerts} />
                 <div className="rv-counts" aria-live="polite">
                     <p>
                         <strong>{home.counts?.priority ?? 0}</strong> priority items waiting
@@ -197,6 +236,17 @@ export default function ReviewDashboard() {
                     <button className="rv-primary" onClick={() => resume(home.holding!.id)}>
                         Continue your review ({minutesLeft(home.holding.held_until)} min left)
                     </button>
+                ) : home.party_reviewer ? (
+                    <ul className="rv-list">
+                        {home.items?.map((row) => (
+                            <li key={row.id}>
+                                <button className="rv-link" onClick={() => take(row.id)}>
+                                    Review {row.station} · {RACE_NAMES[row.race] ?? row.race} · {row.reason}
+                                </button>
+                            </li>
+                        ))}
+                        {home.items?.length ? null : <li>No alerted items to review.</li>}
+                    </ul>
                 ) : (
                     <button className="rv-primary" onClick={reviewNext}>
                         Review next
@@ -232,8 +282,56 @@ function Shell({children, bar, offline, wide}: {children: React.ReactNode; bar?:
     );
 }
 
-function Bar({offline, priorityRose, onOpen, onReview}: {offline: boolean; priorityRose: boolean; onOpen: () => void; onReview: boolean}) {
+const LEVEL_LABELS: Record<string, string> = {
+    confirmed: "Seen by a reviewer",
+    soft: "Automated check, not yet reviewed",
+};
+
+/** Alerts newest first, confirmed above soft. A withdrawn soft alert is struck through. */
+export function Alerts({alerts}: {alerts: Alert[]}) {
+    if (!alerts.length) return null;
+    return (
+        <ul className="rv-alerts" aria-label="Alerts">
+            {alerts.map((alert) => (
+                <li key={alert.id} className={`rv-alert rv-alert-${alert.level || "soft"}`}>
+                    {alert.withdrawn ? <s>{alert.text}</s> : alert.text}
+                    <small>
+                        {LEVEL_LABELS[alert.level] ?? "Priority review waiting"} · {new Date(alert.at).toLocaleString()}
+                    </small>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function Bar({
+    offline,
+    priorityRose,
+    fresh,
+    onOpen,
+    onReview,
+}: {
+    offline: boolean;
+    priorityRose: boolean;
+    fresh: Alert[];
+    onOpen: () => void;
+    onReview: boolean;
+}) {
     if (offline) return <p className="rv-bar rv-bar-alert">The connection to the server is lost.</p>;
+    if (fresh.length) {
+        const confirmed = fresh.filter((alert) => alert.level === "confirmed").length;
+        return (
+            <button
+                className="rv-bar"
+                onClick={() => {
+                    if (onReview && !window.confirm("Your current item is kept for you. Open the alerts?")) return;
+                    onOpen();
+                }}
+            >
+                {fresh.length} new: {confirmed} seen by a reviewer, {fresh.length - confirmed} automated. {fresh[0].text}
+            </button>
+        );
+    }
     if (!priorityRose) return null;
     return (
         <button

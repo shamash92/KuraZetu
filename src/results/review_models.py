@@ -254,3 +254,87 @@ class RefusedAgentNumber(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
     )
     submitted_at = models.DateTimeField(auto_now_add=True)
+
+
+class Notification(models.Model):
+    """One notification or alert, sent once for its key. Holds no vote
+    counts. Who receives it follows from its audience."""
+
+    CONFIRMED_RESULT = "confirmed_result"
+    MILESTONE = "milestone"
+    DISCREPANCY = "discrepancy"
+    REVIEWS_WAITING = "reviews_waiting"
+    ARITHMETIC = "arithmetic"
+    ALTERATION = "alteration"
+    FORM_CHANGED = "form_changed"
+    KINDS = [
+        (CONFIRMED_RESULT, "Confirmed result"),
+        (MILESTONE, "Milestone"),
+        (DISCREPANCY, "Different readings"),
+        (REVIEWS_WAITING, "Priority reviews waiting"),
+        (ARITHMETIC, "Does not add up"),
+        (ALTERATION, "Changed figure"),
+        (FORM_CHANGED, "Form changed"),
+    ]
+
+    SOFT = "soft"
+    CONFIRMED = "confirmed"
+    WITHDRAWN = "withdrawn"
+    LEVELS = [(SOFT, "Soft"), (CONFIRMED, "Confirmed"), (WITHDRAWN, "Withdrawn")]
+
+    # People registered at the station's centre, people in an electoral
+    # area, every party representative, or reviewers.
+    CENTRE = "centre"
+    AREA = "area"
+    REPRESENTATIVES = "representatives"
+    REVIEWERS = "reviewers"
+    AUDIENCES = [
+        (CENTRE, "Centre"),
+        (AREA, "Area"),
+        (REPRESENTATIVES, "Representatives"),
+        (REVIEWERS, "Reviewers"),
+    ]
+
+    key = models.CharField(max_length=200, unique=True)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    level = models.CharField(max_length=10, choices=LEVELS, blank=True)
+    audience = models.CharField(max_length=20, choices=AUDIENCES)
+    polling_station = models.ForeignKey(
+        "stations.PollingStation", on_delete=models.CASCADE, null=True, blank=True
+    )
+    race = models.CharField(max_length=40, blank=True)
+    # For a milestone: "county", "constituency", "ward" or "national", and id.
+    area_level = models.CharField(max_length=20, blank=True)
+    area_id = models.PositiveIntegerField(null=True, blank=True)
+    text = models.CharField(max_length=400)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.key
+
+
+class NotificationPreference(models.Model):
+    """What a person has switched off. Everything is on by default."""
+
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_preference",
+    )
+    stations = models.BooleanField(default=True)
+    milestones = models.BooleanField(default=True)
+    alerts = models.BooleanField(default=True)
+
+
+class NotificationSwitch(models.Model):
+    """Staff stop all notifications, or one kind, at once."""
+
+    ALL = "all"
+
+    kind = models.CharField(
+        max_length=20, unique=True, choices=[(ALL, "All")] + Notification.KINDS
+    )
+    stopped = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.kind}: {'stopped' if self.stopped else 'on'}"

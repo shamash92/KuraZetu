@@ -95,6 +95,21 @@ class AgentsView(RepresentativeView):
         return Response({"approved": approved, "refused": refused})
 
 
+class NominateReviewerView(RepresentativeView):
+    def post(self, request):
+        if self.representative is None:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        refused = agents.nominate_reviewer(
+            self.representative, request.data.get("phone", "")
+        )
+        if refused:
+            return Response(
+                {"code": "refused", "error": refused},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_201_CREATED)
+
+
 class RevokeView(RepresentativeView):
     def post(self, request, agent_id):
         if self.representative is None:
