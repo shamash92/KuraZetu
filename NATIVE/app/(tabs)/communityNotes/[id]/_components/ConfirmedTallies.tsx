@@ -29,12 +29,10 @@ export type ResultState =
 export function ConfirmedTallies({
     tallies,
     state,
-    levelLabel,
     registeredVoters,
 }: {
     tallies: ConfirmedTally[];
     state: ResultState;
-    levelLabel: string;
     registeredVoters: number;
 }) {
     return (
@@ -50,10 +48,10 @@ export function ConfirmedTallies({
             ) : null}
             {tallies.map((tally, index) => (
                 <View key={index} style={styles.tally}>
-                    <Text style={styles.supports}>Supported by {tally.supports}</Text>
                     <ResultsTable
                         results={tally.data}
-                        title={`${levelLabel} Election Results`}
+                        title={`Supported by ${tally.supports}`}
+                        confirmed
                     />
                     <VoteSummary
                         totalValidVotes={tally.data.reduce(
@@ -85,12 +83,5 @@ const styles = StyleSheet.create({
     },
     tally: {
         marginBottom: 24,
-    },
-    supports: {
-        marginHorizontal: 12,
-        marginBottom: 8,
-        fontSize: 15,
-        fontWeight: "700",
-        color: perk.ink,
     },
 });
