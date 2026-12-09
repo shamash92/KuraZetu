@@ -8,6 +8,7 @@
   --rv-coral: #ffd0c0;
   --rv-coral-deep: #a8442a;
   --rv-rule: rgba(13, 13, 13, 0.08);
+  width: 100%;
   min-height: 100dvh;
   color: var(--rv-ink);
   background: var(--rv-paper);
@@ -328,4 +329,119 @@
   margin-top: 32px;
   padding-top: 16px;
   border-top: 1px solid var(--rv-rule);
+}
+
+.rv-apply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 56px;
+  align-items: center;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 72px 32px 48px;
+}
+
+.rv-apply h1 {
+  margin: 0 0 20px;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.rv-apply-text > p {
+  margin: 0 0 20px;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.rv-apply ul {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.rv-apply li {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--rv-card);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.rv-apply .rv-primary {
+  min-height: 52px;
+  padding: 0 32px;
+  font-size: 17px;
+}
+
+.rv-apply-status {
+  display: inline-block;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--rv-lime);
+  font-weight: 700;
+}
+
+.rv-apply-picture {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--rv-ink);
+}
+
+.rv-apply-photo {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-height: 320px;
+  padding: 22px 18px;
+  border-radius: 8px;
+  background: #ece9e1;
+  transform: rotate(-1.5deg);
+}
+
+.rv-apply-photo span {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(13, 13, 13, 0.18);
+}
+
+.rv-apply-photo span:nth-child(odd) {
+  width: 78%;
+}
+
+.rv-apply-boxes {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 12px 4px;
+}
+
+.rv-apply-boxes span {
+  display: block;
+  height: 40px;
+  border: 2px solid rgba(247, 246, 243, 0.35);
+  border-radius: 8px;
+}
+
+.rv-apply-boxes span:first-child {
+  border-color: var(--rv-lime);
+}
+
+@media (max-width: 1023px) {
+  .rv-apply {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 40px;
+  }
+
+  .rv-apply-picture {
+    display: none;
+  }
 }

@@ -134,7 +134,12 @@ export default function ReviewDashboard() {
     if (!home) {
         return <Shell offline={offline}>{offline ? null : <p className="rv-quiet">Loading…</p>}</Shell>;
     }
-    if (!home.may_review) return <Shell offline={offline}>{<Apply home={home} onApplied={load} />}</Shell>;
+    if (!home.may_review)
+        return (
+            <Shell offline={offline} wide>
+                <Apply home={home} onApplied={load} />
+            </Shell>
+        );
 
     const bar = (
         <Bar
@@ -246,22 +251,28 @@ function Bar({offline, priorityRose, onOpen, onReview}: {offline: boolean; prior
 function Apply({home, onApplied}: {home: Home; onApplied: () => void}) {
     const [error, setError] = useState<string | null>(null);
     const text: Record<string, string> = {
-        applied: "Your application to review is waiting for a staff member.",
+        applied: "Your application is waiting for a staff member to approve it.",
         declined: "Your application to review was declined.",
         removed: "Your reviewer access was removed.",
         approved: "Party reviewers work from the alerts sent to their party.",
     };
     return (
-        <section className="rv-home">
-            <h1>Review uploads</h1>
-            {home.grant ? (
-                <p>{text[home.grant]}</p>
-            ) : (
-                <>
-                    <p>
-                        Reviewers read photographs of results forms and type the figures exactly as written. A staff
-                        member approves each reviewer.
-                    </p>
+        <section className="rv-apply">
+            <div className="rv-apply-text">
+                <h1>Read results forms nobody has confirmed yet</h1>
+                <p>
+                    Some stations get one upload, and the machine reading of its photo does not match what was typed.
+                    A reviewer reads the photo and types each figure exactly as written. That reading counts as one
+                    more support for the result.
+                </p>
+                <ul>
+                    <li>You get one photo at a time. You cannot pick a station, and you never get your own ward.</li>
+                    <li>You type the figures before you see anyone else&apos;s.</li>
+                    <li>You cannot approve, reject or change a result.</li>
+                </ul>
+                {home.grant ? (
+                    <p className="rv-apply-status">{text[home.grant]}</p>
+                ) : (
                     <button
                         className="rv-primary"
                         onClick={async () => {
@@ -275,9 +286,21 @@ function Apply({home, onApplied}: {home: Home; onApplied: () => void}) {
                     >
                         Apply to review
                     </button>
-                </>
-            )}
-            {error ? <p className="rv-error">{error}</p> : null}
+                )}
+                {error ? <p className="rv-error">{error}</p> : null}
+            </div>
+            <div className="rv-apply-picture" aria-hidden="true">
+                <div className="rv-apply-photo">
+                    {Array.from({length: 7}, (_, row) => (
+                        <span key={row} />
+                    ))}
+                </div>
+                <div className="rv-apply-boxes">
+                    {Array.from({length: 4}, (_, row) => (
+                        <span key={row} />
+                    ))}
+                </div>
+            </div>
         </section>
     );
 }
