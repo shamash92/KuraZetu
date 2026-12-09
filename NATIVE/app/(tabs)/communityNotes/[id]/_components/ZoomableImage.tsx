@@ -49,6 +49,10 @@ interface ZoomableImageProps {
     // Inside a sideways pager: a one-finger drag moves the photo only once
     // it is zoomed in, so the pager can swipe.
     swipeable?: boolean;
+    // A single tap, told apart from the double tap that zooms.
+    onTap?: () => void;
+    // Sits at the top of the frame instead of in the middle.
+    alignTop?: boolean;
 }
 
 export function ZoomableImage({
@@ -60,8 +64,16 @@ export function ZoomableImage({
     onFullLoad,
     onFullError,
     swipeable = false,
+    onTap,
+    alignTop = false,
 }: ZoomableImageProps) {
     const [fullShown, setFullShown] = useState(false);
+    // Width over height, once the photo has loaded.
+    const [aspect, setAspect] = useState<number | null>(null);
+    const photoBox =
+        alignTop && aspect
+            ? {width: "100%" as const, aspectRatio: aspect, maxHeight: "100%" as const}
+            : {width: "100%" as const, height: "100%" as const};
     const scale = useSharedValue(1);
     const savedScale = useSharedValue(1);
     const translateX = useSharedValue(0);
@@ -142,7 +154,15 @@ export function ZoomableImage({
             }
         });
 
-    const composed = Gesture.Simultaneous(pinchGesture, panGesture, doubleTapGesture);
+    const singleTapGesture = Gesture.Tap()
+        .runOnJS(true)
+        .onEnd(() => onTap?.());
+
+    const composed = Gesture.Simultaneous(
+        pinchGesture,
+        panGesture,
+        onTap ? Gesture.Exclusive(doubleTapGesture, singleTapGesture) : doubleTapGesture,
+    );
 
     const animatedStyle = useAnimatedStyle(() => {
         return {
@@ -167,7 +187,13 @@ export function ZoomableImage({
             }}
         >
             <GestureDetector gesture={composed}>
-                <Animated.View style={[styles.imageContainer, animatedStyle]}>
+                <Animated.View
+                    style={[
+                        styles.imageContainer,
+                        alignTop && styles.top,
+                        animatedStyle,
+                    ]}
+                >
                     <Image
                         source={
                             typeof uri === "string"
@@ -175,13 +201,16 @@ export function ZoomableImage({
                                 : uri
                         }
                         style={{
-                            width: "100%",
-                            height: "100%",
+                            ...photoBox,
                             borderRadius: 12,
                             // backgroundColor: "#F8F8F8",
                         }}
                         resizeMode="contain"
-                        onLoad={onLoad}
+                        onLoad={(event) => {
+                            const {width, height} = event.nativeEvent.source;
+                            if (width && height) setAspect(width / height);
+                            onLoad?.();
+                        }}
                         onError={onError}
                     />
                     {fullUri && fullUri !== uri ? (
@@ -189,8 +218,8 @@ export function ZoomableImage({
                             source={{uri: fullUri, headers}}
                             style={{
                                 position: "absolute",
-                                width: "100%",
-                                height: "100%",
+                                top: 0,
+                                ...photoBox,
                                 borderRadius: 12,
                                 opacity: fullShown ? 1 : 0,
                             }}
@@ -216,5 +245,8 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         borderRadius: 12,
+    },
+    top: {
+        justifyContent: "flex-start",
     },
 });

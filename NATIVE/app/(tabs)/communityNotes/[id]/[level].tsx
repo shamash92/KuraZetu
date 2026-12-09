@@ -19,6 +19,7 @@ import {RESULTS_FORMS} from "@/components/resultsForm";
 import {ResultsTable} from "./_components/ResultsTable";
 import {VoteSummary} from "./_components/VoteSummary";
 import {StationUploadList, StationUploads} from "./_components/StationUploads";
+import {UploadFeed} from "./_components/UploadFeed";
 import {ZoomableImage} from "./_components/ZoomableImage";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {perk} from "@/app/_utils/colors";
@@ -80,6 +81,10 @@ export default function LevelResultsScreen() {
     // A request that did not come back is not the same as a station with no tally.
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
+    // A confirmed tally shows by default; the uploaded forms are one tap away.
+    const [showForms, setShowForms] = useState(false);
+    // A tap on an uploaded form shows the photo alone.
+    const [bare, setBare] = useState(false);
 
     const station = useStationInfo();
 
@@ -151,6 +156,51 @@ export default function LevelResultsScreen() {
     }
 
     const levelLabel = LEVEL_LABELS[level];
+
+    const openForm = (uploadId: string | null) => {
+        setAgreeWith(uploadId);
+        setAddMounted(true);
+        setAddModalVisible(true);
+    };
+
+    const viewTabs = uploads?.uploads.length && userToken ? (
+        <View
+            style={[styles.viewTabs, showForms && styles.viewTabsDark]}
+            accessibilityRole="tablist"
+        >
+            {[
+                {label: "Results", forms: false},
+                {label: "Uploaded forms", forms: true},
+            ].map((tab) => {
+                const on = showForms === tab.forms;
+                return (
+                    <Pressable
+                        key={tab.label}
+                        style={styles.viewTab}
+                        onPress={() => setShowForms(tab.forms)}
+                        accessibilityRole="tab"
+                        accessibilityState={{selected: on}}
+                    >
+                        <Text
+                            style={[
+                                styles.viewTabText,
+                                showForms && styles.viewTabTextDark,
+                                on && (showForms ? styles.viewTabOnDark : styles.viewTabOn),
+                            ]}
+                        >
+                            {tab.label}
+                        </Text>
+                        <View
+                            style={[
+                                styles.viewTabBar,
+                                on && (showForms ? styles.viewTabBarDark : styles.viewTabBarOn),
+                            ]}
+                        />
+                    </Pressable>
+                );
+            })}
+        </View>
+    ) : null;
 
     const stationHeader = station ? (
         <View style={styles.stationHeader}>
@@ -261,10 +311,26 @@ export default function LevelResultsScreen() {
                 </>
             ) : null}
 
-            {results && results.length > 0 ? (
+            {results && results.length > 0 && showForms && uploads && userToken ? (
+                <>
+                    {bare ? null : viewTabs}
+                    <UploadFeed
+                        list={uploads}
+                        token={userToken}
+                        bottomOffset={insets.bottom + 16}
+                        bare={bare}
+                        onToggleBare={() => setBare((value) => !value)}
+                        onAgree={openForm}
+                        onDisagree={() => openForm(null)}
+                    />
+                </>
+            ) : null}
+
+            {results && results.length > 0 && !showForms ? (
                 <>
                     <ScrollView showsVerticalScrollIndicator={false}>
                         {stationHeader}
+                        {viewTabs}
 
                         {/* Original results form image */}
                         {extraData && extraData.form_34A && (
@@ -343,6 +409,46 @@ export default function LevelResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+    viewTabs: {
+        flexDirection: "row",
+        justifyContent: "center",
+        gap: 24,
+        paddingTop: 10,
+    },
+    viewTabsDark: {
+        backgroundColor: perk.ink,
+    },
+    viewTab: {
+        alignItems: "center",
+        gap: 6,
+    },
+    viewTabText: {
+        fontSize: 15,
+        fontWeight: "600",
+        color: perk.mute,
+    },
+    viewTabTextDark: {
+        color: perk.mute2,
+    },
+    viewTabOn: {
+        fontWeight: "700",
+        color: perk.ink,
+    },
+    viewTabOnDark: {
+        fontWeight: "700",
+        color: perk.paper,
+    },
+    viewTabBar: {
+        width: 28,
+        height: 2,
+        borderRadius: 1,
+    },
+    viewTabBarOn: {
+        backgroundColor: perk.ink,
+    },
+    viewTabBarDark: {
+        backgroundColor: perk.paper,
+    },
     stationHeader: {
         paddingHorizontal: 20,
         paddingTop: 8,
