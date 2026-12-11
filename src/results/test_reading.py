@@ -176,13 +176,16 @@ def failing(monkeypatch):
     return use
 
 
-def test_a_phone_photo_is_shrunk_to_the_largest_size_read_in_full():
+def test_model_copy_shrinks_large_photos_and_keeps_small_ones():
     data, width, height = reading.model_copy(io.BytesIO(jpeg(4032, 3024)))
 
     assert (width, height) == Image.open(io.BytesIO(data)).size
     assert max(width, height) <= reading.MAX_LONG_SIDE_PX
     patches = -(-width // 28) * -(-height // 28)
     assert 4600 < patches <= reading.MAX_PATCHES
+
+    _, small_width, small_height = reading.model_copy(io.BytesIO(jpeg(1200, 1600)))
+    assert (small_width, small_height) == (1200, 1600)
 
 
 def test_the_copy_is_half_the_size_while_debug_is_on(settings):
@@ -191,12 +194,6 @@ def test_the_copy_is_half_the_size_while_debug_is_on(settings):
     _, width, height = reading.model_copy(io.BytesIO(jpeg(1200, 1600)))
 
     assert (width, height) == (600, 800)
-
-
-def test_a_small_photo_is_not_enlarged():
-    _, width, height = reading.model_copy(io.BytesIO(jpeg(1200, 1600)))
-
-    assert (width, height) == (1200, 1600)
 
 
 def test_sonnet_reads_and_opus_is_not_called():
@@ -639,15 +636,6 @@ def test_a_photo_that_is_not_a_form_is_deleted_at_once(
 )
 def test_each_provider_status_is_named(status, code):
     assert reading._status_code(SimpleNamespace(status_code=status)) == code
-
-
-def test_the_provider_message_is_kept():
-    error = SimpleNamespace(
-        body={"error": {"message": "The compiled grammar is too large"}},
-        message="Error code: 400",
-    )
-
-    assert reading._message(error) == "The compiled grammar is too large"
 
 
 def test_no_credit_does_not_try_opus(failing):

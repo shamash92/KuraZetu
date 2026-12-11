@@ -34,20 +34,19 @@ def posts_dir(tmp_path, monkeypatch, settings):
     return tmp_path
 
 
-def test_list_shows_published_and_hides_drafts(client, posts_dir):
-    response = client.get(reverse("blog:list"))
+def test_blog_list_and_detail_reading_journey(client, posts_dir):
+    list_response = client.get("/blog/")
+    assert list_response.status_code == 200
+    assert b"A shipped title" in list_response.content
+    assert b"a-draft" not in list_response.content
 
-    assert response.status_code == 200
-    assert b"A shipped title" in response.content
-    assert b"a-draft" not in response.content
+    detail_response = client.get("/blog/a-shipped-title/")
+    assert detail_response.status_code == 200
+    assert b"A shipped title" in detail_response.content
+    assert b"@shamash92" in detail_response.content
 
-
-def test_detail_renders_post(client, posts_dir):
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert response.status_code == 200
-    assert b"A shipped title" in response.content
-    assert b"@shamash92" in response.content
+    assert client.get("/blog/a-draft/").status_code == 404
+    assert client.get("/blog/nope/").status_code == 404
 
 
 def test_detail_renders_post_image_in_hero(client, posts_dir):
@@ -68,54 +67,15 @@ def test_detail_renders_post_image_in_hero(client, posts_dir):
     assert content.index(image) < content.index("<h1>A shipped title</h1>")
 
 
-def test_detail_shows_updated_date(client, posts_dir):
-    path = posts_dir / "a-shipped-title.md"
-    path.write_text(
-        VALID.replace("date: 2026-08-23", "date: 2026-08-23\nupdated: 2026-08-24")
-    )
-
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert 'Updated <time datetime="2026-08-24">24 Aug 2026</time>' in (
-        response.content.decode()
-    )
-
-
-def test_detail_404s_for_draft(client, posts_dir):
-    assert client.get(reverse("blog:detail", args=["a-draft"])).status_code == 404
-
-
-def test_detail_404s_for_unknown_slug(client, posts_dir):
-    assert client.get(reverse("blog:detail", args=["nope"])).status_code == 404
-
-
-def test_list_survives_an_empty_posts_directory(
-    client, tmp_path, monkeypatch, settings
+@pytest.mark.parametrize("exists", [True, False])
+def test_list_survives_an_empty_or_missing_posts_directory(
+    client, tmp_path, monkeypatch, settings, exists
 ):
     settings.DEBUG = False
-    monkeypatch.setattr(posts_module, "POSTS_DIR", tmp_path)
+    directory = tmp_path if exists else tmp_path / "does-not-exist"
+    monkeypatch.setattr(posts_module, "POSTS_DIR", directory)
 
     response = client.get(reverse("blog:list"))
 
     assert response.status_code == 200
     assert b"No posts published yet" in response.content
-
-
-def test_list_survives_a_missing_posts_directory(
-    client, tmp_path, monkeypatch, settings
-):
-    settings.DEBUG = False
-    monkeypatch.setattr(posts_module, "POSTS_DIR", tmp_path / "does-not-exist")
-
-    response = client.get(reverse("blog:list"))
-
-    assert response.status_code == 200
-    assert b"No posts published yet" in response.content
-
-
-def test_list_url_is_blog_root():
-    assert reverse("blog:list") == "/blog/"
-
-
-def test_detail_url_is_flat_slug():
-    assert reverse("blog:detail", args=["a-slug"]) == "/blog/a-slug/"

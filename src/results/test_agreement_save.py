@@ -85,15 +85,19 @@ def other_client(phone="+254700000010", role="voter"):
     return api_client
 
 
-def test_an_agreement_is_saved_with_the_earlier_tally(
+def test_an_agreement_is_saved_once_with_the_earlier_tally(
     client, account, station, earlier, provider
 ):
     check = agreed_check(client, station, earlier, provider)
+    key = str(uuid.uuid4())
 
-    response = save(client, check.id)
+    first = save(client, check.id, key=key)
+    again = save(client, check.id, key=key)
 
-    assert response.status_code == 201, response.json()
-    saved = ResultUpload.objects.get(pk=response.json()["id"])
+    assert (first.status_code, again.status_code) == (201, 200), first.json()
+    assert first.json()["id"] == again.json()["id"]
+    assert ResultUpload.objects.filter(agrees_with=earlier).count() == 1
+    saved = ResultUpload.objects.get(pk=first.json()["id"])
     assert saved.added_by == account
     assert saved.agrees_with == earlier
     assert saved.votes == earlier.votes
@@ -102,20 +106,6 @@ def test_an_agreement_is_saved_with_the_earlier_tally(
     assert saved.photo
     check.refresh_from_db()
     assert check.upload == saved
-
-
-def test_the_same_agreement_sent_twice_is_saved_once(
-    client, station, earlier, provider
-):
-    check = agreed_check(client, station, earlier, provider)
-    key = str(uuid.uuid4())
-
-    first = save(client, check.id, key=key)
-    again = save(client, check.id, key=key)
-
-    assert (first.status_code, again.status_code) == (201, 200)
-    assert first.json()["id"] == again.json()["id"]
-    assert ResultUpload.objects.filter(agrees_with=earlier).count() == 1
 
 
 def test_a_photo_that_does_not_agree_is_not_saved(client, station, earlier, provider):
@@ -320,14 +310,10 @@ def test_another_persons_upload_shows_its_photo_and_tags_only(client, station, e
     assert card["uploader"] == f"{number[:4]} {number[4]}•• ••• {number[-3:]}"
     assert number[4:-3] not in text
 
-
-def test_an_agents_upload_is_tagged(client, station, earlier):
     earlier.added_by.role = "party_agent"
     earlier.added_by.save()
-
-    card = listing(client, station).json()["uploads"][0]
-
-    assert labels(card) == ["First upload", "Agent uploaded"]
+    agent_card = listing(client, station).json()["uploads"][0]
+    assert labels(agent_card) == ["First upload", "Agent uploaded"]
 
 
 def test_a_saved_agreement_verifies_both_photos(client, station, earlier, provider):

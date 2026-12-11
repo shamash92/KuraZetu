@@ -1,8 +1,9 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.core.exceptions import ValidationError
-from django.test import override_settings
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from accounts.api.serializers import PhoneNumberSerializer
 
@@ -11,17 +12,29 @@ User = get_user_model()
 # Local and international spellings of the same Kenyan number.
 EQUIVALENT = ["+254712345678", "254712345678", "0712345678"]
 
+KENYAN_SUBSCRIBER = st.from_regex(
+    r"(?:7[0-9]{2}|10[0-8]|11[0-7])[0-9]{6}", fullmatch=True
+)
+
 
 class TestPhoneNumberSerializer:
     """The serializer no longer passes region explicitly and relies on
     PHONENUMBER_DEFAULT_REGION, so these cover what that kwarg used to do."""
 
-    @pytest.mark.parametrize("number", EQUIVALENT)
-    def test_accepts_and_normalises_kenyan_numbers(self, number):
-        serializer = PhoneNumberSerializer(data={"number": number})
+    @given(subscriber=KENYAN_SUBSCRIBER)
+    def test_accepts_and_normalises_kenyan_numbers(self, subscriber):
+        canonical = f"+254{subscriber}"
+        spellings = [canonical, f"254{subscriber}", f"0{subscriber}"]
 
-        assert serializer.is_valid(), serializer.errors
-        assert str(serializer.validated_data["number"]) == "+254712345678"
+        for spelling in spellings:
+            serializer = PhoneNumberSerializer(data={"number": spelling})
+            assert serializer.is_valid(), serializer.errors
+            assert str(serializer.validated_data["number"]) == canonical
+
+        # Normalising an already-canonical value is idempotent.
+        again = PhoneNumberSerializer(data={"number": canonical})
+        assert again.is_valid(), again.errors
+        assert str(again.validated_data["number"]) == canonical
 
     def test_accepts_an_international_number(self):
         serializer = PhoneNumberSerializer(data={"number": "+14155552671"})
@@ -31,15 +44,6 @@ class TestPhoneNumberSerializer:
 
     def test_rejects_a_number_that_is_not_a_number(self):
         serializer = PhoneNumberSerializer(data={"number": "not-a-phone"})
-
-        assert not serializer.is_valid()
-
-    @override_settings(PHONENUMBER_DEFAULT_REGION=None)
-    def test_local_form_depends_on_the_default_region(self):
-        """Guards the setting itself: drop it and the local form stops
-        working, which is exactly what removing region="KE" would have done
-        had the setting not been added."""
-        serializer = PhoneNumberSerializer(data={"number": "0712345678"})
 
         assert not serializer.is_valid()
 

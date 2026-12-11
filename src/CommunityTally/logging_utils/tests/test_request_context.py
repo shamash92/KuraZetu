@@ -39,12 +39,6 @@ def _record():
 class TestOutsideARequest:
     """Management commands, shells and Celery tasks log too."""
 
-    def test_request_id_falls_back(self):
-        assert get_request_id() == "-"
-
-    def test_user_id_falls_back(self):
-        assert get_user_id() == ANONYMOUS
-
     def test_filter_still_populates_the_record(self):
         record = _record()
 

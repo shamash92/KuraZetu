@@ -9,14 +9,19 @@ first place — so the cases below lean towards proving that it still catches
 them when a call site is careless.
 """
 
+import io
+import json
 import logging
 
 from django.http import QueryDict
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from CommunityTally.logging_utils.redaction import (
     REDACTED,
+    SENSITIVE_KEY_PARTS,
     RedactionFilter,
     scrub,
     scrub_text,
@@ -30,18 +35,31 @@ KENYAN_NUMBERS = [
     "0112345678",  # Safaricom's 011 range
 ]
 
+KENYAN_PHONE_STRATEGY = st.builds(
+    lambda prefix, subscriber: f"{prefix}{subscriber}",
+    st.sampled_from(["+254", "254", "0"]),
+    st.from_regex(r"[17][0-9]{8}", fullmatch=True),
+)
+
 
 class TestPhoneNumberScrubbing:
     """A phone number is the identifier that ties a contribution to a person,
     so it is treated as sensitive everywhere, not only under a known key."""
 
-    @pytest.mark.parametrize("number", KENYAN_NUMBERS)
-    def test_redacts_kenyan_numbers_in_free_text(self, number):
-        assert number not in scrub_text(f"login attempt from {number} failed")
+    @given(
+        phone=KENYAN_PHONE_STRATEGY,
+        before=st.text(
+            alphabet=st.characters(categories=("L", "N", "Zs", "Po")), max_size=24
+        ),
+        after=st.text(
+            alphabet=st.characters(categories=("L", "N", "Zs", "Po")), max_size=24
+        ),
+    )
+    def test_redacts_any_kenyan_number_in_free_text(self, phone, before, after):
+        line = f"{before} {phone} {after}"
 
-    @pytest.mark.parametrize("number", KENYAN_NUMBERS)
-    def test_redacts_numbers_anywhere_in_the_line(self, number):
-        assert scrub_text(number) == REDACTED
+        assert phone not in scrub_text(line)
+        assert scrub_text(phone) == REDACTED
 
     def test_redacts_every_number_in_one_line(self):
         result = scrub_text("merging +254712345678 into 0798765432")
@@ -92,10 +110,29 @@ class TestSensitiveKeys:
 
         assert scrub(payload) == payload
 
-    def test_redacts_the_value_without_dropping_the_key(self):
-        # The key surviving is the point: you can still see that a password was
-        # submitted, which is often the thing being debugged.
-        assert "password" in scrub({"password": "hunter2"})
+    @given(
+        part=st.sampled_from(SENSITIVE_KEY_PARTS),
+        upper=st.booleans(),
+        prefix=st.from_regex(r"[a-z_]{0,6}", fullmatch=True),
+        suffix=st.from_regex(r"[a-z0-9_]{0,6}", fullmatch=True),
+        depth=st.integers(min_value=0, max_value=5),
+        secret=st.text(min_size=6, max_size=24),
+    )
+    def test_sensitive_keys_are_redacted_in_nested_payloads(
+        self, part, upper, prefix, suffix, depth, secret
+    ):
+        key = f"{prefix}{part.upper() if upper else part}{suffix}"
+        payload: object = {key: secret, "ward_code": "094"}
+        for _ in range(depth):
+            payload = {"nested": payload}
+
+        result = scrub(payload)
+
+        node = result
+        for _ in range(depth):
+            node = node["nested"]
+        assert node[key] == REDACTED
+        assert node["ward_code"] == "094"
 
 
 class TestRealisticPayloads:
@@ -260,9 +297,6 @@ class TestEndToEnd:
     """Through a real handler, which is the only path that matters."""
 
     def test_structured_json_fields_are_redacted(self):
-        import io
-        import json
-
         from CommunityTally.logging_utils.formatters import JSONFormatter
 
         stream = io.StringIO()
@@ -287,22 +321,25 @@ class TestEndToEnd:
         assert result["client_ip"] == "192.0.2.1"
         assert result["event"] == "auth.login_failed"
 
-    def test_secrets_do_not_reach_the_stream(self, caplog):
+    def test_secrets_do_not_reach_the_stream(self):
         logger = logging.getLogger("CommunityTally.tests.redaction")
-        handler = logging.StreamHandler()
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
         handler.addFilter(RedactionFilter())
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
-
-        with caplog.at_level(logging.INFO):
+        previous_propagate = logger.propagate
+        logger.propagate = False
+        try:
             logger.info(
                 "signup %s",
                 {"phone_number": "+254712345678", "password": "hunter2"},
             )
+        finally:
+            logger.removeHandler(handler)
+            logger.propagate = previous_propagate
 
-        logger.removeHandler(handler)
-
-        emitted = caplog.records[0]
-        RedactionFilter().filter(emitted)
-        assert "hunter2" not in emitted.getMessage()
-        assert "254712345678" not in emitted.getMessage()
+        emitted = stream.getvalue()
+        assert "signup" in emitted
+        assert "hunter2" not in emitted
+        assert "254712345678" not in emitted
