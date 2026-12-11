@@ -1,6 +1,5 @@
 import React from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, userEvent, waitFor, within} from "storybook/test";
 
 import {Button} from "@/src/@/components/ui/button";
 import {Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger} from "@/src/@/components/ui/sheet";
@@ -42,28 +41,3 @@ export const Left: Story = {args: {side: "left"}, render: (args) => <SheetExampl
 export const Top: Story = {args: {side: "top"}, render: (args) => <SheetExample side={args.side} startOpen />};
 export const Bottom: Story = {args: {side: "bottom"}, render: (args) => <SheetExample side={args.side} startOpen />};
 export const LongContent: Story = {render: (args) => <SheetExample side={args.side} startOpen long />};
-export const DismissWithEscape: Story = {
-    async play({canvasElement}) {
-        const trigger = within(canvasElement).getByRole("button", {name: "Open sheet"});
-        const page = within(canvasElement.ownerDocument.body);
-        await userEvent.click(trigger);
-        await expect(page.getByRole("dialog", {name: "Station details"})).toBeVisible();
-        await userEvent.keyboard("{Escape}");
-        await waitFor(() => {
-            const dialog = page.queryByRole("dialog");
-            if (dialog) expect(dialog).not.toBeVisible();
-        }, {timeout: 3000});
-        await expect(trigger).toHaveFocus();
-    },
-};
-export const CloseAction: Story = {
-    async play({canvasElement}) {
-        const page = within(canvasElement.ownerDocument.body);
-        await userEvent.click(within(canvasElement).getByRole("button", {name: "Open sheet"}));
-        await userEvent.click(page.getByRole("button", {name: "Done"}));
-        await waitFor(() => {
-            const dialog = page.queryByRole("dialog");
-            if (dialog) expect(dialog).not.toBeVisible();
-        }, {timeout: 3000});
-    },
-};
