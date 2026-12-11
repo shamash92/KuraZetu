@@ -51,7 +51,7 @@ function tally(votes: [number, number]) {
     };
 }
 
-function respond(context: unknown) {
+function respond(context: unknown, wardSummary = tally([40, 40])) {
     const requests: Array<string> = [];
     global.fetch = jest.fn((input: RequestInfo | URL) => {
         const url = String(input);
@@ -79,7 +79,7 @@ function respond(context: unknown) {
                             focus: "Amina Otieno",
                             area: {level: "ward", id: 3, name: "Kaloleni"},
                             breadcrumbs: [{level: "ward", id: 3, name: "Kaloleni"}],
-                            summary: tally([40, 40]),
+                            summary: wardSummary,
                             children: [
                                 {
                                     level: "center",
@@ -168,6 +168,22 @@ test("a ward dashboard lists centres with streams and opens one alongside", asyn
     ).toBeInTheDocument();
     expect(await screen.findByText("No counted uploads yet.")).toBeInTheDocument();
     expect(requests).toContain("/api/results/dashboard/uploads/?id=9");
+});
+
+test("a ward dashboard with no reported stations says so", async () => {
+    respond(
+        {
+            dashboard: {id: 1, name: "Amina Otieno MCA dashboard", kind: "aspirant"},
+            manage_url: null,
+            onboarding_url: null,
+        },
+        tally([0, 0]),
+    );
+    show();
+
+    expect(
+        await screen.findByText("No stations have reported yet."),
+    ).toBeInTheDocument();
 });
 
 test("a person without an active dashboard gets the civilian results", async () => {

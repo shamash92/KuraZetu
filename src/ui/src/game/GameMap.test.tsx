@@ -107,8 +107,13 @@ function renderGame() {
     );
 }
 
-test("a drawn polling center is shown with the volunteer's progress", async () => {
-    mockDraws(round(pollingCenter(1, "Kaloleni Primary School")));
+test("a drawn polling center shows progress, skips to the next center, and records a confirmation", async () => {
+    const user = userEvent.setup();
+    const {countDraws, countVerifications} = mockDraws(
+        round(pollingCenter(1, "Kaloleni Primary School")),
+        round(pollingCenter(2, "Mnarani Academy")),
+        round(pollingCenter(3, "Takaungu School")),
+    );
 
     renderGame();
 
@@ -116,18 +121,6 @@ test("a drawn polling center is shown with the volunteer's progress", async () =
     expect(screen.getByText(/You've checked/)).toHaveTextContent(
         "You've checked 7 of 40 centers",
     );
-});
-
-test("skipping draws a different polling center", async () => {
-    const user = userEvent.setup();
-    const {countDraws} = mockDraws(
-        round(pollingCenter(1, "Kaloleni Primary School")),
-        round(pollingCenter(2, "Mnarani Academy")),
-    );
-
-    renderGame();
-
-    await screen.findByText("Kaloleni Primary School");
     expect(countDraws()).toBe(1);
 
     await user.click(screen.getByRole("button", {name: /skip/i}));
@@ -135,6 +128,12 @@ test("skipping draws a different polling center", async () => {
     expect(await screen.findByText("Mnarani Academy")).toBeInTheDocument();
     expect(screen.queryByText("Kaloleni Primary School")).not.toBeInTheDocument();
     expect(countDraws()).toBe(2);
+
+    await user.click(screen.getByRole("button", {name: /yes — this pin is right/i}));
+
+    expect(await screen.findByText("Takaungu School")).toBeInTheDocument();
+    expect(countVerifications()).toBe(1);
+    expect(countDraws()).toBe(3);
 });
 
 function unpinned(id: number, name: string) {
@@ -248,24 +247,6 @@ test("a signed-out visitor cannot confirm a pin that sits outside its ward", asy
     }
 });
 
-test("confirming the pin records the verification and draws the next center", async () => {
-    const user = userEvent.setup();
-    const {countDraws, countVerifications} = mockDraws(
-        round(pollingCenter(1, "Kaloleni Primary School")),
-        round(pollingCenter(2, "Mnarani Academy")),
-    );
-
-    renderGame();
-
-    await screen.findByText("Kaloleni Primary School");
-
-    await user.click(screen.getByRole("button", {name: /yes — this pin is right/i}));
-
-    expect(await screen.findByText("Mnarani Academy")).toBeInTheDocument();
-    expect(countVerifications()).toBe(1);
-    expect(countDraws()).toBe(2);
-});
-
 test("a verification refused inside a 200 is shown and keeps the same center", async () => {
     mockToastError.mockClear();
     const user = userEvent.setup();
@@ -333,7 +314,7 @@ test("a center the volunteer already verified is announced once, not treated as 
     expect(screen.getByTestId("map")).toBeInTheDocument();
 });
 
-test("a failed draw is requested once and not retried on its own", async () => {
+test("a failed draw settles in error after one request without retrying on its own", async () => {
     const fetchMock = jest.fn(() =>
         Promise.resolve({
             ok: false,
@@ -343,11 +324,21 @@ test("a failed draw is requested once and not retried on its own", async () => {
     );
     global.fetch = fetchMock as unknown as typeof fetch;
 
-    renderGame();
+    // Zero retryDelay ensures any accidental retry executes immediately before
+    // the query reaches its terminal error state.
+    const client = new QueryClient({
+        defaultOptions: {queries: {retryDelay: 0}},
+    });
+    render(
+        <QueryClientProvider client={client}>
+            <GameMap level={null} />
+        </QueryClientProvider>,
+    );
 
-    // The endpoint sorts the whole polling-centre table randomly on every call,
-    // so a retry is the most expensive possible response to a failure.
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+        const queries = client.getQueryCache().getAll();
+        expect(queries.some((q) => q.state.status === "error")).toBe(true);
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
