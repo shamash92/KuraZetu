@@ -59,9 +59,11 @@ jobs:
                   cd src
                   python -m pip install --upgrade pip
                   pip install \
+                    --prefer-binary \
                     --find-links https://girder.github.io/large_image_wheels \
-                    django-large-image \
-                    'large-image[gdal,pil]>=1.16.2'
+                    GDAL==3.13.3.3 \
+                    django-large-image==0.10.5 \
+                    'large-image[gdal,pil]==1.37.0'
                   pip install git+https://github.com/dmpayton/django-admin-honeypot.git@develop
                   pip install -r requirements.txt
             - name: Run Tests
