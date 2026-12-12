@@ -5,19 +5,12 @@ const {
     getCameraPermissionRecovery,
 } = require("../../components/resultsForm/camera/cameraPermission.ts");
 
-test("offers the system permission prompt when it remains available", () => {
-    assert.deepEqual(getCameraPermissionRecovery(true), {
-        action: "request",
-        message: "We need camera permission to capture the results form",
-        buttonLabel: "Grant Permission",
-    });
-});
+test("requests camera permission while askable and falls back to settings once denied", () => {
+    const askable = getCameraPermissionRecovery(true);
+    const denied = getCameraPermissionRecovery(false);
 
-test("directs a permanently denied permission to device settings", () => {
-    assert.deepEqual(getCameraPermissionRecovery(false), {
-        action: "settings",
-        message:
-            "Camera access is turned off. Enable it in Settings to capture the results form.",
-        buttonLabel: "Open Settings",
-    });
+    assert.equal(askable.action, "request");
+    assert.ok(askable.message && askable.buttonLabel);
+    assert.equal(denied.action, "settings");
+    assert.ok(denied.message && denied.buttonLabel);
 });

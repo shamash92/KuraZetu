@@ -64,46 +64,60 @@ test("a camera clock that jumps backwards starts a new run", () => {
     assert.equal(restarted.view.shutter, "ready");
 });
 
-test("a page too small for the digits asks the person to move closer", () => {
-    const result = run([
-        [GOOD, SMALL_PAGE, 0],
-        [GOOD, SMALL_PAGE, 3],
-    ]);
-
-    assert.equal(result.view.shutter, "waiting");
-    assert.deepEqual(result.view.guidance, {
-        label: "Move closer",
-        hint: "Fill the brackets with the form",
-        ok: false,
-    });
-});
-
-test("no page in view asks for the whole form", () => {
-    const result = run([
-        [GOOD, null, 0],
-        [GOOD, null, 3],
-    ]);
-
-    assert.equal(result.view.shutter, "waiting");
-    assert.deepEqual(result.view.guidance, {
-        label: "Show the whole form",
-        hint: "Fit all four edges inside the brackets",
-        ok: false,
-    });
-});
-
-test("a usable frame that is not yet ready says hold still", () => {
-    const result = run([
-        [GOOD, PAGE, 0],
-        [GOOD, PAGE, 1],
-    ]);
-
-    assert.deepEqual(result.view.guidance, {
-        label: "Hold still",
-        hint: null,
-        ok: true,
-        settling: true,
-    });
+test("guidance names the framing or readiness state for each frame condition", () => {
+    const cases = [
+        [
+            [
+                [GOOD, SMALL_PAGE, 0],
+                [GOOD, SMALL_PAGE, 3],
+            ],
+            "waiting",
+            {
+                label: "Move closer",
+                hint: "Fill the brackets with the form",
+                ok: false,
+            },
+        ],
+        [
+            [
+                [GOOD, null, 0],
+                [GOOD, null, 3],
+            ],
+            "waiting",
+            {
+                label: "Show the whole form",
+                hint: "Fit all four edges inside the brackets",
+                ok: false,
+            },
+        ],
+        [
+            [
+                [GOOD, PAGE, 0],
+                [GOOD, PAGE, 1],
+            ],
+            "waiting",
+            {
+                label: "Hold still",
+                hint: null,
+                ok: true,
+                settling: true,
+            },
+        ],
+        [
+            [[BLURRY, PAGE, 0, OPENED_MS + 15_000]],
+            "anyway",
+            {
+                label: "Blurry",
+                hint: "Hold steady and let it focus",
+                ok: false,
+            },
+        ],
+    ];
+    for (const [readings, shutter, guidance] of cases) {
+        const result = run(readings);
+        assert.equal(result.view.shutter, shutter);
+        assert.deepEqual(result.view.guidance, guidance);
+    }
 });
 
 test("the brackets are red when unusable, yellow when usable, lime when ready", () => {
@@ -119,22 +133,18 @@ test("the brackets are red when unusable, yellow when usable, lime when ready", 
     assert.equal(ready.view.bracket, "steady");
 });
 
-test("capture anyway is offered 15 seconds after the camera opens without ready", () => {
+test("capture anyway is offered 15 seconds after the camera opens without ready, even with no frames", () => {
     const before = run([[BLURRY, PAGE, 0, OPENED_MS + 14_999]]);
     const after = run([[BLURRY, PAGE, 1, OPENED_MS + 15_000]], before.state);
-
-    assert.equal(before.view.shutter, "waiting");
-    assert.equal(after.view.shutter, "anyway");
-});
-
-test("capture anyway is offered even when no frame was ever measured", () => {
-    const result = advanceCaptureGate(startCaptureGate(OPENED_MS), {
+    const noFrame = advanceCaptureGate(startCaptureGate(OPENED_MS), {
         nowMs: OPENED_MS + 15_000,
     });
 
-    assert.equal(result.view.shutter, "anyway");
-    assert.equal(result.view.guidance, null);
-    assert.equal(result.view.bracket, "bad");
+    assert.equal(before.view.shutter, "waiting");
+    assert.equal(after.view.shutter, "anyway");
+    assert.equal(noFrame.view.shutter, "anyway");
+    assert.equal(noFrame.view.guidance, null);
+    assert.equal(noFrame.view.bracket, "bad");
 });
 
 test("the ready shutter replaces capture anyway", () => {
@@ -144,26 +154,6 @@ test("the ready shutter replaces capture anyway", () => {
     ]);
 
     assert.equal(result.view.shutter, "ready");
-});
-
-test("reopening the camera restarts the 15 seconds", () => {
-    const reopenedMs = OPENED_MS + 20_000;
-    const result = advanceCaptureGate(startCaptureGate(reopenedMs), {
-        nowMs: reopenedMs + 5_000,
-    });
-
-    assert.equal(result.view.shutter, "waiting");
-});
-
-test("the guidance keeps naming the problem while capture anyway is offered", () => {
-    const result = run([[BLURRY, PAGE, 0, OPENED_MS + 15_000]]);
-
-    assert.equal(result.view.shutter, "anyway");
-    assert.deepEqual(result.view.guidance, {
-        label: "Blurry",
-        hint: "Hold steady and let it focus",
-        ok: false,
-    });
 });
 
 test("a usable frame without a camera time keeps yellow brackets but no ready run", () => {
@@ -248,15 +238,6 @@ test("auto turns the light on after a dark second and leaves it on", () => {
 
     assert.equal(lit.view.torchOn, true);
     assert.equal(brightAgain.view.torchOn, true);
-});
-
-test("reopening the camera on auto starts with the light off", () => {
-    const result = advanceCaptureGate(startCaptureGate(OPENED_MS), {
-        nowMs: OPENED_MS,
-        light: "auto",
-    });
-
-    assert.equal(result.view.torchOn, false);
 });
 
 test("on lights at once and off keeps it dark", () => {

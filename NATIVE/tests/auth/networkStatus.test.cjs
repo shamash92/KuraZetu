@@ -3,17 +3,14 @@ const test = require("node:test");
 
 const {networkStatus} = require("../../app/_utils/device/networkStatus.ts");
 
-test("reports offline only when there is no connection", () => {
-    assert.equal(networkStatus({isConnected: false}), "offline");
-});
-
-test("treats unknown connectivity as checking, not offline", () => {
-    assert.equal(networkStatus({isConnected: null}), "checking");
-});
-
-test("ignores internet reachability, which iOS reports as false without a probe", () => {
-    assert.equal(
-        networkStatus({isConnected: true, isInternetReachable: false}),
-        "online",
-    );
+test("classifies device connectivity and ignores unprobed iOS reachability", () => {
+    const cases = [
+        [{isConnected: false}, "offline"],
+        [{isConnected: null}, "checking"],
+        // iOS reports isInternetReachable as false without an active probe.
+        [{isConnected: true, isInternetReachable: false}, "online"],
+    ];
+    for (const [state, expected] of cases) {
+        assert.equal(networkStatus(state), expected);
+    }
 });
