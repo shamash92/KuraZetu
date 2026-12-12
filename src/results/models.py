@@ -671,6 +671,43 @@ class ResultState(models.Model):
         return f"{self.polling_station} - {self.race} - {self.state}"
 
 
+class ResultFlag(models.Model):
+    """A private flag on a station and race, raised and withdrawn by fixed
+    rules in code. Never public; it changes no state, tally or total. One row
+    per kind, so a flag raised again reuses its row."""
+
+    ARITHMETIC = "arithmetic"
+    ALTERATION = "alteration"
+    FORM_CHANGED = "form_changed"
+    KINDS = [
+        (ARITHMETIC, "Arithmetic"),
+        (ALTERATION, "Visible figure change"),
+        (FORM_CHANGED, "Changed form"),
+    ]
+
+    polling_station = models.ForeignKey(
+        PollingStation, on_delete=models.PROTECT, related_name="result_flags"
+    )
+    race = models.CharField(max_length=40, choices=Aspirant.LEVEL_CHOICES)
+    kind = models.CharField(max_length=20, choices=KINDS)
+    raised_at = models.DateTimeField()
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+    # Only staff withdraw a form-changed flag; the clearing is recorded here.
+    cleared_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["polling_station", "race", "kind"], name="one_flag_per_kind"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.polling_station} - {self.race} - {self.kind}"
+
+
 # Kept in a separate module so result ingestion does not carry access-policy code.
 from results.dashboard_models import (  # noqa: E402, F401
     DashboardMember,

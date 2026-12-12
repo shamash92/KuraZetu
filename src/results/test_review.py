@@ -212,7 +212,9 @@ def test_staff_see_open_applications_with_masked_phones(station):
     assert [(a["phone"], a["ward"], a["county"]) for a in found] == [
         ("+254700900XXX", ward.name, ward.constituency.county.name)
     ]
-    assert staff.get("/api/results/dashboard/").data["reviewer_applications"] == 1
+    context = staff.get("/api/results/dashboard/").data
+    assert context["reviewer_applications"] == 1
+    assert context["reviews_url"] == "/ui/review/"
 
 
 def test_only_staff_see_or_decide_applications():
@@ -229,9 +231,9 @@ def test_only_staff_see_or_decide_applications():
         ).status_code
         == 403
     )
-    assert (
-        api_client.get("/api/results/dashboard/").data["reviewer_applications"] is None
-    )
+    context = api_client.get("/api/results/dashboard/").data
+    assert context["reviewer_applications"] is None
+    assert context["reviews_url"] is None
 
 
 def test_staff_approval_lets_the_applicant_review_and_is_recorded(other_centre):
@@ -300,6 +302,10 @@ def test_only_staff_see_the_queue_and_which_items_are_held(
         (0, None, centre.name, centre.ward.constituency.county.name, "mca"),
         (1, "other", centre.name, centre.ward.constituency.county.name, "mca"),
     ]
+
+
+def test_an_approved_reviewer_gets_the_reviews_link(reviewer):
+    assert reviewer.get("/api/results/dashboard/").data["reviews_url"] == "/ui/review/"
 
 
 def test_an_applicant_cannot_see_the_queue():
@@ -421,9 +427,12 @@ def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
         )
         if choice == "first":
             assert public(station)["tallies"] == []
-            stats = operator.get("/api/results/review/staff/").data
+            stats = operator.get("/api/results/review/stats/").data
             assert stats["unresolved"] == 1
             assert stats["read_twice"] == 1 and stats["readings_differ"] == 0
+            seen = client.get("/api/results/review/stats/").data
+            assert seen["mine"] == 1 and seen["read_twice"] == 1
+            assert "waiting" not in seen and "unresolved" not in seen
     assert public(station)["state"] == ResultState.CONFIRMED
     assert confirmation.current(station, "mca").tallies[0]["votes"] == changed.votes
     ReviewerGrant.objects.filter(account=reviewer.account).update(

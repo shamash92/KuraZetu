@@ -50,7 +50,7 @@ urlpatterns = [
     path("review/next/", review_views.NextView.as_view(), name="review-next"),
     path("review/queue/", review_views.QueueView.as_view(), name="review-queue"),
     path("review/mine/", review_views.MineView.as_view(), name="review-mine"),
-    path("review/staff/", review_views.StaffView.as_view(), name="review-staff"),
+    path("review/stats/", review_views.StatsView.as_view(), name="review-stats"),
     path(
         "review/applications/",
         review_views.ApplicationsView.as_view(),

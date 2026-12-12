@@ -468,18 +468,16 @@ class MineView(VolunteerView):
         )
 
 
-class StaffView(ReviewerView):
-    """Queue length by reason, reviewers active, waiting time, and how often
-    two readings of one item differ."""
+class StatsView(ReviewerView):
+    """Queue figures for staff and reviewers. Reasons and unresolved
+    comparisons are staff only, so a reviewer cannot tell why a photo was sent."""
 
     def get(self, request):
-        if not request.user.is_staff:
+        staff = request.user.is_staff
+        if not staff and not review.is_reviewer(request.user):
             return Response(status=status.HTTP_403_FORBIDDEN)
         now = timezone.now()
         waiting = ReviewItem.objects.filter(closed_at__isnull=True)
-        by_reason = dict(
-            waiting.values_list("reason").annotate(n=Count("pk")).order_by()
-        )
         closed = ReviewItem.objects.filter(closed_at__isnull=False).annotate(
             waited=F("closed_at") - F("created_at")
         )
@@ -500,24 +498,32 @@ class StaffView(ReviewerView):
             )
             .filter(readings__gte=2)
         )
-        return Response(
-            {
-                "unresolved": waiting.filter(reason=ReviewItem.CHANGED_FORM)
+        body = {
+            **review.counts(),
+            "reviewers_active": ReviewItem.objects.filter(held_until__gt=now)
+            .values("held_by")
+            .distinct()
+            .count(),
+            "average_wait_minutes": (
+                round(average.total_seconds() / 60) if average else None
+            ),
+            "read_twice": repeated.count(),
+            "readings_differ": repeated.filter(variants__gt=1).count(),
+            "mine": Review.objects.filter(
+                reviewer=request.user, kind=Review.READING
+            ).count(),
+        }
+        if staff:
+            body["unresolved"] = (
+                waiting.filter(reason=ReviewItem.CHANGED_FORM)
                 .annotate(choices=Count("reviews", filter=~Q(reviews__photo_choice="")))
                 .filter(choices__gte=2)
-                .count(),
-                "waiting": by_reason,
-                "reviewers_active": ReviewItem.objects.filter(held_until__gt=now)
-                .values("held_by")
-                .distinct()
-                .count(),
-                "average_wait_minutes": (
-                    round(average.total_seconds() / 60) if average else None
-                ),
-                "read_twice": repeated.count(),
-                "readings_differ": repeated.filter(variants__gt=1).count(),
-            }
-        )
+                .count()
+            )
+            body["waiting"] = dict(
+                waiting.values_list("reason").annotate(n=Count("pk")).order_by()
+            )
+        return Response(body)
 
 
 class ApplicationsView(ReviewerView):
