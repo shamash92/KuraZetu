@@ -10,30 +10,7 @@
 
 .not-found header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: clamp(18px, 4vh, 40px) 5vw;
-}
-
-.not-found [role="group"] {
-  display: flex;
-  padding: 3px;
-  border: 1.5px solid;
-  border-radius: 40px;
-  background: var(--paper-grad-1);
-}
-
-.not-found button {
-  padding: 8px 13px;
-  border-radius: 30px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.not-found button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--card);
 }
 
 .not-found main {
@@ -95,17 +72,16 @@
   color: var(--lime);
 }
 
-.not-found :is(button, a):focus-visible {
+.not-found a:focus-visible {
   outline: 3px solid var(--periwinkle-deep);
   outline-offset: 4px;
 }
 
-.not-found :is(button, a):active {
+.not-found a:active {
   opacity: 0.7;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .not-found button[aria-pressed="false"]:hover,
   .not-found-home:hover {
     background: var(--lime);
     color: var(--ink);
