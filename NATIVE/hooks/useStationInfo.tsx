@@ -1,11 +1,11 @@
 import React, {createContext, useContext, useEffect, useState} from "react";
 
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import type {LocationCheckData} from "@/components/resultsForm/upload/locationCheck";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 
-export interface IStationInfo {
+interface IStationInfo {
     code: string;
     polling_center: string;
     stream_number: number;

@@ -29,7 +29,7 @@ import React, {useCallback, useState} from "react";
 import {router, useFocusEffect} from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {statusBarHeight} from "@/app/_utils/device/screenDimensions";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {
     BiometricUnlock,

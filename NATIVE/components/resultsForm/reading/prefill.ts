@@ -1,7 +1,7 @@
 import {voteDigits} from "../entry/voteCount.ts";
 
 /** The figures the server read one way; null leaves the box for the person. */
-export interface Prefill {
+interface Prefill {
     votes: Record<string, number | null>;
     rejected_votes: number | null;
     disputed_votes: number | null;
@@ -49,7 +49,7 @@ export interface Reading {
 }
 
 /** The boxes filled from a reading, and the boxes the person must fill. */
-export interface FilledBoxes {
+interface FilledBoxes {
     votes: Record<string, string>;
     rejectedVotes: string;
     disputedVotes: string;

@@ -98,7 +98,6 @@ export function ResultsTable({
     );
 }
 
-export default ResultsTable;
 
 const styles = StyleSheet.create({
     wrapper: {

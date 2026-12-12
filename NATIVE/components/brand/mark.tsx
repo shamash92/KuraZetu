@@ -14,7 +14,7 @@ const BAR_WIDTH = 56;
 const BAR_HEIGHT = 224;
 const STRIKE = "M108 376 L404 152";
 
-export const MARK_ASPECT = BOX_HEIGHT / BOX_WIDTH;
+const MARK_ASPECT = BOX_HEIGHT / BOX_WIDTH;
 
 /**
  * The tally gate: three bars and the strike. On a dark ground the bars are

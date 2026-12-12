@@ -14,10 +14,10 @@ import {OwnUpload, YourUpload} from "./YourUpload";
 import {ZoomableImage} from "./ZoomableImage";
 import {perk} from "@/app/_utils/colors";
 
-export type UploadTag = {code: string; label: string};
+type UploadTag = {code: string; label: string};
 
 /** Another person's upload: its photo and tags only, never its figures. */
-export type SharedUpload = {
+type SharedUpload = {
     id: string;
     mine: false;
     agrees_with: string | null;

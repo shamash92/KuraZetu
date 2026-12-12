@@ -18,10 +18,10 @@ export function shouldLock(
     return away >= (biometricUnlock ? BIOMETRIC_LOCK_AFTER_MS : PASSWORD_LOCK_AFTER_MS);
 }
 
-export type SessionCheck = "valid" | "expired" | "unreachable";
+type SessionCheck = "valid" | "expired" | "unreachable";
 
 // No response (null) or a server error keeps the stored token for a retry.
-export function sessionCheck(status: number | null): SessionCheck {
+function sessionCheck(status: number | null): SessionCheck {
     if (status === 200) return "valid";
     if (status === 401) return "expired";
     return "unreachable";

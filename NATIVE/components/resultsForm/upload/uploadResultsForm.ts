@@ -6,7 +6,7 @@ import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import type {DeviceFix} from "./deviceFix";
 import {fitPhoto} from "./fitPhoto";
 
-export interface ResultsFormUpload {
+interface ResultsFormUpload {
     token: string;
     stationCode: string;
     retakeOf?: string | null;

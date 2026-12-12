@@ -26,7 +26,7 @@ import {
 
 import {LumaThumbnail} from "./frameQuality";
 
-export interface DetectedDocument {
+interface DetectedDocument {
     /** How much of the frame the largest qualifying shape covers, 0..1. */
     areaFraction: number;
     /**

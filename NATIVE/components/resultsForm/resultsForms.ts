@@ -2,7 +2,7 @@
 
 import type {TLevelTabs} from "@/app/types";
 
-export interface ResultsForm {
+interface ResultsForm {
     /** The two digits the form's QR ends in, e.g. "37". */
     series: string;
     /** What the form is called on paper, e.g. "Form 37A". */

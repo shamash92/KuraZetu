@@ -2,7 +2,7 @@ import {File} from "expo-file-system";
 import {ImageManipulator, SaveFormat} from "expo-image-manipulator";
 
 /** The largest photo the server accepts. */
-export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 /** JPEG qualities tried in turn; the pixel count never changes. */
 const QUALITIES = [0.9, 0.8, 0.7, 0.6];

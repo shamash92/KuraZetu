@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
-export type SecureStoreKey =
+type SecureStoreKey =
     | "userID"
     | "userFirstName"
     | "userLastName"

@@ -8,10 +8,10 @@ import {perk} from "@/app/_utils/colors";
 import {router} from "expo-router";
 import {toTitleCase} from "@/app/_utils/toTitleCase";
 import {rememberStation} from "@/hooks/useStationInfo";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 
-export interface IPollingCenterInfo {
+interface IPollingCenterInfo {
     code: string;
     constituency: string;
     county: string;
@@ -22,7 +22,7 @@ export interface IPollingCenterInfo {
     is_outside_ward_boundary: boolean;
 }
 
-export interface IPollingStation {
+interface IPollingStation {
     code: string;
     date_created: string;
     date_modified: string;

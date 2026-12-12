@@ -45,7 +45,6 @@ export function FramingBracket({state}: {state: BracketState}) {
     );
 }
 
-export default FramingBracket;
 
 const CORNER = 52;
 const WEIGHT = 4;

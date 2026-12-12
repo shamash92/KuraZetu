@@ -82,7 +82,7 @@ type Quad = [Point, Point, Point, Point];
  */
 type PageTurn = "upright" | "upsideDown" | "clockwise" | "anticlockwise";
 
-export interface FormQrReading {
+interface FormQrReading {
     value: string | null;
     /** Which search found it, for debugging: a page turn or a window. */
     source: string;
@@ -310,7 +310,7 @@ async function scanRegion(
  * Read the Form 34A QR from a captured photo: first at the page's top-right
  * for each likely orientation, then by sliding window.
  */
-export async function readFormQr(
+async function readFormQr(
     scanner: BarcodeScanner,
     filePath: string,
 ): Promise<FormQrReading> {

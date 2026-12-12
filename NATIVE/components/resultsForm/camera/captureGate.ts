@@ -21,7 +21,7 @@ const MIN_PAGE_COVERAGE = 0.35;
 const MIN_PAGE_ASPECT = 0.45;
 const MAX_PAGE_ASPECT = 1.0;
 
-export type PageOutline = {
+type PageOutline = {
     areaFraction: number;
     aspectRatio: number;
 };
@@ -29,7 +29,7 @@ export type PageOutline = {
 /** The person's light setting; null when the phone has no torch. */
 export type LightSetting = "off" | "auto" | "on";
 
-export type GateReading = {
+type GateReading = {
     quality: FrameQuality;
     document: PageOutline | null;
     /** Camera time of the frame, in seconds. */
@@ -72,7 +72,7 @@ export type CaptureGateView = {
     torchOn: boolean;
 };
 
-export type CaptureGateResult = {
+type CaptureGateResult = {
     state: CaptureGateState;
     view: CaptureGateView;
     /** True only on the reading that made the frame ready. */

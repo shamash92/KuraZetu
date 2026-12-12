@@ -41,7 +41,7 @@ import {
     isFaceLabel,
     useBiometricLabel,
 } from "@/app/_utils/auth/biometricUnlock";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {useNetworkStatus} from "@/app/_utils/device/useNetworkStatus";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 
