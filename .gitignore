@@ -23,6 +23,7 @@ Thumbs.db
 .coverage
 .coverage.*
 .pytest_cache/
+.hypothesis/
 
 # pnpm's content-addressable store, written here when it cannot share the
 # global one. Regenerated on install.

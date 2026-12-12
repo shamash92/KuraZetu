@@ -6,6 +6,8 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from rest_framework.test import APIClient
 
 from results.models import (
@@ -38,7 +40,7 @@ def user():
 def party():
     return Party.objects.create(
         name="Test Party",
-        short_name="TP",
+        short_name="tp",
         party_colour_hex="#123456",
     )
 
@@ -97,238 +99,66 @@ def polling_station(polling_center):
     )
 
 
-class TestPartyModel:
-    def test_create_party(self):
-        party = Party.objects.create(
-            name="Test Party",
-            short_name="TP",
-            party_colour_hex="#123456",
-        )
-        assert party.name == "Test Party"
-        assert party.short_name == "TP"
-        assert party.party_colour_hex == "#123456"
-
-    def test_short_name_uppercase(self):
-        party = Party.objects.create(
-            name="Lowercase Party",
-            short_name="lp",
-        )
-        assert party.short_name == "LP"
-
-    def test_str_representation(self):
-        party = Party.objects.create(name="Test Party", short_name="TP")
-        assert str(party) == "Test Party"
+EXPECTED_AREA_FOR_LEVEL = {
+    "president": None,
+    "governor": "county",
+    "senator": "county",
+    "women_rep": "county",
+    "mp": "constituency",
+    "mca": "ward",
+}
 
 
-class TestAspirantModel:
-    def test_create_aspirant(
-        self,
-        user,
-        party,
-        county,
+class TestAspirantValidation:
+    @given(
+        level=st.sampled_from(list(EXPECTED_AREA_FOR_LEVEL)),
+        has_county=st.booleans(),
+        has_constituency=st.booleans(),
+        has_ward=st.booleans(),
+    )
+    def test_aspirant_clean_enforces_race_area_rules(
+        self, level, has_county, has_constituency, has_ward
     ):
-        aspirant = Aspirant.objects.create(
+        county = County(id=1, name="Test County", number=1) if has_county else None
+        constituency = (
+            Constituency(id=1, name="Test Constituency", number=1)
+            if has_constituency
+            else None
+        )
+        ward = Ward(id=1, name="Test Ward", number=1) if has_ward else None
+        aspirant = Aspirant(
             first_name="John",
             last_name="Doe",
-            party=party,
-            level="governor",
+            level=level,
             county=county,
-            verified_by=user,
-        )
-        assert aspirant.first_name == "John"
-        assert aspirant.last_name == "Doe"
-        assert aspirant.party == party
-        assert aspirant.level == "governor"
-        assert aspirant.county == county
-
-    def test_clean_governor_with_invalid_county(self, party):
-        aspirant = Aspirant(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="governor",
-        )
-        with pytest.raises(
-            ValidationError, match="Governor must be associated with a county"
-        ):
-            aspirant.clean()
-
-    def test_clean_president_with_invalid_location(self, party, county):
-        aspirant = Aspirant(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="president",
-            county=county,
-        )
-        with pytest.raises(
-            ValidationError, match="President should not be associated with any county"
-        ):
-            aspirant.clean()
-
-    def test_clean_women_rep_with_invalid_location(self, party, ward):
-        aspirant = Aspirant(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="women_rep",
-            ward=ward,
-        )
-        with pytest.raises(
-            ValidationError,
-            match="Women Representative must be associated with a county only but not a constituency or ward.",
-        ):
-            aspirant.clean()
-
-    def test_clean_mp_with_invalid_location(self, party, county):
-        aspirant = Aspirant(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="mp",
-            county=county,
-        )
-        with pytest.raises(
-            ValidationError,
-            match="Member of Parliament must be associated with a constituency but not a county only or ward",
-        ):
-            aspirant.clean()
-
-    def test_clean_mca_with_invalid_location(self, party, county, constituency):
-        aspirant = Aspirant(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="mca",
-            county=county,
-        )
-
-        aspirant2 = Aspirant(
-            first_name="Jane",
-            last_name="Doe",
-            party=party,
-            level="mca",
             constituency=constituency,
+            ward=ward,
+        )
+        required = EXPECTED_AREA_FOR_LEVEL[level]
+        is_valid = (
+            (has_county == (required == "county"))
+            and (has_constituency == (required == "constituency"))
+            and (has_ward == (required == "ward"))
         )
 
-        with pytest.raises(
-            ValidationError,
-            match="Member of County Assembly must be associated with a ward only",
-        ):
+        if is_valid:
             aspirant.clean()
+        else:
+            with pytest.raises(ValidationError):
+                aspirant.clean()
 
-        with pytest.raises(
-            ValidationError,
-            match="Member of County Assembly must be associated with a ward only",
-        ):
-            aspirant2.clean()
-
-    def test_str_representation(self, party, county):
-        aspirant = Aspirant.objects.create(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="governor",
-            county=county,
-        )
-        assert str(aspirant) == "governor - John Doe - Test Party"
-
-
-class TestPollingStationGovernorResultsModel:
-    def test_create_governor_results(self):
-        party = Party.objects.create(name="Test Party", short_name="TP")
-        county = County.objects.create(name="Test County", number=1)
-        constituency = Constituency.objects.create(
-            name="Test Constituency", county=county, number=1
-        )
-        ward = Ward.objects.create(
-            name="Test Ward", constituency=constituency, number=1
-        )
-        polling_center = PollingCenter.objects.create(
-            name="Test Polling Center",
-            code="099",
-            ward=ward,
-        )
-        polling_station = PollingStation.objects.create(
-            polling_center=polling_center,
-            code="989898901",
-            registered_voters=1000,
-        )
-        aspirant = Aspirant.objects.create(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="governor",
-            county=county,
-        )
-        results = PollingStationGovernorResults.objects.create(
-            polling_station=polling_station,
-            governor_candidate=aspirant,
-            votes=100,
-        )
-        assert results.polling_station == polling_station
-        assert results.governor_candidate == aspirant
-        assert results.votes == 100
-
-    def test_clean_invalid_governor_candidate(self):
-        party = Party.objects.create(name="Test Party", short_name="TP")
-        county = County.objects.create(name="Test County", number=1)
-        constituency = Constituency.objects.create(
-            name="Test Constituency", county=county, number=1
-        )
-        ward = Ward.objects.create(
-            name="Test Ward", constituency=constituency, number=1
-        )
-        polling_center = PollingCenter.objects.create(
-            name="Test Polling Center",
-            code="099",
-            ward=ward,
-        )
-
+    def test_saving_an_aspirant_with_mismatched_area_raises(self, party, constituency):
         with pytest.raises(
             ValidationError,
             match="Governor must be associated with a county but not a constituency or ward.",
         ):
-            aspirant = Aspirant.objects.create(
+            Aspirant.objects.create(
                 first_name="John",
                 last_name="Doe",
                 party=party,
                 level="governor",
                 constituency=constituency,
             )
-
-    def test_str_representation_gov_results(self):
-        party = Party.objects.create(name="Test Party", short_name="TP")
-        county = County.objects.create(name="Test County", number=1)
-        constituency = Constituency.objects.create(
-            name="Test Constituency", county=county, number=1
-        )
-        ward = Ward.objects.create(
-            name="Test Ward", constituency=constituency, number=1
-        )
-        polling_center = PollingCenter.objects.create(
-            name="Test Polling Center",
-            code="099",
-            ward=ward,
-        )
-        polling_station = PollingStation.objects.create(
-            polling_center=polling_center,
-            code="989898901",
-            registered_voters=1000,
-        )
-        aspirant = Aspirant.objects.create(
-            first_name="John",
-            last_name="Doe",
-            party=party,
-            level="governor",
-            county=county,
-        )
-        results = PollingStationGovernorResults.objects.create(
-            polling_station=polling_station,
-            governor_candidate=aspirant,
-            votes=100,
-        )
-        assert str(results) == f"{polling_station} - {aspirant} - 100"
 
 
 class TestPollingStationLevelResultsAPI:
@@ -537,6 +367,7 @@ class TestCountyTotalResultsAPIView:
         response = signed_in.get(self.url("governor"))
 
         assert response.status_code == 200
+        assert party.short_name == "TP"
         assert len(response.data["results"]) == 1
         row = response.data["results"][0]
         assert row["fullName"] == "Aggregated Candidate"

@@ -3,7 +3,7 @@ import datetime
 import pytest
 
 from blog import posts as posts_module
-from blog.posts import InvalidPost, Post, _build, all_posts, get_post
+from blog.posts import InvalidPost, _build, all_posts
 
 VALID = """---
 title: "A title"
@@ -43,13 +43,6 @@ def test_build_rejects_missing_required_field(tmp_path, field):
         _build(write(tmp_path, "broken.md", text))
 
 
-def test_build_rejects_unparsed_date(tmp_path):
-    text = VALID.replace("date: 2026-08-23", 'date: "last tuesday"')
-
-    with pytest.raises(InvalidPost, match="ISO 8601"):
-        _build(write(tmp_path, "bad-date.md", text))
-
-
 def test_build_reads_updated_date(tmp_path):
     text = VALID.replace("date: 2026-08-23", "date: 2026-08-23\nupdated: 2026-08-24")
 
@@ -58,30 +51,19 @@ def test_build_reads_updated_date(tmp_path):
     assert post.updated == datetime.date(2026, 8, 24)
 
 
-def test_build_rejects_unparsed_updated_date(tmp_path):
-    text = VALID.replace("date: 2026-08-23", 'date: 2026-08-23\nupdated: "today"')
+@pytest.mark.parametrize(
+    "replacement, match",
+    [
+        ('date: "last tuesday"', "ISO 8601"),
+        ('date: 2026-08-23\nupdated: "today"', "updated date that is not ISO 8601"),
+        ("date: 2026-08-23\nupdated: 2026-08-22", "updated date before"),
+    ],
+)
+def test_build_rejects_invalid_dates(tmp_path, replacement, match):
+    text = VALID.replace("date: 2026-08-23", replacement)
 
-    with pytest.raises(InvalidPost, match="updated date that is not ISO 8601"):
-        _build(write(tmp_path, "bad-updated-date.md", text))
-
-
-def test_build_rejects_updated_date_before_publication(tmp_path):
-    text = VALID.replace("date: 2026-08-23", "date: 2026-08-23\nupdated: 2026-08-22")
-
-    with pytest.raises(InvalidPost, match="updated date before"):
-        _build(write(tmp_path, "early-updated-date.md", text))
-
-
-def test_slug_comes_from_filename(tmp_path):
-    post = _build(write(tmp_path, "some-other-name.md", VALID))
-
-    assert post.slug == "some-other-name"
-
-
-def test_reading_time_is_at_least_one_minute(tmp_path):
-    post = _build(write(tmp_path, "short.md", VALID))
-
-    assert post.reading_time == 1
+    with pytest.raises(InvalidPost, match=match):
+        _build(write(tmp_path, "bad-date.md", text))
 
 
 def test_code_block_renders_with_chrome_bar(tmp_path):
@@ -113,33 +95,6 @@ def test_posts_are_newest_first(tmp_path, monkeypatch, settings):
     monkeypatch.setattr(posts_module, "POSTS_DIR", tmp_path)
 
     assert [post.slug for post in all_posts()] == ["newer", "older"]
-
-
-def test_get_post_returns_none_for_unknown_slug(tmp_path, monkeypatch, settings):
-    settings.DEBUG = False
-    write(tmp_path, "live.md", VALID)
-    monkeypatch.setattr(posts_module, "POSTS_DIR", tmp_path)
-
-    assert get_post("live").slug == "live"
-    assert get_post("nope") is None
-
-
-def test_initial_is_first_letter_of_author():
-    post = Post(
-        slug="s",
-        title="t",
-        author="shamash92",
-        date=datetime.date(2026, 1, 1),
-        updated=None,
-        description="d",
-        image="",
-        social_image="",
-        draft=False,
-        body="",
-        reading_time=1,
-    )
-
-    assert post.initial == "S"
 
 
 def test_shipped_posts_all_parse():

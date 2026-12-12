@@ -21,6 +21,7 @@ djangorestframework_gis
 drf-spectacular
 drf-spectacular-sidecar
 gunicorn
+hypothesis==6.173.0
 isort==6.0.1
 markdown
 openpyxl

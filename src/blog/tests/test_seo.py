@@ -8,6 +8,9 @@ from django.core.cache import cache
 from django.urls import reverse
 
 import pytest
+from hypothesis import HealthCheck, given
+from hypothesis import settings as hypothesis_settings
+from hypothesis import strategies as st
 
 from blog import posts as posts_module
 
@@ -87,7 +90,13 @@ def test_feed_is_valid_xml_and_lists_only_published_posts(
     assert titles == ["A shipped title"]
 
 
-def test_detail_has_absolute_social_and_canonical_metadata(client, posts_dir):
+def test_detail_has_social_canonical_json_ld_and_feed_discovery(client, posts_dir):
+    list_response = client.get(reverse("blog:list"))
+    assert (
+        '<link rel="alternate" type="application/rss+xml" '
+        'title="Kura Zetu Blog" href="/blog/feed.xml" />'
+    ) in list_response.content.decode()
+
     response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
 
     assert response.status_code == 200
@@ -101,87 +110,68 @@ def test_detail_has_absolute_social_and_canonical_metadata(client, posts_dir):
     assert f'<meta name="twitter:url" content="{canonical}" />' in content
     assert '<meta property="og:type" content="website" />' not in content
 
-
-def test_detail_uses_post_image_in_social_metadata(client, posts_dir):
-    path = posts_dir / "a-shipped-title.md"
-    path.write_text(VALID.replace("---\nBody", "image: blog/card.png\n---\nBody"))
-
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert (
-        '<meta property="og:image" '
-        'content="http://testserver/static/blog/card.png" />'
-    ) in response.content.decode()
-
-
-def test_detail_prefers_social_image_over_post_image(client, posts_dir):
-    path = posts_dir / "a-shipped-title.md"
-    path.write_text(
-        VALID.replace(
-            "---\nBody",
-            (
-                "image: blog/hero.png\n"
-                "social_image: blog/social-card.png\n"
-                "---\nBody"
-            ),
-        )
-    )
-
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert (
-        '<meta property="og:image" '
-        'content="http://testserver/static/blog/social-card.png" />'
-    ) in response.content.decode()
-
-
-def test_detail_uses_configured_default_social_image(client, posts_dir, settings):
-    settings.DEFAULT_SOCIAL_IMAGE = "https://cdn.example.test/blog/card.png"
-
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert (
-        '<meta property="og:image" '
-        'content="https://cdn.example.test/blog/card.png" />'
-    ) in response.content.decode()
-
-
-def test_detail_resolves_default_social_image_from_static_storage(
-    client, posts_dir, settings
-):
-    settings.DEFAULT_SOCIAL_IMAGE = "blog/images/social-default.png"
-
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    assert (
-        '<meta property="og:image" '
-        'content="http://testserver/static/blog/images/social-default.png" />'
-    ) in response.content.decode()
-
-
-def test_default_social_image_exists(settings):
-    assert finders.find(settings.DEFAULT_SOCIAL_IMAGE) is not None
-
-
-def test_detail_has_article_json_ld(client, posts_dir):
-    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
-
-    match = re.search(
-        r'<script type="application/ld\+json">(.*?)</script>',
-        response.content.decode(),
-    )
+    match = re.search(r'<script type="application/ld\+json">(.*?)</script>', content)
     assert match is not None
     article = json.loads(match.group(1))
     assert article["@type"] == "Article"
     assert article["headline"] == "A shipped title"
     assert article["datePublished"] == "2026-08-23"
     assert article["author"]["name"] == "shamash92"
-    assert article["mainEntityOfPage"]["@id"] == (
-        "http://testserver/blog/a-shipped-title/"
+    assert article["mainEntityOfPage"]["@id"] == canonical
+
+
+@pytest.mark.parametrize(
+    "frontmatter_extra, default_social_image, expected_og_image",
+    [
+        (
+            "image: blog/card.png\n",
+            None,
+            "http://testserver/static/blog/card.png",
+        ),
+        (
+            "image: blog/hero.png\nsocial_image: blog/social-card.png\n",
+            None,
+            "http://testserver/static/blog/social-card.png",
+        ),
+        (
+            "",
+            "https://cdn.example.test/blog/card.png",
+            "https://cdn.example.test/blog/card.png",
+        ),
+        (
+            "",
+            "blog/images/social-default.png",
+            "http://testserver/static/blog/images/social-default.png",
+        ),
+    ],
+)
+def test_detail_selects_og_image(
+    client,
+    posts_dir,
+    settings,
+    frontmatter_extra,
+    default_social_image,
+    expected_og_image,
+):
+    if default_social_image is not None:
+        settings.DEFAULT_SOCIAL_IMAGE = default_social_image
+    if frontmatter_extra:
+        path = posts_dir / "a-shipped-title.md"
+        path.write_text(VALID.replace("---\nBody", f"{frontmatter_extra}---\nBody"))
+
+    response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
+
+    assert (
+        f'<meta property="og:image" content="{expected_og_image}" />'
+        in response.content.decode()
     )
 
 
-def test_detail_exposes_updated_date(client, posts_dir):
+def test_default_social_image_exists(settings):
+    assert finders.find(settings.DEFAULT_SOCIAL_IMAGE) is not None
+
+
+def test_detail_shows_and_exposes_updated_date(client, posts_dir):
     path = posts_dir / "a-shipped-title.md"
     path.write_text(
         VALID.replace("date: 2026-08-23", "date: 2026-08-23\nupdated: 2026-08-24")
@@ -190,27 +180,52 @@ def test_detail_exposes_updated_date(client, posts_dir):
     response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
 
     content = response.content.decode()
+    assert 'Updated <time datetime="2026-08-24">24 Aug 2026</time>' in content
     assert '<meta property="article:modified_time" content="2026-08-24" />' in content
     match = re.search(r'<script type="application/ld\+json">(.*?)</script>', content)
     assert match is not None
     assert json.loads(match.group(1))["dateModified"] == "2026-08-24"
 
 
-def test_article_json_ld_escapes_script_closing_tags(client, posts_dir):
+@hypothesis_settings(
+    max_examples=25,
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(
+    before=st.text(
+        alphabet=st.characters(
+            min_codepoint=32,
+            max_codepoint=126,
+            blacklist_characters='"\\',
+        ),
+        max_size=16,
+    ),
+    after=st.text(
+        alphabet=st.characters(
+            min_codepoint=32,
+            max_codepoint=126,
+            blacklist_characters='"\\',
+        ),
+        max_size=16,
+    ),
+)
+def test_article_json_ld_escapes_script_closing_tags(client, posts_dir, before, after):
+    cache.clear()
+    title = f"{before}</script>{after}"
     path = posts_dir / "a-shipped-title.md"
-    path.write_text(VALID.replace("A shipped title", "A </script> title"))
+    path.write_text(
+        VALID.replace('"A shipped title"', json.dumps(title, ensure_ascii=False))
+    )
 
     response = client.get(reverse("blog:detail", args=["a-shipped-title"]))
 
     content = response.content.decode()
-    assert r"A \u003C/script\u003E title" in content
-    assert "A </script> title" not in content
-
-
-def test_blog_pages_advertise_the_feed(client, posts_dir):
-    response = client.get(reverse("blog:list"))
-
-    assert (
-        '<link rel="alternate" type="application/rss+xml" '
-        'title="Kura Zetu Blog" href="/blog/feed.xml" />'
-    ) in response.content.decode()
+    match = re.search(
+        r'<script type="application/ld\+json">(.*?)</script>',
+        content,
+        re.DOTALL,
+    )
+    assert match is not None
+    raw_json = match.group(1)
+    assert "</script>" not in raw_json.lower()
+    assert json.loads(raw_json)["headline"] == title
