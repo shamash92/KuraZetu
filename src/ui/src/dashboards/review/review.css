@@ -118,6 +118,10 @@
   .rv-main {
     display: none;
   }
+
+  .rv-main.rv-main-any {
+    display: block;
+  }
 }
 
 .rv h1 {

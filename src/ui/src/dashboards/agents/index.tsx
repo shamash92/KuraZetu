@@ -1,8 +1,11 @@
 import React, {useCallback, useEffect, useMemo, useState} from "react";
 import cookie from "react-cookies";
 import {createColumnHelper, useTable} from "@tanstack/react-table";
-import {UserPlus} from "lucide-react";
+import {History, Mail, SlidersHorizontal, UserPlus} from "lucide-react";
 
+import {Button} from "@/src/@/components/ui/button";
+import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from "@/src/@/components/ui/sheet";
+import {Textarea} from "@/src/@/components/ui/textarea";
 import {Shell} from "../review";
 import "../review/review.css";
 import {DataTable, PAGE_SIZE, type Features, features} from "../review/table";
@@ -11,9 +14,10 @@ import "./agents.css";
 type Place = {id: number; name: string} | null;
 type Agent = {id: number; phone: string; registered_at: string; county: Place; constituency: Place; ward: Place};
 type Refused = {phone: string; reason: string; at?: string};
+type Invitation = {phone: string; status: "open" | "declined" | "expired"; at: string};
 type Listing =
     | {representative: false}
-    | {representative: true; party: string; agents: Agent[]; refused: Refused[]};
+    | {representative: true; party: string; agents: Agent[]; invitations: Invitation[]; refused: Refused[]};
 
 const API = "/api/results/agents/";
 const LEVELS = ["county", "constituency", "ward"] as const;
@@ -43,6 +47,19 @@ const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined,
 
 const agentColumn = createColumnHelper<Features, Agent>();
 const refusedColumn = createColumnHelper<Features, Refused>();
+const invitationColumn = createColumnHelper<Features, Invitation>();
+
+const STATUS_NAMES: Record<Invitation["status"], string> = {
+    open: "Waiting for an answer",
+    declined: "Declined",
+    expired: "Expired after 14 days",
+};
+
+const invitationColumns = invitationColumn.columns([
+    invitationColumn.accessor("phone", {header: "Number", enableSorting: false}),
+    invitationColumn.accessor("status", {header: "Status", cell: ({getValue}) => STATUS_NAMES[getValue()]}),
+    invitationColumn.accessor("at", {header: "Date", cell: ({getValue}) => day(getValue())}),
+]);
 
 const refusedColumns = refusedColumn.columns([
     refusedColumn.accessor("phone", {header: "Number", enableSorting: false}),
@@ -50,13 +67,11 @@ const refusedColumns = refusedColumn.columns([
     refusedColumn.accessor((row) => row.at ?? "", {id: "at", header: "Submitted", cell: ({getValue}) => day(getValue())}),
 ]);
 
-/** A party representative registers, finds and revokes the party's agents. */
+/** A party representative invites, finds and revokes the party's agents. */
 export default function PartyAgents() {
     const [listing, setListing] = useState<Listing | null>(null);
-    const [numbers, setNumbers] = useState("");
+    const [showFilters, setShowFilters] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [latest, setLatest] = useState<{approved: string[]; refused: Refused[]} | null>(null);
-    const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState<number | null>(null);
     const [query, setQuery] = useState("");
     const [filters, setFilters] = useState<Record<Level, string>>({county: "", constituency: "", ward: ""});
@@ -66,10 +81,15 @@ export default function PartyAgents() {
         ward: new Map(),
     });
 
-    const load = useCallback(() => {
+    const [revision, setRevision] = useState(0);
+    const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+    useEffect(() => {
+        let current = true;
         const params = new URLSearchParams({q: query, ...filters});
         send<Listing>(`${API}?${params}`)
             .then((data) => {
+                if (!current) return;
                 setListing(data);
                 // Filter choices come from the unfiltered list, so picking one keeps the others.
                 if (data?.representative && !query && !filters.county && !filters.constituency && !filters.ward) {
@@ -86,10 +106,13 @@ export default function PartyAgents() {
                     setPlaces(found);
                 }
             })
-            .catch((problem: Error) => setError(problem.message));
-    }, [query, filters]);
-
-    useEffect(load, [load]);
+            .catch((problem: Error) => {
+                if (current) setError(problem.message);
+            });
+        return () => {
+            current = false;
+        };
+    }, [query, filters, revision]);
 
     const revoke = useCallback(
         async (agent: Agent) => {
@@ -97,12 +120,12 @@ export default function PartyAgents() {
             try {
                 await send(`${API}${agent.id}/revoke/`, {});
                 setConfirming(null);
-                load();
+                reload();
             } catch (problem) {
                 setError((problem as Error).message);
             }
         },
-        [load],
+        [reload],
     );
 
     const agentColumns = useMemo(
@@ -149,6 +172,12 @@ export default function PartyAgents() {
         getRowId: (row) => String(row.id),
         initialState: {sorting: [{id: "registered_at", desc: true}], pagination: {pageIndex: 0, pageSize: PAGE_SIZE}},
     });
+    const invitationsTable = useTable({
+        features,
+        columns: invitationColumns,
+        data: representative?.invitations ?? [],
+        initialState: {pagination: {pageIndex: 0, pageSize: PAGE_SIZE}},
+    });
     const refusedTable = useTable({
         features,
         columns: refusedColumns,
@@ -170,19 +199,150 @@ export default function PartyAgents() {
             </Shell>
         );
 
+    const activeFilters = Object.values(filters).filter(Boolean).length;
+    const filtered = Boolean(query || activeFilters);
+
+    return (
+        <Shell title="Party agents" wide>
+            <section className="ag">
+                <header className="rv-home-head">
+                    <h1>{representative.party} agents</h1>
+                    <div className="rv-home-actions">
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <Button variant="outline">
+                                    <Mail aria-hidden="true" /> Invitations
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent className="overflow-y-auto p-6 sm:max-w-2xl">
+                                <SheetHeader className="p-0 pr-10">
+                                    <SheetTitle>Invitations</SheetTitle>
+                                    <SheetDescription>
+                                        Numbers that have not accepted yet. Phone numbers are masked.
+                                    </SheetDescription>
+                                </SheetHeader>
+                                {representative.invitations.length ? (
+                                    <div className="ag-single-page">
+                                        <DataTable table={invitationsTable} label="Invitations" />
+                                    </div>
+                                ) : (
+                                    <p>No open, declined or expired invitations.</p>
+                                )}
+                            </SheetContent>
+                        </Sheet>
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <Button variant="outline">
+                                    <History aria-hidden="true" /> Refused numbers
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent className="overflow-y-auto p-6 sm:max-w-2xl">
+                                <SheetHeader className="p-0 pr-10">
+                                    <SheetTitle>Refused numbers</SheetTitle>
+                                    <SheetDescription>Up to 100 recent submissions. Phone numbers are masked.</SheetDescription>
+                                </SheetHeader>
+                                {representative.refused.length ? (
+                                    <div className="ag-single-page">
+                                        <DataTable table={refusedTable} label="Refused numbers" />
+                                    </div>
+                                ) : (
+                                    <p>No refused numbers yet.</p>
+                                )}
+                            </SheetContent>
+                        </Sheet>
+                        <Sheet>
+                            <SheetTrigger asChild>
+                                <Button variant="secondary">
+                                    <UserPlus aria-hidden="true" /> Add agents
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent className="overflow-y-auto p-6 sm:max-w-md">
+                                <AddAgents onAdded={reload} />
+                            </SheetContent>
+                        </Sheet>
+                    </div>
+                </header>
+                {error ? <p className="rv-error" role="alert">{error}</p> : null}
+                <div className="rv-applications-tools">
+                    <input
+                        className="rv-applications-filter"
+                        type="search"
+                        placeholder="Search by phone number"
+                        aria-label="Search by phone number"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                    />
+                    <Button variant="outline" size="sm" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+                        <SlidersHorizontal aria-hidden="true" /> Location filters
+                        {activeFilters ? ` (${activeFilters})` : null}
+                    </Button>
+                    {filtered ? (
+                        <button className="ag-text" onClick={() => {
+                            setFilters({county: "", constituency: "", ward: ""});
+                            setQuery("");
+                        }}>
+                            Clear all
+                        </button>
+                    ) : null}
+                    <span className="ag-count">
+                        {representative.agents.length} {representative.agents.length === 1 ? "agent" : "agents"}
+                    </span>
+                </div>
+                {showFilters ? (
+                    <div className="ag-filters">
+                        {LEVELS.map((level) => (
+                            <select
+                                key={level}
+                                className="ag-select"
+                                aria-label={`Filter by ${level}`}
+                                value={filters[level]}
+                                onChange={(event) => setFilters({...filters, [level]: event.target.value})}
+                            >
+                                <option value="">{LEVEL_NAMES[level]}</option>
+                                {Array.from(places[level]).map(([id, name]) => (
+                                    <option key={id} value={id}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        ))}
+                    </div>
+                ) : null}
+                {representative.agents.length ? (
+                    <div className={representative.agents.length <= PAGE_SIZE ? "ag-single-page" : undefined}>
+                        <DataTable table={agentsTable} label="Approved agents" />
+                    </div>
+                ) : (
+                    <p className="ag-empty">
+                        {filtered
+                            ? "No agents match this search."
+                            : "No agents yet. Select Add agents to send invitations by SMS."}
+                    </p>
+                )}
+            </section>
+        </Shell>
+    );
+}
+
+function AddAgents({onAdded}: {onAdded: () => void}) {
+    const [numbers, setNumbers] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [latest, setLatest] = useState<{invited: string[]; refused: Refused[]} | null>(null);
+    const [busy, setBusy] = useState(false);
+
     const register = async (event: React.FormEvent) => {
         event.preventDefault();
         setError(null);
         const phones = numbers
-            .split(/[\s,;]+/)
-            .map((n) => n.trim())
+            .split(/[\n,;]+/)
+            .map((n) => n.replace(/\s/g, ""))
             .filter(Boolean);
         if (!phones.length) return;
         setBusy(true);
         try {
             setLatest(await send(API, {phones}));
             setNumbers("");
-            load();
+            onAdded();
         } catch (problem) {
             setError((problem as Error).message);
         } finally {
@@ -190,104 +350,47 @@ export default function PartyAgents() {
         }
     };
 
-    const filtered = Boolean(query || filters.county || filters.constituency || filters.ward);
-
     return (
-        <Shell title="Party agents" wide>
-            <section className="ag">
-                <header className="rv-home-head">
-                    <h1>{representative.party} agents</h1>
-                    {!filtered ? (
-                        <p className="ag-count">
-                            <strong>{representative.agents.length}</strong>{" "}
-                            {representative.agents.length === 1 ? "agent" : "agents"}
+        <form onSubmit={register} className="flex flex-col gap-4">
+            <SheetHeader className="p-0 pr-10">
+                <SheetTitle>Add agents</SheetTitle>
+                <SheetDescription>
+                    Each number gets an SMS invitation and becomes an agent after accepting it. Enter one per line or
+                    separate them with commas.
+                </SheetDescription>
+            </SheetHeader>
+            <label className="font-semibold" htmlFor="agent-numbers">Phone numbers</label>
+            <Textarea
+                id="agent-numbers"
+                rows={7}
+                value={numbers}
+                disabled={busy}
+                onChange={(event) => {
+                    setNumbers(event.target.value);
+                    setLatest(null);
+                }}
+            />
+            <Button type="submit" variant="secondary" disabled={busy || !/[^\s,;]/.test(numbers)}>
+                <UserPlus aria-hidden="true" /> {busy ? "Sending…" : "Send invitations"}
+            </Button>
+            {error ? <p role="alert">{error}</p> : null}
+            <div role="status">
+                {latest ? (
+                    <>
+                        <p className="font-bold">
+                            Invited {latest.invited.length}. Refused {latest.refused.length}.
                         </p>
-                    ) : null}
-                </header>
-                {error ? <p className="rv-error">{error}</p> : null}
-
-                <div className="ag-layout">
-                    <form className="ag-add" onSubmit={register}>
-                        <h2>
-                            <label htmlFor="agent-numbers">Add agents by phone number</label>
-                        </h2>
-                        <p className="rv-quiet">
-                            One number per line or separated by commas. Each needs a verified Kura Zetu account.
-                        </p>
-                        <textarea
-                            id="agent-numbers"
-                            rows={7}
-                            placeholder={"0712 345 678\n0798 765 432"}
-                            value={numbers}
-                            onChange={(event) => setNumbers(event.target.value)}
-                        />
-                        <button type="submit" className="rv-action ag-submit" disabled={busy || !numbers.trim()}>
-                            <UserPlus aria-hidden="true" size={20} />
-                            Add agents
-                        </button>
-                        {latest ? (
-                            <div className="ag-result" aria-live="polite">
-                                <p className="ag-added">
-                                    Added {latest.approved.length}. Refused {latest.refused.length}.
-                                </p>
-                                {latest.refused.length ? (
-                                    <ul className="ag-refused">
-                                        {latest.refused.map((row, index) => (
-                                            <li key={`${row.phone}-${index}`}>
-                                                <strong>{row.phone}</strong>
-                                                {row.reason}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : null}
-                            </div>
-                        ) : null}
-                    </form>
-
-                    <div className="ag-list">
-                        <div className="rv-applications-tools ag-tools">
-                            <input
-                                className="rv-applications-filter"
-                                type="search"
-                                placeholder="Search by phone number"
-                                aria-label="Search by phone number"
-                                value={query}
-                                onChange={(event) => setQuery(event.target.value)}
-                            />
-                            {LEVELS.map((level) => (
-                                <select
-                                    key={level}
-                                    className="ag-select"
-                                    aria-label={`Filter by ${level}`}
-                                    value={filters[level]}
-                                    onChange={(event) => setFilters({...filters, [level]: event.target.value})}
-                                >
-                                    <option value="">{LEVEL_NAMES[level]}</option>
-                                    {Array.from(places[level]).map(([id, name]) => (
-                                        <option key={id} value={id}>
-                                            {name}
-                                        </option>
-                                    ))}
-                                </select>
+                        <ul className="divide-y text-sm">
+                            {latest.refused.map((row, index) => (
+                                <li key={index} className="py-3">
+                                    <strong className="block">{row.phone}</strong>
+                                    {row.reason}
+                                </li>
                             ))}
-                        </div>
-                        {representative.agents.length ? (
-                            <DataTable table={agentsTable} label="Approved agents" />
-                        ) : (
-                            <p className="ag-empty">
-                                {filtered ? "No agents match this search." : "No agents yet. Add their numbers on the left."}
-                            </p>
-                        )}
-                    </div>
-                </div>
-
-                {representative.refused.length ? (
-                    <section className="ag-history">
-                        <h2>Refused numbers</h2>
-                        <DataTable table={refusedTable} label="Refused numbers" />
-                    </section>
+                        </ul>
+                    </>
                 ) : null}
-            </section>
-        </Shell>
+            </div>
+        </form>
     );
 }

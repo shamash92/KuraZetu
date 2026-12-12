@@ -292,12 +292,21 @@ export function LandingNav({current}: {current?: NavSection} = {}) {
         enabled: Boolean(isAuthenticated),
         ...shortCache,
     });
+    const invitations = useQuery({
+        queryKey: ["agent-invitations"],
+        queryFn: ({signal}) =>
+            fetchDashboard<{invitations: {id: number}[]}>("/api/results/agents/invitations/", signal),
+        enabled: Boolean(isAuthenticated),
+        ...shortCache,
+    });
     const dashboard = list.data?.dashboards[0];
+    const invited = Boolean(invitations.data?.invitations?.length);
     const agents = context.data?.agents_url;
     const reviews = context.data?.reviews_url;
 
     return <Navbar items={siteNavigationItems(current)} actions={isAuthenticated ? (
-        <>{agents && <Button asChild variant="outline"><a href={agents}>Party agents</a></Button>}
+        <>{invited && <Button asChild><a href="/ui/invitation/">Agent invitation</a></Button>}
+        {agents && <Button asChild variant="outline"><a href={agents}>Party agents</a></Button>}
         {reviews && <Button asChild variant="outline"><a href={reviews}>Reviews</a></Button>}
         {dashboard && <Button asChild><a href={dashboard.url}>Your dashboard</a></Button>}
         <Button asChild variant="outline"><a href="/accounts/logout/">Log out</a></Button></>
