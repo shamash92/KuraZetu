@@ -20,7 +20,7 @@ from results.races import station_results_cache_key
 
 User = get_user_model()
 
-TAG = "Uploaded by a party agent. Not yet confirmed by someone else."
+TAG = "Uploaded by a party agent. Not yet verified by someone else."
 
 
 def representative_of(account):

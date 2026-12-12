@@ -54,10 +54,11 @@ def test_a_representative_registers_agents_with_verified_accounts_only(
     )
 
     assert response.data["approved"] == ["+254700800002"]
-    assert response.data["refused"][0]["phone"] == "0700800003"
+    assert response.data["refused"][0]["phone"] == "0700800XXX"
     listing = representative.get("/api/results/agents/").data
     assert [a["phone"] for a in listing["agents"]] == ["+254700800002"]
     assert listing["refused"][0]["reason"].startswith("No account")
+    assert listing["refused"][0]["phone"] == "0700800XXX"
 
 
 def test_an_account_without_a_grant_sees_no_agents():
@@ -104,3 +105,13 @@ def test_revoking_an_agent_hides_their_unconfirmed_upload(
     representative.post(f"/api/results/agents/{approved.pk}/revoke/")
 
     assert public(station)["tagged"] == []
+
+
+def test_only_a_representative_gets_the_agents_link(representative):
+    assert (
+        representative.get("/api/results/dashboard/").data["agents_url"]
+        == "/ui/agents/"
+    )
+    other = APIClient()
+    other.force_authenticate(verified("+254700800009"))
+    assert other.get("/api/results/dashboard/").data["agents_url"] is None

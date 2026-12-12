@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
+from accounts.models import mask_phone_number
 from results import agents
 from results.models import ApprovedAgent, RefusedAgentNumber
 
@@ -78,7 +79,11 @@ class AgentsView(RepresentativeView):
                     for agent in found[:500]
                 ],
                 "refused": [
-                    {"phone": r.phone_number, "reason": r.reason, "at": r.submitted_at}
+                    {
+                        "phone": mask_phone_number(r.phone_number),
+                        "reason": r.reason,
+                        "at": r.submitted_at,
+                    }
                     for r in refused
                 ],
             }
@@ -92,6 +97,9 @@ class AgentsView(RepresentativeView):
         approved, refused = agents.register(
             self.representative, data.validated_data["phones"]
         )
+        # A refused number belongs to someone who is not this party's agent.
+        for row in refused:
+            row["phone"] = mask_phone_number(row["phone"])
         return Response({"approved": approved, "refused": refused})
 
 
