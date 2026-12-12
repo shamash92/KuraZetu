@@ -5,7 +5,7 @@ hold."""
 from django.core.cache import cache
 from django.db import transaction
 
-from results import review
+from results import observations, review
 from results.location import COUNTABLE
 from results.models import (
     Aspirant,
@@ -181,6 +181,7 @@ def refresh(station, race_key):
             latest.tallies,
             latest.published,
         ) == (state, tallies, published):
+            observations.sync(station, race_key)
             return latest
         record = ResultState.objects.create(
             polling_station=station,
@@ -206,6 +207,7 @@ def refresh(station, race_key):
                 ]
             ):
                 review.add_item(upload, ReviewItem.DIFFERENT_READING)
+        observations.sync(station, race_key)
     key = station_results_cache_key(race_key, station.code)
     cache.delete(key)
     if transaction.get_connection().in_atomic_block:

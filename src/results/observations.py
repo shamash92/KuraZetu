@@ -1,7 +1,17 @@
 """Private form observations. Never add them to tally support or public payloads."""
 
-from results import confirmation, reading
-from results.models import MachineCheck, ResultUpload, Review
+from django.conf import settings
+from django.utils import timezone
+
+from results import confirmation, reading, review
+from results.models import MachineCheck, ResultFlag, ResultUpload, Review, ReviewItem
+from stations.models import PollingStation
+
+# The labels of flags() that are saved, and the kind each is saved as.
+SAVED = {
+    "Arithmetic": ResultFlag.ARITHMETIC,
+    "Visible figure change": ResultFlag.ALTERATION,
+}
 
 
 def _figure(field):
@@ -88,18 +98,7 @@ def flags(station, race):
             > station.registered_voters
         ):
             found.add("Arithmetic")
-        ids = {s["id"] for s in tally["supports"] if s["kind"] == confirmation.PERSON}
-        review_ids = [
-            s["id"] for s in tally["supports"] if s["kind"] == confirmation.REVIEWER
-        ]
-        ids.update(
-            Review.objects.filter(pk__in=review_ids).values_list(
-                "item__upload_id", flat=True
-            )
-        )
-        for upload in ResultUpload.objects.filter(
-            pk__in=ids, is_current=True, review_excluded=False
-        ):
+        for upload in _supporting(tally):
             source, answers = for_photo(upload)
             if source == "Reviewer" and answers.get("figure_changed") == "yes":
                 found.add("Visible figure change")
@@ -110,3 +109,95 @@ def flags(station, race):
                 if type(value) is int and value != total:
                     found.add("Arithmetic")
     return sorted(found)
+
+
+def _supporting(tally):
+    """The current photos behind a tally: its person uploads and the photos
+    its reviewers read."""
+    ids = {s["id"] for s in tally["supports"] if s["kind"] == confirmation.PERSON}
+    review_ids = [
+        s["id"] for s in tally["supports"] if s["kind"] == confirmation.REVIEWER
+    ]
+    ids.update(
+        Review.objects.filter(pk__in=review_ids).values_list(
+            "item__upload_id", flat=True
+        )
+    )
+    return ResultUpload.objects.filter(
+        pk__in=ids, is_current=True, review_excluded=False
+    )
+
+
+def sync(station, race):
+    """Raise and withdraw the saved flags to match the current evidence. Run
+    inside the transaction that holds the station's lock."""
+    now = timezone.now()
+    found = {SAVED[label] for label in flags(station, race) if label in SAVED}
+    saved = {
+        flag.kind: flag
+        for flag in ResultFlag.objects.filter(polling_station=station, race=race)
+    }
+    for kind in SAVED.values():
+        flag = saved.get(kind)
+        up = flag is not None and flag.withdrawn_at is None
+        if kind in found and not up:
+            _raise(station, race, kind, flag, now)
+            if kind == ResultFlag.ARITHMETIC:
+                record = confirmation.current(station, race)
+                for tally in confirmation.confirmed_tallies(record):
+                    for upload in _supporting(tally):
+                        review.add_item(upload, ReviewItem.ARITHMETIC)
+        elif up and kind not in found:
+            flag.withdrawn_at = now
+            flag.save(update_fields=["withdrawn_at"])
+    flag = saved.get(ResultFlag.FORM_CHANGED)
+    if flag is None or flag.withdrawn_at is not None:
+        changed = ResultUpload.objects.filter(
+            polling_station=station, race=race, is_current=True, form_changed=True
+        )
+        if flag is not None:
+            # After staff clear it, only a newer changed form raises it again.
+            changed = changed.filter(created_at__gt=flag.withdrawn_at)
+        if changed.exists():
+            _raise(station, race, ResultFlag.FORM_CHANGED, flag, now)
+    queue_outliers(station, race)
+
+
+def queue_outliers(station, race):
+    """Send a stream far above the others at its centre to reviewers, once
+    every stream there has a confirmed tally. Only queues a review."""
+    if station.polling_center_id is None:
+        return
+    totals = {}
+    for stream in PollingStation.objects.filter(
+        polling_center_id=station.polling_center_id
+    ):
+        tallies = confirmation.confirmed_tallies(confirmation.current(stream, race))
+        if not tallies:
+            return
+        totals[stream.pk] = tallies[0]
+    for pk, tally in totals.items():
+        others = [sum(t["votes"].values()) for k, t in totals.items() if k != pk]
+        if others and sum(tally["votes"].values()) > (
+            settings.STREAM_OUTLIER_FACTOR * max(others)
+        ):
+            for upload in _supporting(tally):
+                review.add_item(upload, ReviewItem.STREAM_OUTLIER)
+
+
+def _raise(station, race, kind, flag, now):
+    if flag is None:
+        ResultFlag.objects.create(
+            polling_station=station, race=race, kind=kind, raised_at=now
+        )
+        return
+    flag.withdrawn_at = None
+    flag.cleared_by = None
+    flag.save(update_fields=["withdrawn_at", "cleared_by"])
+
+
+def clear_form_changed(flag, staff):
+    """Only a staff member withdraws a form-changed flag."""
+    flag.withdrawn_at = timezone.now()
+    flag.cleared_by = staff
+    flag.save(update_fields=["withdrawn_at", "cleared_by"])

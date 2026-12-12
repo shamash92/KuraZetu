@@ -61,13 +61,16 @@ export type History = {
 
 export type MyReview = {item: number; at: string; outcome: "stored" | "unreadable"; station: string | null};
 
-export type StaffStats = {
-    unresolved: number;
-    waiting: Record<string, number>;
+export type QueueFigures = {
+    priority: number;
+    other: number;
     reviewers_active: number;
     average_wait_minutes: number | null;
     read_twice: number;
     readings_differ: number;
+    mine: number;
+    unresolved?: number;
+    waiting?: Record<string, number>;
 };
 
 export type Application = {

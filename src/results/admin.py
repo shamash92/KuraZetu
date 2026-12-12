@@ -22,6 +22,7 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
+    ResultFlag,
     ResultUpload,
     Review,
     ReviewerGrant,
@@ -586,6 +587,42 @@ class ReviewItemAdmin(admin.ModelAdmin):
         "held_until",
     )
     inlines = [ReviewInline]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ResultFlag)
+class ResultFlagAdmin(admin.ModelAdmin):
+    """Flags are raised and withdrawn by code. Staff only clear a
+    form-changed flag, which records who cleared it and when."""
+
+    list_display = (
+        "polling_station",
+        "race",
+        "kind",
+        "raised_at",
+        "withdrawn_at",
+        "cleared_by",
+    )
+    list_filter = ("kind", "race", ("withdrawn_at", admin.EmptyFieldListFilter))
+    search_fields = ("polling_station__code",)
+    readonly_fields = list_display
+    actions = ["clear_form_changed"]
+
+    @admin.action(description="Clear the selected form-changed flags")
+    def clear_form_changed(self, request, queryset):
+        flags = queryset.filter(kind=ResultFlag.FORM_CHANGED, withdrawn_at__isnull=True)
+        for flag in flags:
+            observations.clear_form_changed(flag, request.user)
+        cleared = len(flags)
+        self.message_user(
+            request,
+            f"Cleared {cleared} form-changed flag{'' if cleared == 1 else 's'}.",
+        )
 
     def has_add_permission(self, request):
         return False

@@ -189,6 +189,11 @@ export function CustomResults({
                             Manage viewers
                         </a>
                     )}
+                    {context.reviews_url && (
+                        <a className="da-results-button" href={context.reviews_url}>
+                            Reviews
+                        </a>
+                    )}
                     {context.reviewer_applications !== null && context.reviewer_applications !== undefined && (
                         <a className="da-results-button" href="/ui/review/applications/">
                             Approve volunteers ({context.reviewer_applications})

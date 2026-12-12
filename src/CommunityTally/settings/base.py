@@ -566,6 +566,12 @@ STORAGES = {
 
 RESULT_UPLOAD_MAX_PHOTO_BYTES = 15 * 1024 * 1024
 
+# Stream outlier: a stream whose confirmed valid votes are more than this many
+# times the largest other stream at its centre goes to reviewers. At 5, streams
+# of 2, 4 and 310 send 310 (over 5 x 4 = 20); 50, 60 and 200 send nothing (under
+# 5 x 60 = 300). It only queues a review: nothing is blocked, alerted or public.
+STREAM_OUTLIER_FACTOR = config("STREAM_OUTLIER_FACTOR", default=5, cast=int)
+
 # The machine reading of results form photos. Empty switches it off.
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 
