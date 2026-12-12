@@ -193,7 +193,13 @@ export default function ReviewDashboard() {
     if (!home.may_review)
         return (
             <Shell offline={offline} wide>
-                {home.staff ? <><Staff /><Queue refresh={home} /></> : null}
+                {home.staff ? (
+                    <section className="rv-home">
+                        <h1>Review uploads</h1>
+                        <Staff />
+                        <Queue refresh={home} />
+                    </section>
+                ) : null}
                 <Apply home={home} onApplied={load} />
             </Shell>
         );
@@ -792,7 +798,7 @@ function Compare({first, second}: {first: string; second: string}) {
     const pair = (
         <div className="rv-compare-pair">
             <Photo src={first} caption="The first photo" maximise={false} />
-            <Photo src={second} caption="The photo you read" maximise={false} />
+            <Photo src={second} caption="The second photo, which you read" maximise={false} />
         </div>
     );
     return (
