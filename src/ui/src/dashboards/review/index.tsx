@@ -1,6 +1,20 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
+import {ArrowLeft} from "lucide-react";
 
-import {Entry, History, Home, Item, MyReview, RequestError, StaffStats, reviewRequest} from "./api";
+import {Lockup} from "@/src/@/components/ui/brand";
+
+import {
+    Entry,
+    History,
+    Home,
+    Item,
+    MyReview,
+    RequestError,
+    RACE_NAMES,
+    StaffStats,
+    reviewRequest,
+} from "./api";
+import Queue from "./queue";
 import "./review.css";
 
 type Screen = {name: "home"} | {name: "review"; item: Item} | {name: "history"; id: number} | {name: "mine"};
@@ -70,13 +84,37 @@ const CHECKLIST_QUESTIONS: Record<string, {label: string; answers: Array<[string
     },
 };
 
-const RACE_NAMES: Record<string, string> = {
-    president: "President",
-    governor: "Governor",
-    senator: "Senator",
-    women_rep: "Woman Representative",
-    mp: "Member of the National Assembly",
-    mca: "Member of the County Assembly",
+
+/** The parts of the form a comparison can name, in words. */
+const PART_NAMES: Record<string, string> = {
+    candidate_votes: "Candidate votes",
+    valid_votes_under_table: "Total valid votes under the table",
+    valid_votes_in_counts: "Total valid votes in the station counts",
+    registered_voters: "Registered voters",
+    rejected: "Rejected ballot papers",
+    rejection_objected: "Rejections objected to",
+    disputed: "Disputed votes",
+    declaration_signatures: "Declaration signatures",
+    stamps: "Stamps",
+    agents_table: "Agents' table",
+    refusal_reasons: "Reasons for refusal to sign",
+    comments: "Presiding officer's comments",
+    identity: "Station details",
+    other: "Another part",
+};
+
+/** The kinds of difference a comparison can report, in words. */
+const KIND_NAMES: Record<string, string> = {
+    figure_reads_differently: "A figure reads differently",
+    digit_added: "A digit added",
+    digit_written_over: "A digit written over",
+    crossed_out: "Crossed out",
+    correction_fluid: "Correction fluid",
+    erasure: "Erased",
+    mark_only_in_a: "A mark only in the first photo",
+    mark_only_in_b: "A mark only in the photo you read",
+    smudge_over_figure: "A smudge over a figure",
+    other: "Another difference",
 };
 
 const POLL_MS = 10_000;
@@ -141,6 +179,11 @@ export default function ReviewDashboard() {
             </Shell>
         );
 
+    const goHome = () => {
+        setScreen({name: "home"});
+        load();
+    };
+
     const bar = (
         <Bar
             offline={offline}
@@ -155,7 +198,7 @@ export default function ReviewDashboard() {
 
     if (screen.name === "review") {
         return (
-            <Shell bar={bar} wide>
+            <Shell bar={bar} wide onBack={goHome}>
                 <ReviewScreen
                     item={screen.item}
                     onStored={(id) => setScreen({name: "history", id})}
@@ -169,20 +212,20 @@ export default function ReviewDashboard() {
     }
     if (screen.name === "history") {
         return (
-            <Shell bar={bar}>
+            <Shell bar={bar} wide onBack={goHome}>
                 <HistoryScreen id={screen.id} onNext={reviewNext} onHome={() => setScreen({name: "home"})} />
             </Shell>
         );
     }
     if (screen.name === "mine") {
         return (
-            <Shell bar={bar}>
+            <Shell bar={bar} onBack={goHome}>
                 <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={() => setScreen({name: "home"})} />
             </Shell>
         );
     }
     return (
-        <Shell bar={bar}>
+        <Shell bar={bar} wide>
             <section className="rv-home">
                 <h1>Review uploads</h1>
                 <div className="rv-counts" aria-live="polite">
@@ -197,15 +240,18 @@ export default function ReviewDashboard() {
                     <button className="rv-primary" onClick={() => resume(home.holding!.id)}>
                         Continue your review ({minutesLeft(home.holding.held_until)} min left)
                     </button>
-                ) : (
+                ) : (home.counts?.priority ?? 0) + (home.counts?.other ?? 0) > 0 ? (
                     <button className="rv-primary" onClick={reviewNext}>
                         Review next
                     </button>
+                ) : (
+                    <p className="rv-quiet">Nothing is waiting for review.</p>
                 )}
                 {error ? <p className="rv-error">{error}</p> : null}
                 <button className="rv-link" onClick={() => setScreen({name: "mine"})}>
                     My reviews
                 </button>
+                <Queue refresh={home} />
                 {home.staff ? <Staff /> : null}
             </section>
         </Shell>
@@ -216,14 +262,37 @@ function minutesLeft(until: string) {
     return Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 60_000));
 }
 
-function Shell({children, bar, offline, wide}: {children: React.ReactNode; bar?: React.ReactNode; offline?: boolean; wide?: boolean}) {
+/** Leaves the dashboard for the page the person came from, or the site home. */
+function leave() {
+    if (window.history.length > 1) window.history.back();
+    else window.location.assign("/");
+}
+
+/** The reviewer dashboard's page frame: nav, alert bar and main area. */
+export function Shell({
+    children,
+    bar,
+    offline,
+    wide,
+    onBack = leave,
+}: {
+    children: React.ReactNode;
+    bar?: React.ReactNode;
+    offline?: boolean;
+    wide?: boolean;
+    onBack?: () => void;
+}) {
     return (
         <div className="rv">
             <header className="rv-nav">
-                <a className="rv-brand" href="/ui/">
-                    Kura Zetu
+                <button className="rv-back" type="button" onClick={onBack}>
+                    <ArrowLeft size={18} strokeWidth={2.25} aria-hidden="true" />
+                    Back
+                </button>
+                <a className="rv-brand" href="/" aria-label="Kura Zetu home">
+                    <Lockup width={112} />
                 </a>
-                <span>Reviewer dashboard</span>
+                <span className="rv-nav-title">Reviewer dashboard</span>
             </header>
             {bar ?? (offline ? <p className="rv-bar rv-bar-alert">The connection to the server is lost.</p> : null)}
             <p className="rv-narrow">The reviewer dashboard needs a tablet or a larger screen.</p>
@@ -258,78 +327,195 @@ function Apply({home, onApplied}: {home: Home; onApplied: () => void}) {
     };
     return (
         <section className="rv-apply">
-            <div className="rv-apply-text">
-                <h1>Read results forms nobody has confirmed yet</h1>
-                <p>
-                    Some stations get one upload, and the machine reading of its photo does not match what was typed.
-                    A reviewer reads the photo and types each figure exactly as written. That reading counts as one
-                    more support for the result.
-                </p>
-                <ul>
-                    <li>You get one photo at a time. You cannot pick a station, and you never get your own ward.</li>
-                    <li>You type the figures before you see anyone else&apos;s.</li>
-                    <li>You cannot approve, reject or change a result.</li>
-                </ul>
-                {home.grant ? (
-                    <p className="rv-apply-status">{text[home.grant]}</p>
-                ) : (
-                    <button
-                        className="rv-primary"
-                        onClick={async () => {
-                            try {
-                                await reviewRequest("apply/", {method: "POST"});
-                                onApplied();
-                            } catch (problem) {
-                                setError((problem as Error).message);
-                            }
-                        }}
-                    >
-                        Apply to review
-                    </button>
-                )}
-                {error ? <p className="rv-error">{error}</p> : null}
-            </div>
-            <div className="rv-apply-picture" aria-hidden="true">
-                <div className="rv-apply-photo">
-                    {Array.from({length: 7}, (_, row) => (
-                        <span key={row} />
-                    ))}
-                </div>
-                <div className="rv-apply-boxes">
-                    {Array.from({length: 4}, (_, row) => (
-                        <span key={row} />
-                    ))}
-                </div>
-            </div>
+            <h1>Volunteer to check conflicting results forms</h1>
+            <p className="rv-apply-tagline">Read the photo, type the figures, and help confirm the result.</p>
+            {home.grant ? (
+                <p className="rv-apply-status">{text[home.grant]}</p>
+            ) : (
+                <button
+                    className="rv-primary"
+                    onClick={async () => {
+                        try {
+                            await reviewRequest("apply/", {method: "POST"});
+                            onApplied();
+                        } catch (problem) {
+                            setError((problem as Error).message);
+                        }
+                    }}
+                >
+                    Apply to review
+                </button>
+            )}
+            {error ? <p className="rv-error">{error}</p> : null}
+            <ApplyPicture />
         </section>
     );
 }
 
-function Photo({src}: {src: string}) {
-    const [zoom, setZoom] = useState(1);
-    const [turns, setTurns] = useState(0);
+/** A results form under a magnifying glass, read figure by figure. */
+function ApplyPicture() {
     return (
-        <section className="rv-photo" aria-label="Photograph of the form">
+        <figure className="rv-apply-picture" aria-hidden="true">
+            <svg viewBox="0 0 560 740" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <pattern id="rv-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+                        <circle cx="2" cy="2" r="1.2" fill="#555" />
+                    </pattern>
+                    <pattern id="rv-row" width="420" height="74" patternUnits="userSpaceOnUse">
+                        <path d="M0 0H420M275 0V74" stroke="#666" strokeWidth="2" />
+                        <path d="M20 31H189M20 47H136" stroke="#b4b3ad" strokeWidth="8" />
+                    </pattern>
+                    <filter id="rv-grain">
+                        <feTurbulence baseFrequency=".6" numOctaves={3} />
+                    </filter>
+                </defs>
+                <rect width="560" height="740" fill="url(#rv-dots)" />
+                <g transform="translate(-81 159) rotate(-12 240 310)">
+                    <rect width="490" height="680" rx="7" fill="#e9e8e2" />
+                    <path d="M35 47H242" stroke="#212121" strokeWidth="15" />
+                    <path d="M35 72H310" stroke="#aaa9a3" strokeWidth="7" />
+                    <g transform="translate(35 110)">
+                        <rect width="420" height="518" fill="url(#rv-row)" stroke="#555" />
+                        <path d="M0 0H420" stroke="#222" strokeWidth="5" />
+                        <g fill="none" stroke="#282828" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M316 30l11-10-5 35m18-25q10-20 20-7t-23 32l23-2m12-31h21l-19 34" />
+                            <path d="M326 102q-6 28 5 26t11-26q-4-17-16 0M379 95q-26-4-22 13t20-6l-12 27" />
+                            <path d="M324 254l12-11-6 34m23-34h20l-17 35M366 317l-21 22h26m-8-18-5 31M324 400l13-10-5 35m21-33h22l-18 34" />
+                        </g>
+                    </g>
+                    <rect width="490" height="680" filter="url(#rv-grain)" opacity=".16" />
+                </g>
+                <path d="M434 450L597 613" stroke="#121212" strokeWidth="71" />
+                <path d="M434 450L597 613" stroke="#c4ff5e" strokeWidth="49" />
+                <circle cx="339" cy="355" r="155" fill="#121212" />
+                <circle cx="339" cy="355" r="133" fill="#faf9f6" stroke="#c4ff5e" strokeWidth="27" />
+                <g transform="translate(339 355) rotate(-12)" fill="none">
+                    <path d="M-105-80H105M-105 80H105" stroke="#858581" strokeWidth="3" />
+                    <path
+                        d="M-85-14l26-25-12 80M-26-18Q-12-53 10-35T-34 38l48-3M73-44Q33-15 36 23Q42 54 69 30T70-6Q55-13 39 5"
+                        stroke="#141414"
+                        strokeWidth="10"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                    />
+                </g>
+            </svg>
+        </figure>
+    );
+}
+
+type View = {scale: number; x: number; y: number};
+
+const FIT: View = {scale: 1, x: 0, y: 0};
+const MAX_SCALE = 8;
+
+/** Zoom the view by a factor while the point (px, py) stays under the
+ * pointer. Coordinates are relative to the canvas centre. */
+function zoomAt(view: View, factor: number, px: number, py: number): View {
+    const scale = Math.min(Math.max(view.scale * factor, 1), MAX_SCALE);
+    if (scale === 1) return FIT;
+    const ratio = scale / view.scale;
+    return {scale, x: px - ratio * (px - view.x), y: py - ratio * (py - view.y)};
+}
+
+/** The form photo: wheel or pinch to zoom, drag to move, double-click to
+ * zoom in, and an optional maximise button that fills the window. */
+function Photo({src, caption, maximise = true}: {src: string; caption?: string; maximise?: boolean}) {
+    const canvas = useRef<HTMLDivElement>(null);
+    const [view, setView] = useState<View>(FIT);
+    const [turns, setTurns] = useState(0);
+    const [maximised, setMaximised] = useState(false);
+    const pointers = useRef(new Map<number, {x: number; y: number}>());
+
+    const fromCentre = (clientX: number, clientY: number) => {
+        const box = canvas.current!.getBoundingClientRect();
+        return {x: clientX - box.left - box.width / 2, y: clientY - box.top - box.height / 2};
+    };
+
+    useEffect(() => {
+        const element = canvas.current;
+        if (!element) return;
+        const onWheel = (event: WheelEvent) => {
+            event.preventDefault();
+            const point = fromCentre(event.clientX, event.clientY);
+            setView((current) => zoomAt(current, Math.exp(-event.deltaY * 0.0015), point.x, point.y));
+        };
+        element.addEventListener("wheel", onWheel, {passive: false});
+        return () => element.removeEventListener("wheel", onWheel);
+    }, []);
+
+    useEffect(() => {
+        if (!maximised) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setMaximised(false);
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [maximised]);
+
+    const onPointerMove = (event: React.PointerEvent) => {
+        const known = pointers.current;
+        const before = known.get(event.pointerId);
+        if (!before) return;
+        const now = {x: event.clientX, y: event.clientY};
+        if (known.size === 1) {
+            setView((current) =>
+                current.scale === 1
+                    ? current
+                    : {...current, x: current.x + now.x - before.x, y: current.y + now.y - before.y},
+            );
+        } else if (known.size === 2) {
+            const other = Array.from(known.entries()).find(([id]) => id !== event.pointerId)![1];
+            const was = Math.hypot(before.x - other.x, before.y - other.y);
+            const is = Math.hypot(now.x - other.x, now.y - other.y);
+            const middle = fromCentre((now.x + other.x) / 2, (now.y + other.y) / 2);
+            if (was > 0) setView((current) => zoomAt(current, is / was, middle.x, middle.y));
+        }
+        known.set(event.pointerId, now);
+    };
+
+    const release = (event: React.PointerEvent) => {
+        pointers.current.delete(event.pointerId);
+    };
+
+    return (
+        <section
+            className={maximised ? "rv-photo rv-photo-max" : "rv-photo"}
+            aria-label={caption ?? "Photograph of the form"}
+        >
             <div className="rv-photo-tools">
-                <button onClick={() => setZoom((z) => Math.min(z * 1.5, 8))}>Zoom in</button>
-                <button onClick={() => setZoom((z) => Math.max(z / 1.5, 1))}>Zoom out</button>
-                <button onClick={() => setTurns((t) => (t + 1) % 4)}>Rotate</button>
-                <button
-                    onClick={() => {
-                        setZoom(1);
-                        setTurns(0);
-                    }}
-                >
-                    Whole page
+                {caption ? <span className="rv-photo-caption">{caption}</span> : null}
+                <button onClick={() => setView(FIT)} disabled={view.scale === 1}>
+                    Fit
                 </button>
+                <button onClick={() => setTurns((t) => (t + 1) % 4)}>Rotate</button>
+                {maximise ? (
+                    <button onClick={() => setMaximised((m) => !m)}>{maximised ? "Minimise" : "Maximise"}</button>
+                ) : null}
             </div>
-            <div className="rv-photo-scroll">
+            <div
+                ref={canvas}
+                className={view.scale > 1 ? "rv-photo-canvas rv-photo-zoomed" : "rv-photo-canvas"}
+                onPointerDown={(event) => {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    pointers.current.set(event.pointerId, {x: event.clientX, y: event.clientY});
+                }}
+                onPointerMove={onPointerMove}
+                onPointerUp={release}
+                onPointerCancel={release}
+                onDoubleClick={(event) => {
+                    const point = fromCentre(event.clientX, event.clientY);
+                    setView((current) => (current.scale > 1 ? FIT : zoomAt(current, 2.5, point.x, point.y)));
+                }}
+            >
                 <img
                     src={src}
                     alt="The results form"
                     draggable={false}
                     onContextMenu={(event) => event.preventDefault()}
-                    style={{width: `${zoom * 100}%`, transform: `rotate(${turns * 90}deg)`}}
+                    style={{
+                        transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale}) rotate(${turns * 90}deg)`,
+                    }}
                 />
             </div>
         </section>
@@ -545,10 +731,57 @@ function cell(entry: Entry, key: string) {
     return entry.votes?.[key];
 }
 
+/** The first photo and the photo the reviewer read, side by side, each
+ * zoomed on its own. Maximise opens both in a sheet that fills the window. */
+function Compare({first, second}: {first: string; second: string}) {
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (!open) return;
+        const onKey = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("keydown", onKey);
+        document.body.style.overflow = "hidden";
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            document.body.style.overflow = "";
+        };
+    }, [open]);
+
+    const pair = (
+        <div className="rv-compare-pair">
+            <Photo src={first} caption="The first photo" maximise={false} />
+            <Photo src={second} caption="The photo you read" maximise={false} />
+        </div>
+    );
+    return (
+        <section className="rv-compare" aria-label="The two photographs">
+            <div className="rv-compare-head">
+                <h2>The two photographs</h2>
+                <button onClick={() => setOpen(true)}>Maximise</button>
+            </div>
+            {open ? <div className="rv-compare-pair" aria-hidden /> : pair}
+            {open ? (
+                <div className="rv-sheet" role="dialog" aria-modal="true" aria-label="The two photographs">
+                    <div className="rv-sheet-head">
+                        <h2>The two photographs</h2>
+                        <button onClick={() => setOpen(false)} autoFocus>
+                            Close
+                        </button>
+                    </div>
+                    {pair}
+                </div>
+            ) : null}
+        </section>
+    );
+}
+
 function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; onHome: () => void}) {
     const [history, setHistory] = useState<History | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [answers, setAnswers] = useState<Record<string, string>>({});
+    const [saved, setSaved] = useState(false);
 
     useEffect(() => {
         reviewRequest<History>(`items/${id}/history/`)
@@ -566,100 +799,111 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
     ];
 
     return (
-        <section className="rv-history">
+        <section className="rv-history-page">
             <h1>Reviews of this item</h1>
-            <p>Reason it was reviewed: {history.reason}</p>
-            {history.equals_uploader !== undefined ? (
-                <p>
-                    Your reading {history.equals_uploader ? "equals" : "differs from"} the uploader's.{" "}
-                    {history.equals_machine === null || history.equals_machine === undefined
-                        ? "The machine did not read every figure."
-                        : `It ${history.equals_machine ? "equals" : "differs from"} the machine reading.`}
-                </p>
+            <p className="rv-quiet">Reason it was reviewed: {history.reason}</p>
+            {history.changed_form ? (
+                <Compare first={history.changed_form.earlier_photo} second={history.photo} />
             ) : null}
-            {history.sum !== undefined ? (
-                <p>
-                    Sum of your candidate figures: {history.sum}. Total valid votes you read: {String(history.written_total)}.
-                </p>
-            ) : null}
-            <table className="rv-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Entry</th>
-                        {entries.map((entry, index) => (
-                            <th scope="col" key={entry.id}>
-                                {index === 0 ? "You" : entry.party ? `${entry.source}, ${entry.party}` : entry.source}
-                                <small>{new Date(entry.at).toLocaleString()}</small>
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {rows.map(([key, label]) => {
-                        const values = entries.map((entry) => cell(entry, key));
-                        const differ = new Set(values.map(String)).size > 1;
-                        return (
-                            <tr key={key} className={differ ? "rv-differs" : undefined}>
-                                <th scope="row">
-                                    {label}
-                                    {differ ? <span className="rv-differs-label"> · differs</span> : null}
-                                </th>
-                                {values.map((value, index) => (
-                                    <td key={index}>{value}</td>
+            <div className={history.changed_form ? "rv-history-grid" : undefined}>
+                <div>
+                    {history.equals_uploader !== undefined ? (
+                        <p>
+                            Your reading {history.equals_uploader ? "equals" : "differs from"} the uploader's.{" "}
+                            {history.equals_machine === null || history.equals_machine === undefined
+                                ? "The machine did not read every figure."
+                                : `It ${history.equals_machine ? "equals" : "differs from"} the machine reading.`}
+                        </p>
+                    ) : null}
+                    {history.sum !== undefined ? (
+                        <p>
+                            Sum of your candidate figures: {history.sum}. Total valid votes you read: {String(history.written_total)}.
+                        </p>
+                    ) : null}
+                    <table className="rv-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Entry</th>
+                                {entries.map((entry, index) => (
+                                    <th scope="col" key={entry.id}>
+                                        {index === 0 ? "You" : entry.party ? `${entry.source}, ${entry.party}` : entry.source}
+                                        <small>{new Date(entry.at).toLocaleString()}</small>
+                                    </th>
                                 ))}
                             </tr>
-                        );
-                    })}
-                </tbody>
-            </table>
-            {history.changed_form ? (
-                <div className="rv-changed">
-                    <h2>The two photographs</h2>
-                    <div className="rv-pair">
-                        <img src={history.changed_form.earlier_photo} alt="The earlier photograph" draggable={false} />
-                        <img src={history.photo} alt="The photograph you read" draggable={false} />
-                    </div>
-                    {history.changed_form.differences.map((difference) => (
-                        <fieldset key={difference.id} className="rv-question">
-                            <legend>
-                                {difference.part}: {difference.kind}
-                            </legend>
-                            {[
-                                ["seen", "I can see this"],
-                                ["not_seen", "I cannot see this"],
-                                ["cannot_tell", "Cannot tell"],
-                            ].map(([value, label]) => (
-                                <label key={value} className="rv-choice">
-                                    <input
-                                        type="radio"
-                                        name={`difference-${difference.id}`}
-                                        checked={(answers[difference.id] ?? difference.answer) === value}
-                                        onChange={() => setAnswers({...answers, [difference.id]: value})}
-                                    />
-                                    {label}
-                                </label>
-                            ))}
-                        </fieldset>
-                    ))}
-                    <button
-                        className="rv-primary"
-                        disabled={!Object.keys(answers).length}
-                        onClick={() =>
-                            reviewRequest(`items/${id}/differences/`, {method: "POST", body: {answers}}).catch(
-                                (problem: RequestError) => setError(problem.message),
-                            )
-                        }
-                    >
-                        Save answers
-                    </button>
+                        </thead>
+                        <tbody>
+                            {rows.map(([key, label]) => {
+                                const values = entries.map((entry) => cell(entry, key));
+                                const differ = new Set(values.map(String)).size > 1;
+                                return (
+                                    <tr key={key} className={differ ? "rv-differs" : undefined}>
+                                        <th scope="row">
+                                            {label}
+                                            {differ ? <span className="rv-differs-label"> · differs</span> : null}
+                                        </th>
+                                        {values.map((value, index) => (
+                                            <td key={index}>{value}</td>
+                                        ))}
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
                 </div>
-            ) : null}
-            <button className="rv-primary" onClick={onNext}>
-                Review next
-            </button>
-            <button className="rv-link" onClick={onHome}>
-                Home
-            </button>
+                {history.changed_form ? (
+                    <div className="rv-differences">
+                        <h2>Differences the machine reported</h2>
+                        <p className="rv-quiet">Say whether you can see each one in the two photographs.</p>
+                        {history.changed_form.differences.map((difference) => (
+                            <fieldset key={difference.id} className="rv-question">
+                                <legend>
+                                    {PART_NAMES[difference.part] ?? "Another part"}:{" "}
+                                    {(KIND_NAMES[difference.kind] ?? "another difference").toLowerCase()}
+                                </legend>
+                                {[
+                                    ["seen", "I can see this"],
+                                    ["not_seen", "I cannot see this"],
+                                    ["cannot_tell", "Cannot tell"],
+                                ].map(([value, label]) => (
+                                    <label key={value} className="rv-choice">
+                                        <input
+                                            type="radio"
+                                            name={`difference-${difference.id}`}
+                                            checked={(answers[difference.id] ?? difference.answer) === value}
+                                            onChange={() => {
+                                                setAnswers({...answers, [difference.id]: value});
+                                                setSaved(false);
+                                            }}
+                                        />
+                                        {label}
+                                    </label>
+                                ))}
+                            </fieldset>
+                        ))}
+                        <button
+                            className="rv-primary"
+                            disabled={!Object.keys(answers).length}
+                            onClick={() =>
+                                reviewRequest(`items/${id}/differences/`, {method: "POST", body: {answers}})
+                                    .then(() => setSaved(true))
+                                    .catch((problem: RequestError) => setError(problem.message))
+                            }
+                        >
+                            Save answers
+                        </button>
+                        {saved ? <p className="rv-quiet">Answers saved.</p> : null}
+                    </div>
+                ) : null}
+            </div>
+            <div className="rv-history-actions">
+                <button className="rv-primary" onClick={onNext}>
+                    Review next
+                </button>
+                <button className="rv-link" onClick={onHome}>
+                    Home
+                </button>
+            </div>
         </section>
     );
 }

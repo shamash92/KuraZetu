@@ -63,6 +63,38 @@ export type StaffStats = {
     readings_differ: number;
 };
 
+export type Application = {
+    id: number;
+    phone: string;
+    ward: string | null;
+    county: string | null;
+    applied_at: string;
+};
+
+export type QueueItem = {
+    id: number;
+    reason: string;
+    priority: boolean;
+    waiting_since: string;
+    readings: number;
+    readings_needed: number;
+    station: string;
+    stream: number | null;
+    county: string;
+    race: string;
+    /** "you" or "other" while a reviewer holds the item. */
+    held: "you" | "other" | null;
+};
+
+export const RACE_NAMES: Record<string, string> = {
+    president: "President",
+    governor: "Governor",
+    senator: "Senator",
+    women_rep: "Woman Representative",
+    mp: "Member of the National Assembly",
+    mca: "Member of the County Assembly",
+};
+
 export class RequestError extends Error {
     constructor(message: string, readonly status: number) {
         super(message);

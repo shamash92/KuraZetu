@@ -5,6 +5,7 @@ export type DashboardContext = {
     dashboard: {id: number; name: string; kind: string} | null;
     manage_url: string | null;
     onboarding_url: string | null;
+    reviewer_applications: number | null;
 };
 
 export type Area = {level: string; id: number | null; name: string};

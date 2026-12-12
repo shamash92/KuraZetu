@@ -1,6 +1,7 @@
 import {fireEvent, render, screen} from "@testing-library/react";
 
 import ReviewDashboard from ".";
+import ReviewApplications from "./applications";
 
 const ITEM = {
     id: 7,
@@ -25,7 +26,10 @@ const ITEM = {
 };
 
 function serve(routes: Record<string, unknown>) {
-    global.fetch = jest.fn((url: string) => {
+    global.fetch = jest.fn((url: string, init?: RequestInit) => {
+        if (init?.method === "POST" && !(url.replace("/api/results/review/", "") in routes)) {
+            return Promise.resolve({ok: true, status: 204, json: () => Promise.resolve(null)});
+        }
         const path = url.replace("/api/results/review/", "");
         return Promise.resolve({
             ok: true,
@@ -64,4 +68,65 @@ test("a reviewer reads a photo blind and submits only once every answer is given
     }
 
     expect(submit).toBeEnabled();
+});
+
+test("an empty queue offers nothing to review", async () => {
+    serve({
+        "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 0, other: 0}, holding: null},
+    });
+    render(<ReviewDashboard />);
+
+    expect(await screen.findByText("Nothing is waiting for review.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "Review next"})).not.toBeInTheDocument();
+});
+
+test("staff tick an application, approve it, and it leaves the table", async () => {
+    serve({
+        "applications/": {
+            applications: [
+                {id: 3, phone: "+254700900XXX", ward: "Kilimani", county: "Nairobi", applied_at: "2026-12-12T07:00:00Z"},
+                {id: 4, phone: "+254700901XXX", ward: "Kileleshwa", county: "Nairobi", applied_at: "2026-12-12T08:00:00Z"},
+            ],
+        },
+        "applications/decide/": {decided: [3]},
+    });
+    render(<ReviewApplications />);
+    fireEvent.click(await screen.findByRole("checkbox", {name: "Select +254700900XXX"}));
+    fireEvent.click(screen.getByRole("button", {name: "Approve 1"}));
+
+    expect(await screen.findByText("1–1 of 1")).toBeInTheDocument();
+    expect(screen.queryByText("+254700900XXX")).not.toBeInTheDocument();
+    expect(global.fetch).toHaveBeenLastCalledWith(
+        "/api/results/review/applications/decide/",
+        expect.objectContaining({method: "POST", body: JSON.stringify({ids: [3], decision: "approved"})}),
+    );
+});
+
+test("the home page lists waiting items and greys out held ones", async () => {
+    serve({
+        "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 1, other: 0}, holding: null},
+        "queue/": {
+            items: [
+                {
+                    id: 9,
+                    reason: "Different reading",
+                    priority: true,
+                    waiting_since: new Date().toISOString(),
+                    readings: 1,
+                    readings_needed: 2,
+                    station: "TEST PRIMARY SCHOOL",
+                    stream: 1,
+                    county: "TEST COUNTY",
+                    race: "mp",
+                    held: "other",
+                },
+            ],
+        },
+    });
+    render(<ReviewDashboard />);
+
+    expect(await screen.findByText("1 of 2")).toBeInTheDocument();
+    expect(screen.getByText("TEST PRIMARY SCHOOL · Stream 1")).toBeInTheDocument();
+    expect(screen.getByText("Being reviewed").closest("tr")).toHaveClass("rv-row-held");
+    expect(screen.queryByRole("button", {name: /open/i})).not.toBeInTheDocument();
 });
