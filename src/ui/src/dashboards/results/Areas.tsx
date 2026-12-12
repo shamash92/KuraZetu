@@ -18,7 +18,7 @@ import {
     standing,
 } from "./tally";
 
-export function UpButton({to, onOpen}: {to: Area; onOpen: (area: Area) => void}) {
+function UpButton({to, onOpen}: {to: Area; onOpen: (area: Area) => void}) {
     return (
         <button type="button" className="rd-back" onClick={() => onOpen(to)}>
             <ChevronLeft aria-hidden="true" size={16} />

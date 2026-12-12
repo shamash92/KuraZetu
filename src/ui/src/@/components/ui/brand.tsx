@@ -33,8 +33,8 @@ const COMPACT: Geometry = {
     strike: "M76 388 L436 140",
 };
 
-export type MarkTone = "ink" | "paper";
-export type MarkStrike = "lime" | "deep" | "knockout";
+type MarkTone = "ink" | "paper";
+type MarkStrike = "lime" | "deep" | "knockout";
 
 type ShapesProps = {
     tone?: MarkTone;

@@ -1,11 +1,3 @@
-export type TLevelTabs =
-    | "president"
-    | "governor"
-    | "senator"
-    | "womanRep"
-    | "mp"
-    | "mca";
-
 export type TLevelDjango =
     | "president"
     | "governor"
@@ -45,7 +37,7 @@ export interface ICandidateDetails {
     verified_by_party: boolean;
 }
 
-export interface IPollingStationData {
+interface IPollingStationData {
     code: string;
     stream_number: number;
     registered_voters: number;
@@ -95,11 +87,4 @@ export interface ICountyPresResults {
     countedStreams: number;
     county_polling_stations_count: number;
     percentage: number;
-}
-
-export interface IPollingStationPresResults {
-    polling_station: IPollingStationData;
-    presidential_candidate: ICandidateDetails;
-    votes: number;
-    is_verified: boolean;
 }

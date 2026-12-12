@@ -1,4 +1,4 @@
-export type BrandColour = {
+type BrandColour = {
     name: string;
     meaning: string;
     hex: string;

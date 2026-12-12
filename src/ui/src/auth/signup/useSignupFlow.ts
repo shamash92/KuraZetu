@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from "react";
 
-export type SignupStep =
+type SignupStep =
     | "choice"
     | "county"
     | "constituency"
@@ -8,24 +8,24 @@ export type SignupStep =
     | "polling"
     | "summary";
 
-export interface CountySelection {
+interface CountySelection {
     number: number;
     name: string;
 }
-export interface ConstituencySelection {
+interface ConstituencySelection {
     number: number;
     name: string;
 }
-export interface WardSelection {
+interface WardSelection {
     number: number;
     name: string;
 }
-export interface PollingSelection {
+interface PollingSelection {
     code: string;
     name: string;
 }
 
-export interface SignupFlowState {
+interface SignupFlowState {
     step: SignupStep;
     county: CountySelection | null;
     constituency: ConstituencySelection | null;

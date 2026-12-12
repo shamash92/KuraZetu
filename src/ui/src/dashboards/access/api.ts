@@ -2,7 +2,7 @@ import cookie from "react-cookies";
 
 export type Kind = "aspirant" | "party" | "media";
 export type Option = {id: number; label: string};
-export type DashboardSummary = {id: number; name: string; kind: Kind; active: boolean};
+type DashboardSummary = {id: number; name: string; kind: Kind; active: boolean};
 export type DashboardDetail = DashboardSummary & {
     title: string;
     subtitle: string | null;

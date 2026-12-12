@@ -25,13 +25,13 @@ export type AuthorEntry = {
     archived: boolean;
 };
 
-export type RevisionSummary = {
+type RevisionSummary = {
     sequence: number;
     title: string;
     published_at: string;
 };
 
-export type Revision = RevisionSummary & {summary: string; body: string};
+type Revision = RevisionSummary & {summary: string; body: string};
 
 export type AuthorSpecification = AuthorEntry & {
     summary: string;
@@ -47,7 +47,7 @@ export type AuthorSpecification = AuthorEntry & {
 
 /** What the author may change with a save. The access policy and the reader
  *  list are not here: each has its own action. */
-export type SpecificationChanges = Partial<
+type SpecificationChanges = Partial<
     Pick<
         AuthorSpecification,
         | "title"

@@ -25,7 +25,7 @@ export type LibraryEntry = {
     document_set: DocumentSet | null;
 };
 
-export type SpecificationPage = LibraryEntry & {
+type SpecificationPage = LibraryEntry & {
     body?: string;
     superseded_by?: LibraryEntry | null;
 };
