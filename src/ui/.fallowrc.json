@@ -1,0 +1,19 @@
+{
+    "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+    "entry": [
+        "storybook/main.ts",
+        "storybook/manager.ts",
+        "storybook/preview.ts",
+        "storybook/preview.css",
+        "storybook/Usage.mdx"
+    ],
+    "ignorePatterns": [
+        "templates/**"
+    ],
+    "ignoreDependencies": [
+        "@storybook/addon-a11y",
+        "@storybook/addon-docs",
+        "@storybook/addon-mcp",
+        "storybook-addon-pseudo-states"
+    ]
+}
