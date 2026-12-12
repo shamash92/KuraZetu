@@ -70,6 +70,15 @@ test("a reviewer reads a photo blind and submits only once every answer is given
     }
 
     expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    expect(boxes[0]).toBeDisabled();
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error("Connection lost"));
+    const receipt = {own: {id: 1, kind: "reading", votes: {}, at: ITEM.held_until}, earlier: [], candidates: ITEM.candidates};
+    const response = {ok: true, status: 200, json: async () => receipt};
+    (global.fetch as jest.Mock).mockResolvedValueOnce(response).mockResolvedValueOnce(response);
+    fireEvent.click(screen.getByRole("button", {name: "Store my reading"}));
+    expect(await screen.findByText("Reviews of this item")).toBeInTheDocument();
+    expect((global.fetch as jest.Mock).mock.calls.filter(([url]) => url.endsWith("/reading/"))).toHaveLength(1);
 });
 
 test("an empty queue offers nothing to review", async () => {
@@ -159,4 +168,16 @@ test("a pending comparison requires all differences and a photo choice before co
     expect(await screen.findByText("Answers saved.")).toBeInTheDocument();
     expect(screen.getByRole("button", {name: "Review next"})).toBeEnabled();
     expect(screen.getByRole("radio", {name: "The first photo"})).toBeDisabled();
+});
+
+test("an unreadable observation can be cancelled without releasing the photo", async () => {
+    serve({"": {reviewer: 1, may_review: true, counts: {priority: 1, other: 0}}, "next/": ITEM});
+    render(<ReviewDashboard />);
+    fireEvent.click(await screen.findByRole("button", {name: "Review next"}));
+    fireEvent.click(await screen.findByRole("button", {name: "Skip"}));
+    fireEvent.click(screen.getByRole("button", {name: "I cannot read the photograph"}));
+    fireEvent.click(screen.getByLabelText("The totals"));
+    fireEvent.click(screen.getByRole("button", {name: "Go back"}));
+    expect(screen.getAllByRole("textbox")[0]).toBeEnabled();
+    expect(global.fetch).not.toHaveBeenCalledWith("/api/results/review/items/7/skip/", expect.anything());
 });

@@ -572,6 +572,8 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
             return emptyDraft();
         }
     });
+    const [part, setPart] = useState("");
+    const [sending, setSending] = useState(false);
     const [confirming, setConfirming] = useState(false);
     const [skipping, setSkipping] = useState<null | "choose" | "unreadable">(null);
     const [error, setError] = useState<string | null>(null);
@@ -589,6 +591,8 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
     const digits = (value: string) => value.replace(/\D/g, "");
 
     const submit = async () => {
+        if (sending || !complete) return;
+        setSending(true);
         setError(null);
         const total = draft.checklist.valid_total;
         try {
@@ -607,8 +611,19 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
                 onStored(item.id);
             }
         } catch (problem) {
+            // A lost response may follow a successful commit. Only the
+            // current reviewer can read this receipt.
+            const receipt = await reviewRequest<History>(`items/${item.id}/history/`).catch(() => null);
+            if (receipt?.own.kind === "reading") {
+                window.sessionStorage.removeItem(key);
+                onStored(item.id);
+                return;
+            }
             setConfirming(false);
-            setError((problem as Error).message);
+            setError((problem as RequestError).status ? (problem as Error).message :
+                "Storage could not be confirmed. Reconnect and check My reviews before retrying.");
+        } finally {
+            setSending(false);
         }
     };
 
@@ -628,7 +643,9 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
         if (event.key !== "Enter" || (event.target as HTMLElement).tagName === "BUTTON") return;
         event.preventDefault();
         const fields = Array.from(form.current?.querySelectorAll<HTMLInputElement>("[data-entry]") ?? []);
-        const empty = fields.find((field) => (field.type === "radio" ? !draft.checklist[field.name] : field.value === ""));
+        const empty = fields.find((field) =>
+            field.type === "radio" || field.name === "valid_total" ? !draft.checklist[field.name] : field.value === "",
+        );
         if (empty) empty.focus();
         else if (complete) setConfirming(true);
     };
@@ -650,7 +667,7 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
                         if (complete) setConfirming(true);
                     }}
                 >
-                    <fieldset className="rv-tally">
+                    <fieldset disabled={confirming || skipping !== null} className="rv-tally">
                         <legend>Votes</legend>
                         {item.candidates.map((candidate) => (
                             <label key={candidate.id}>
@@ -691,13 +708,14 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
                         </label>
                     </fieldset>
                     {item.checklist.map((question) => (
-                        <fieldset key={question} className="rv-question">
+                        <fieldset disabled={confirming || skipping !== null} key={question} className="rv-question">
                             <legend>{CHECKLIST_QUESTIONS[question].label}</legend>
                             {question === "valid_total" ? (
                                 <input
                                     data-entry
                                     inputMode="numeric"
                                     autoComplete="off"
+                                    name="valid_total"
                                     aria-label="Total valid votes as a number"
                                     placeholder="Number"
                                     value={/^\d+$/.test(draft.checklist.valid_total ?? "") ? draft.checklist.valid_total : ""}
@@ -724,20 +742,20 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
                     {confirming ? (
                         <div className="rv-confirm" role="alertdialog" aria-label="Confirm your reading">
                             <p>Your reading cannot be changed once stored. Earlier reviews of this item are then shown.</p>
-                            <button type="button" className="rv-primary" onClick={submit} autoFocus>
+                            <button type="button" className="rv-primary" disabled={sending} onClick={submit} autoFocus>
                                 Store my reading
                             </button>
-                            <button type="button" className="rv-link" onClick={() => setConfirming(false)}>
+                            <button type="button" className="rv-link" disabled={sending} onClick={() => setConfirming(false)}>
                                 Go back
                             </button>
                         </div>
                     ) : (
-                        <button type="submit" className="rv-primary" disabled={!complete}>
+                        <button type="submit" className="rv-primary" disabled={!complete || skipping !== null}>
                             Submit
                         </button>
                     )}
                 </form>
-                {skipping === null ? (
+                {skipping === null && !confirming ? (
                     <button className="rv-link" onClick={() => setSkipping("choose")}>
                         Skip
                     </button>
@@ -753,10 +771,17 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
                 ) : null}
                 {skipping === "unreadable" ? (
                     <div className="rv-skip">
-                        <p>Which part cannot be read?</p>
-                        <button onClick={() => skip({reason: "unreadable", part: "figures"})}>The candidate figures</button>
-                        <button onClick={() => skip({reason: "unreadable", part: "totals"})}>The totals</button>
-                        <button onClick={() => skip({reason: "unreadable", part: "whole"})}>The whole photograph</button>
+                        <fieldset className="rv-question">
+                            <legend>Which part cannot be read?</legend>
+                            {[["figures", "The candidate figures"], ["totals", "The totals"], ["whole", "The whole photograph"]].map(([value, label]) => (
+                                <label key={value} className="rv-choice">
+                                    <input type="radio" name="part" checked={part === value} onChange={() => setPart(value)} />
+                                    {label}
+                                </label>
+                            ))}
+                        </fieldset>
+                        <button disabled={!part} onClick={() => skip({reason: "unreadable", part})}>Confirm unreadable</button>
+                        <button className="rv-link" onClick={() => {setPart(""); setSkipping(null);}}>Go back</button>
                     </div>
                 ) : null}
             </aside>
@@ -869,6 +894,7 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
                                 {entries.map((entry, index) => (
                                     <th scope="col" key={entry.id}>
                                         {index === 0 ? "You" : entry.party ? `${entry.source}, ${entry.party}` : entry.source}
+                                        {entry.kind === "unreadable" ? <small>Could not read {entry.unreadable_part === "whole" ? "the photo" : entry.unreadable_part}</small> : null}
                                         <small>{new Date(entry.at).toLocaleString()}</small>
                                     </th>
                                 ))}
@@ -877,7 +903,7 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
                         <tbody>
                             {rows.map(([key, label]) => {
                                 const values = entries.map((entry) => cell(entry, key));
-                                const differ = new Set(values.map(String)).size > 1;
+                                const differ = new Set(values.filter((value) => value !== "—").map(String)).size > 1;
                                 return (
                                     <tr key={key} className={differ ? "rv-differs" : undefined}>
                                         <th scope="row">
