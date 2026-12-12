@@ -4,7 +4,7 @@ import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
 import ResultsHome from "./home";
 
-jest.mock("../../App", () => ({
+jest.mock("../../authContext", () => ({
     useUser: () => ({
         djangoUserPollingCenterCode: "001",
         djangoUserPollingCenterName: "Kaloleni Primary School",

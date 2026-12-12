@@ -4,7 +4,7 @@ import {MemoryRouter, Route, Routes} from "react-router-dom";
 
 import {SpecificationPage} from "./SpecificationPage";
 
-jest.mock("../../App", () => ({useAuth: () => false}));
+jest.mock("../../authContext", () => ({useAuth: () => false}));
 
 const LOCKED = {
     slug: "kz-901",

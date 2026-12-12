@@ -10,7 +10,7 @@ const CENTER_CODE = "001";
 // The real context reads `window.django*` at module load, which is too early
 // for a test to set. Mocking the module supplies a signed-in user whose ward
 // and centre appear in every URL asserted below.
-jest.mock("../../App", () => ({
+jest.mock("../../authContext", () => ({
     useUser: () => ({
         djangoUserPollingCenterCode: "001",
         djangoUserPollingCenterName: "Kaloleni Primary School",

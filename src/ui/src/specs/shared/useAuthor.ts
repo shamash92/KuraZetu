@@ -2,7 +2,7 @@ import {useQuery} from "@tanstack/react-query";
 
 import {specKeys} from "../../api/queryKeys";
 import {querySettings} from "../../api/querySettings";
-import {useAuth} from "../../App";
+import {useAuth} from "../../authContext";
 
 import {getAuthorLibrary} from "./authorApi";
 

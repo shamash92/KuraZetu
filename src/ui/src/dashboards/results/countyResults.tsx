@@ -12,7 +12,7 @@ import {useQuery} from "@tanstack/react-query";
 import NoResultsComponent from "./components/noResults";
 import PollingCandidateResults from "./components/pollingCandidateResults";
 import PollingStationCandidatePieChart from "./components/pollingStationCandidatePieChart";
-import {useUser} from "../../App";
+import {useUser} from "../../authContext";
 import {countyResultsUrl} from "../../api/apiUrls";
 import {resultKeys} from "../../api/queryKeys";
 import {querySettings} from "../../api/querySettings";

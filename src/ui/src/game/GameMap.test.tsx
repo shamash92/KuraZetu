@@ -14,7 +14,7 @@ jest.mock("./Map", () => ({
 }));
 
 let mockSignedIn = true;
-jest.mock("../App", () => ({useAuth: () => mockSignedIn}));
+jest.mock("../authContext", () => ({useAuth: () => mockSignedIn}));
 
 jest.mock("react-cookies", () => ({
     __esModule: true,

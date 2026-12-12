@@ -14,7 +14,7 @@ import ReviewApplications from "../dashboards/review/applications";
 import PartyAgents from "../dashboards/agents";
 import AgentInvitation from "../dashboards/agents/invitation";
 import {DashboardOnboarding, DashboardAccess} from "../dashboards/access";
-import {useAuth} from "../App";
+import {useAuth} from "../authContext";
 import APKDownloadPage from "../pages/APKDownload";
 import BrandLayout, {BrandIndex, BrandSection} from "../brand";
 import GameLandingPage from "../game";

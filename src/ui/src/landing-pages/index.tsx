@@ -31,7 +31,7 @@ import {
     type DashboardContext,
     type DashboardList,
 } from "../dashboards/results/dashboardApi";
-import {useAuth} from "../App";
+import {useAuth} from "../authContext";
 import {Lockup} from "../brand/Mark";
 import "./kenya-counties";
 import "./landing.css";
