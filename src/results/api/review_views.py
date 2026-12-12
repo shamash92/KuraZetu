@@ -3,6 +3,7 @@ empty form, and earlier reviews only after storing their own."""
 
 import logging
 
+from django.db import transaction
 from django.db.models import Avg, Count, F, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -15,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
+from accounts.models import mask_phone_number
 from results import reading, review
 from results.api.agreement_views import _without_metadata
 from results.models import MachineCheck, Review, ReviewerGrant, ReviewItem
@@ -111,6 +113,59 @@ class NextView(ReviewerView):
         return Response(_item_body(request, item))
 
 
+class QueueView(ReviewerView):
+    """Every open item, oldest priority first. Reviewers see the queue but
+    cannot open an item from it: the system still chooses the form."""
+
+    def get(self, request):
+        if self.reviewer(request) is None and not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        now = timezone.now()
+        items = (
+            ReviewItem.objects.filter(closed_at__isnull=True)
+            .select_related(
+                "upload__polling_station__polling_center__ward__constituency__county"
+            )
+            .annotate(
+                readings=Count(
+                    "reviews__reviewer",
+                    filter=Q(reviews__kind=Review.READING, reviews__party__isnull=True),
+                    distinct=True,
+                )
+            )
+            .order_by("-priority", "created_at", "pk")
+        )
+        reasons = dict(ReviewItem.REASONS)
+        return Response(
+            {
+                "items": [
+                    {
+                        "id": item.pk,
+                        "reason": reasons[item.reason],
+                        "priority": item.priority,
+                        "waiting_since": item.created_at,
+                        "readings": item.readings,
+                        "readings_needed": item.readings_needed,
+                        "station": item.upload.polling_station.polling_center.name,
+                        "stream": item.upload.polling_station.stream_number,
+                        "county": (
+                            item.upload.polling_station.polling_center.ward.constituency.county.name
+                        ),
+                        "race": item.upload.race,
+                        "held": (
+                            None
+                            if item.held_until is None or item.held_until <= now
+                            else (
+                                "you" if item.held_by_id == request.user.pk else "other"
+                            )
+                        ),
+                    }
+                    for item in items
+                ]
+            }
+        )
+
+
 class ItemView(ReviewerView):
     def get(self, request, item_id):
         if self.reviewer(request) is None:
@@ -135,6 +190,29 @@ class ItemPhotoView(ReviewerView):
             return Response(status=status.HTTP_404_NOT_FOUND)
         response = HttpResponse(
             _without_metadata(item.upload), content_type="image/jpeg"
+        )
+        response["Cache-Control"] = "private, no-store"
+        response["Content-Disposition"] = "inline"
+        return response
+
+
+class EarlierPhotoView(ReviewerView):
+    """The earlier photo a changed form was compared with. Only to a
+    reviewer who has stored their own review of the item."""
+
+    def get(self, request, item_id):
+        item = get_object_or_404(
+            ReviewItem.objects.select_related("upload__disputes"), pk=item_id
+        )
+        reviewed = (
+            item.reviews.filter(reviewer=request.user)
+            .exclude(kind=Review.SKIPPED)
+            .exists()
+        )
+        if not reviewed or item.upload.disputes is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        response = HttpResponse(
+            _without_metadata(item.upload.disputes), content_type="image/jpeg"
         )
         response["Cache-Control"] = "private, no-store"
         response["Content-Disposition"] = "inline"
@@ -296,11 +374,11 @@ class HistoryView(ReviewerView):
             upload=upload, kind=MachineCheck.READ
         ).first()
         comparison = read and read.comparisons.exclude(reply__isnull=True).first()
-        if not comparison or comparison.reference_id is None:
+        if not comparison or upload.disputes_id is None:
             return None
         return {
             "earlier_photo": request.build_absolute_uri(
-                reverse("result-upload-shared-photo", args=[comparison.reference_id])
+                reverse("review-item-earlier-photo", args=[own.item_id])
             ),
             "differences": [
                 {
@@ -391,3 +469,84 @@ class StaffView(ReviewerView):
                 "readings_differ": differing,
             }
         )
+
+
+class ApplicationsView(ReviewerView):
+    """Open reviewer applications, for staff to approve or decline."""
+
+    def get(self, request):
+        if not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        grants = (
+            ReviewerGrant.objects.filter(
+                status=ReviewerGrant.APPLIED,
+                account__active=True,
+                account__is_phone_verified=True,
+            )
+            .select_related("account__polling_center__ward__constituency__county")
+            .order_by("applied_at", "pk")
+        )
+        return Response(
+            {
+                "applications": [
+                    {
+                        "id": grant.pk,
+                        "phone": mask_phone_number(grant.account.phone_number),
+                        "ward": (
+                            grant.account.polling_center.ward.name
+                            if grant.account.polling_center
+                            else None
+                        ),
+                        "county": (
+                            grant.account.polling_center.ward.constituency.county.name
+                            if grant.account.polling_center
+                            else None
+                        ),
+                        "applied_at": grant.applied_at,
+                    }
+                    for grant in grants
+                ]
+            }
+        )
+
+
+class DecisionSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(), min_length=1, max_length=100
+    )
+    decision = serializers.ChoiceField(
+        choices=[ReviewerGrant.APPROVED, ReviewerGrant.DECLINED]
+    )
+
+
+class DecideView(ReviewerView):
+    """Approve or decline up to 100 open applications at once. An account
+    without a verified phone is never approved."""
+
+    def post(self, request):
+        if not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        body = DecisionSerializer(data=request.data)
+        if not body.is_valid():
+            return Response(
+                {"code": "invalid_decision", "error": "Choose applications to decide."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        decision = body.validated_data["decision"]
+        open_grants = ReviewerGrant.objects.filter(
+            pk__in=body.validated_data["ids"], status=ReviewerGrant.APPLIED
+        )
+        if decision == ReviewerGrant.APPROVED:
+            open_grants = open_grants.filter(
+                account__active=True, account__is_phone_verified=True
+            )
+        with transaction.atomic():
+            decided = list(open_grants.select_for_update().values_list("pk", flat=True))
+            ReviewerGrant.objects.filter(pk__in=decided).update(
+                status=decision, decided_at=timezone.now(), decided_by=request.user
+            )
+        log.info(
+            "reviewer grants decided",
+            extra={"grants": decided, "decision": decision},
+        )
+        return Response({"decided": decided})

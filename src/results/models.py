@@ -493,6 +493,15 @@ class ResultUpload(models.Model):
         blank=True,
         related_name="agreements",
     )
+    # The earlier upload this one disagrees with: the one its photo was
+    # compared with. Empty for a first upload and for an agreement.
+    disputes = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="disputed_by",
+    )
     # The photo shows an earlier upload's sheet with a figure changed since
     # that photo was taken. Such an upload never counts.
     form_changed = models.BooleanField(default=False)

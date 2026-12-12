@@ -1,9 +1,21 @@
+import io
+import uuid
+
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
 
 import pytest
+from PIL import Image
 from rest_framework.test import APIClient
 
-from results.models import ResultState, ReviewerGrant, ReviewItem
+from results import review
+from results.models import (
+    MachineCheck,
+    ResultState,
+    ResultUpload,
+    ReviewerGrant,
+    ReviewItem,
+)
 from results.review import CHECKLIST
 from results.test_confirmation import public, reading
 from results.test_uploads import (  # noqa: F401 (pytest fixtures)
@@ -156,3 +168,181 @@ def test_a_skipped_item_is_not_offered_to_that_reviewer_again(reviewer, differin
     second = reviewer.post("/api/results/review/next/").data
 
     assert second["id"] != first["id"]
+
+
+def staff_member():
+    account, api_client = person("+254700900090")
+    account.staff = True
+    account.save()
+    return account, api_client
+
+
+def test_staff_see_open_applications_with_masked_phones(station):
+    applicant, api_client = person("+254700900003")
+    applicant.polling_center = station.polling_center
+    applicant.save()
+    api_client.post("/api/results/review/apply/")
+    unverified, _ = person("+254700900004")
+    ReviewerGrant.objects.create(account=unverified)
+    unverified.is_phone_verified = False
+    unverified.save()
+    _, staff = staff_member()
+
+    found = staff.get("/api/results/review/applications/").data["applications"]
+
+    ward = station.polling_center.ward
+    assert [(a["phone"], a["ward"], a["county"]) for a in found] == [
+        ("+254700900XXX", ward.name, ward.constituency.county.name)
+    ]
+    assert staff.get("/api/results/dashboard/").data["reviewer_applications"] == 1
+
+
+def test_only_staff_see_or_decide_applications():
+    applicant, api_client = person("+254700900005")
+    api_client.post("/api/results/review/apply/")
+    grant = ReviewerGrant.objects.get(account=applicant)
+
+    assert api_client.get("/api/results/review/applications/").status_code == 403
+    assert (
+        api_client.post(
+            "/api/results/review/applications/decide/",
+            {"ids": [grant.pk], "decision": "approved"},
+            format="json",
+        ).status_code
+        == 403
+    )
+    assert (
+        api_client.get("/api/results/dashboard/").data["reviewer_applications"] is None
+    )
+
+
+def test_staff_approval_lets_the_applicant_review_and_is_recorded():
+    applicant, api_client = person("+254700900006")
+    api_client.post("/api/results/review/apply/")
+    grant = ReviewerGrant.objects.get(account=applicant)
+    staff_account, staff = staff_member()
+
+    response = staff.post(
+        "/api/results/review/applications/decide/",
+        {"ids": [grant.pk], "decision": "approved"},
+        format="json",
+    )
+
+    assert response.data["decided"] == [grant.pk]
+    grant.refresh_from_db()
+    assert grant.decided_by == staff_account and grant.decided_at is not None
+    assert api_client.get("/api/results/review/").data["may_review"] is True
+
+
+def test_an_unverified_phone_cannot_be_approved_or_review():
+    applicant, api_client = person("+254700900007")
+    api_client.post("/api/results/review/apply/")
+    grant = ReviewerGrant.objects.get(account=applicant)
+    applicant.is_phone_verified = False
+    applicant.save()
+    _, staff = staff_member()
+
+    response = staff.post(
+        "/api/results/review/applications/decide/",
+        {"ids": [grant.pk], "decision": "approved"},
+        format="json",
+    )
+
+    assert response.data["decided"] == []
+    ReviewerGrant.objects.filter(pk=grant.pk).update(status=ReviewerGrant.APPROVED)
+    assert api_client.get("/api/results/review/").data["may_review"] is False
+    assert api_client.post("/api/results/review/next/").status_code == 403
+
+
+def test_reviewers_see_the_queue_and_which_items_are_held(
+    reviewer, differing, mca_candidates, station
+):
+    item = reviewer.post("/api/results/review/next/").data
+    read(reviewer, item, mca_candidates, (10, 11))
+    other, other_client = person("+254700900009")
+    other_client.post("/api/results/review/apply/")
+    ReviewerGrant.objects.filter(account=other).update(status=ReviewerGrant.APPROVED)
+    other_client.post("/api/results/review/next/")
+
+    queue = reviewer.get("/api/results/review/queue/").data["items"]
+
+    centre = station.polling_center
+    assert sorted(
+        (row["readings"], row["held"], row["station"], row["county"], row["race"])
+        for row in queue
+    ) == [
+        (0, None, centre.name, centre.ward.constituency.county.name, "mca"),
+        (1, "other", centre.name, centre.ward.constituency.county.name, "mca"),
+    ]
+
+
+def test_an_applicant_cannot_see_the_queue():
+    _, api_client = person("+254700900008")
+    api_client.post("/api/results/review/apply/")
+
+    assert api_client.get("/api/results/review/queue/").status_code == 403
+
+
+def jpeg():
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 60), "white").save(buffer, "JPEG")
+    return ContentFile(buffer.getvalue(), "form.jpg")
+
+
+def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
+    reviewer, station, mca_candidates
+):
+    reading(station, mca_candidates, (10, 11))
+    earlier = ResultUpload.objects.get()
+    earlier.photo.save("earlier.jpg", jpeg())
+    later, _ = person("+254700900010")
+    changed = ResultUpload.objects.create(
+        key=uuid.uuid4(),
+        added_by=later,
+        polling_station=station,
+        race="mca",
+        votes={str(c.id): n for c, n in zip(mca_candidates, (10, 12))},
+        rejected_votes=2,
+        disputed_votes=0,
+        quality_checked=True,
+        location_grade=earlier.location_grade,
+        server_qr_result=earlier.server_qr_result,
+        form_changed=True,
+        disputes=earlier,
+    )
+    changed.photo.save("changed.jpg", jpeg())
+    read_check = MachineCheck.objects.create(
+        kind=MachineCheck.READ,
+        upload=changed,
+        polling_station=station,
+        race="mca",
+        input={},
+        status=MachineCheck.DONE,
+    )
+    MachineCheck.objects.create(
+        kind=MachineCheck.COMPARE,
+        read_check=read_check,
+        reference=earlier,
+        polling_station=station,
+        race="mca",
+        input={},
+        status=MachineCheck.DONE,
+        reply={
+            "differences": [
+                {"part": "candidate_votes", "kind": "figure_reads_differently"}
+            ]
+        },
+    )
+    item = review.add_item(changed, ReviewItem.CHANGED_FORM)
+    photo = f"/api/results/review/items/{item.pk}/earlier-photo/"
+
+    assert reviewer.get(photo).status_code == 404
+    given = reviewer.post("/api/results/review/next/").data
+    assert given["id"] == item.pk
+    read(reviewer, given, mca_candidates, (10, 12))
+
+    history = reviewer.get(f"/api/results/review/items/{item.pk}/history/").data
+    assert history["changed_form"]["earlier_photo"].endswith(photo)
+    response = reviewer.get(photo)
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/jpeg"

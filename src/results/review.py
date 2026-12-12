@@ -52,10 +52,13 @@ def grant_of(account):
 
 
 def is_reviewer(account):
-    """A KuraZetu reviewer: an approved grant naming no party."""
+    """A KuraZetu reviewer: a phone-verified account with an approved grant
+    naming no party."""
     grant = grant_of(account)
     return (
-        grant is not None
+        account.is_active
+        and account.is_phone_verified
+        and grant is not None
         and grant.status == ReviewerGrant.APPROVED
         and grant.party_id is None
     )
