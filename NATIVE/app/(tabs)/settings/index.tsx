@@ -5,6 +5,7 @@ import {
     Switch,
     Text,
     TouchableOpacity,
+    useWindowDimensions,
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -117,6 +118,20 @@ const SettingItem = ({
 );
 
 export default function ProfileScreen() {
+    const {width} = useWindowDimensions();
+    const reviewerURL = `${apiBaseURL}/ui/review/`;
+
+    function openReviewerDashboard() {
+        if (width < 768) {
+            Alert.alert(
+                "Review on a larger screen",
+                `Open this address on a laptop or tablet and sign in with your Kura Zetu account to apply or continue reviewing.\n\n${reviewerURL}`,
+            );
+            return;
+        }
+        void WebBrowser.openBrowserAsync(reviewerURL);
+    }
+
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
     const [darkModeEnabled, setDarkModeEnabled] = useState(false);
     const [locationEnabled, setLocationEnabled] = useState(true);
@@ -307,11 +322,9 @@ export default function ProfileScreen() {
                     <View style={styles.card}>
                         <SettingItem
                             icon={<ClipboardCheck size={22} color={PRIMARY[600]} />}
-                            title="Become a reviewer"
-                            description="Read results forms on a laptop or tablet"
-                            onPress={() =>
-                                void WebBrowser.openBrowserAsync(`${apiBaseURL}/ui/review/`)
-                            }
+                            title="Review results forms"
+                            description={width < 768 ? "Get the link for a laptop or tablet" : "Apply or continue reviewing"}
+                            onPress={openReviewerDashboard}
                         />
                     </View>
                 </View>
