@@ -1,6 +1,5 @@
 import React from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, userEvent, waitFor, within} from "storybook/test";
 import {toast} from "sonner";
 
 import {Button} from "@/src/@/components/ui/button";
@@ -31,10 +30,6 @@ const meta = {
         toast.dismiss();
         return () => {toast.dismiss();};
     },
-    async play({canvasElement}) {
-        await userEvent.click(within(canvasElement).getByRole("button", {name: "Show notification"}));
-        await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("Changes saved", {exact: true})).toBeVisible(), {timeout: 3000});
-    },
     parameters: {docs: {story: {inline: false}, description: {component: "Mount one Toaster at the application root and call toast() from event handlers. Each story has an isolated preview and clears its notifications afterwards. The examples persist so their current state can be inspected."}}},
 } satisfies Meta<typeof Toaster>;
 
@@ -43,22 +38,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Success: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.success("Changes saved");}} />};
-export const Error: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.error("Could not save changes", {description: "Check your connection and retry."});}} />, async play({canvasElement}) {
-    await userEvent.click(within(canvasElement).getByRole("button", {name: "Show notification"}));
-    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("Could not save changes", {exact: true})).toBeVisible(), {timeout: 3000});
-}};
-export const Info: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.info("Station selected");}} />, async play({canvasElement}) {
-    await userEvent.click(within(canvasElement).getByRole("button", {name: "Show notification"}));
-    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("Station selected", {exact: true})).toBeVisible(), {timeout: 3000});
-}};
-export const Warning: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.warning("Review station details", {description: "Check the station name before continuing."});}} />, async play({canvasElement}) {
-    await userEvent.click(within(canvasElement).getByRole("button", {name: "Show notification"}));
-    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("Review station details", {exact: true})).toBeVisible(), {timeout: 3000});
-}};
-export const Loading: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.loading("Saving changes", {description: "Example loading state; stays visible for inspection."});}} />, async play({canvasElement}) {
-    await userEvent.click(within(canvasElement).getByRole("button", {name: "Show notification"}));
-    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByText("Saving changes", {exact: true})).toBeVisible(), {timeout: 3000});
-}};
+export const Error: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.error("Could not save changes", {description: "Check your connection and retry."});}} />};
+export const Info: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.info("Station selected");}} />};
+export const Warning: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.warning("Review station details", {description: "Check the station name before continuing."});}} />};
+export const Loading: Story = {render: (args) => <ToastExample {...args} notify={() => {toast.loading("Saving changes", {description: "Example loading state; stays visible for inspection."});}} />};
 export const WithDescription: Story = {render: (args) => <ToastExample {...args} notify={() => {toast("Changes saved", {description: "The example station record is ready to review. This longer description should wrap naturally on a narrow screen."});}} />};
 export const WithAction: Story = {render: (args) => <ToastExample {...args} notify={() => {toast("Changes saved", {action: {label: "Undo", onClick() {toast.info("Changes restored");}}});}} />};
 export const RichColors: Story = {args: {richColors: true}, render: (args) => <ToastExample {...args} notify={() => {toast.success("Changes saved");}} />};

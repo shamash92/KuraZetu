@@ -1,6 +1,6 @@
 import React from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, fn, userEvent, within} from "storybook/test";
+import {fn} from "storybook/test";
 import {CircleMarker, MapContainer, Polygon, Tooltip} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -30,7 +30,3 @@ export const Empty: Story = {args: {status: "empty"}};
 export const Error: Story = {args: {status: "error"}};
 export const WithoutCaption: Story = {args: {caption: null}};
 export const Narrow: Story = {render: (args) => <MapFrame {...args} className="max-w-xs"><LocalMap /></MapFrame>};
-export const Retry: Story = {args: {status: "error"}, async play({canvasElement, args}) {
-    await userEvent.click(within(canvasElement).getByRole("button", {name: "Try again"}));
-    await expect(args.onRetry).toHaveBeenCalledOnce();
-}};

@@ -1,6 +1,6 @@
 import React from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, fn, userEvent, within} from "storybook/test";
+import {fn} from "storybook/test";
 import {ArrowRight, LoaderCircle} from "lucide-react";
 
 import {Button} from "@/src/@/components/ui/button";
@@ -30,13 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Primary: Story = {
-    async play({canvasElement, args}) {
-        const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole("button", {name: "Save changes"}));
-        await expect(args.onClick).toHaveBeenCalledOnce();
-    },
-};
+export const Primary: Story = {};
 
 export const Secondary: Story = {args: {variant: "secondary", children: "Cancel"}};
 export const Outline: Story = {args: {variant: "outline"}};

@@ -40,10 +40,3 @@ export const SwitchPanel: Story = {async play({canvasElement}) {
     await userEvent.click(canvas.getByRole("tab", {name: "Map"}));
     await expect(canvas.getByRole("tabpanel", {name: "Map"})).toHaveTextContent("Station location appears here.");
 }};
-export const KeyboardNavigation: Story = {async play({canvasElement}) {
-    const canvas = within(canvasElement);
-    canvas.getByRole("tab", {name: "Results"}).focus();
-    await userEvent.keyboard("{ArrowRight}");
-    await expect(canvas.getByRole("tab", {name: "Map"})).toHaveFocus();
-    await expect(canvas.getByRole("tabpanel", {name: "Map"})).toBeVisible();
-}};

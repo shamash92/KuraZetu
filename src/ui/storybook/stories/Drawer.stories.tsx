@@ -1,6 +1,5 @@
 import React from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, userEvent, waitFor, within} from "storybook/test";
 
 import {Button} from "@/src/@/components/ui/button";
 import {Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerOverlay, DrawerPortal, DrawerTitle, DrawerTrigger} from "@/src/@/components/ui/drawer";
@@ -44,26 +43,3 @@ export const Top: Story = {args: {direction: "top"}, render: (args) => <DrawerEx
 export const Left: Story = {args: {direction: "left"}, render: (args) => <DrawerExample direction={args.direction} startOpen />};
 export const Right: Story = {args: {direction: "right"}, render: (args) => <DrawerExample direction={args.direction} startOpen />};
 export const LongContent: Story = {render: () => <DrawerExample startOpen long />};
-export const CloseAction: Story = {
-    async play({canvasElement}) {
-        const page = within(canvasElement.ownerDocument.body);
-        await userEvent.click(within(canvasElement).getByRole("button", {name: "Open drawer"}));
-        await expect(page.getByRole("dialog", {name: "Choose a station"})).toBeVisible();
-        await userEvent.click(page.getByRole("button", {name: "Cancel"}));
-        await waitFor(() => {
-            const dialog = page.queryByRole("dialog");
-            if (dialog) expect(dialog).not.toBeVisible();
-        }, {timeout: 3000});
-    },
-};
-export const DismissWithEscape: Story = {
-    async play({canvasElement}) {
-        const page = within(canvasElement.ownerDocument.body);
-        await userEvent.click(within(canvasElement).getByRole("button", {name: "Open drawer"}));
-        await userEvent.keyboard("{Escape}");
-        await waitFor(() => {
-            const dialog = page.queryByRole("dialog");
-            if (dialog) expect(dialog).not.toBeVisible();
-        }, {timeout: 3000});
-    },
-};

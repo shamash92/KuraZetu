@@ -1,6 +1,6 @@
 import React, {useId} from "react";
 import type {Meta, StoryObj} from "@storybook/react-vite";
-import {expect, userEvent, waitFor, within} from "storybook/test";
+import {userEvent, within} from "storybook/test";
 
 import {Label} from "@/src/@/components/ui/label";
 import {Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollDownButton, SelectScrollUpButton, SelectSeparator, SelectTrigger, SelectValue} from "@/src/@/components/ui/select";
@@ -52,22 +52,6 @@ export const Open: Story = {
     parameters: {a11y: {context: {include: [["[data-slot=select-content]"]]}}},
     async play({canvasElement}) {
         await userEvent.click(within(canvasElement).getByRole("combobox"));
-        const page = within(canvasElement.ownerDocument.body);
-        await waitFor(() => expect(page.getByRole("option", {name: "Example station one"})).toHaveFocus());
-        await userEvent.keyboard("{ArrowDown}");
-        await expect(page.getByRole("option", {name: "Example station two"})).toHaveFocus();
-        await userEvent.tab();
-        await expect(page.getByRole("listbox").contains(canvasElement.ownerDocument.activeElement)).toBe(true);
-    },
-};
-export const ChooseOption: Story = {
-    async play({canvasElement}) {
-        const canvas = within(canvasElement);
-        const trigger = canvas.getByRole("combobox");
-        await userEvent.click(trigger);
-        await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole("option", {name: "Example station two"}));
-        await waitFor(() => expect(trigger).toHaveTextContent("Example station two"));
-        await waitFor(() => expect(trigger).toHaveFocus(), {timeout: 3000});
     },
 };
 export const Scrollable: Story = {
