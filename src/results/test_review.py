@@ -345,7 +345,7 @@ def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
         input={},
         status=MachineCheck.DONE,
     )
-    MachineCheck.objects.create(
+    comparison = MachineCheck.objects.create(
         kind=MachineCheck.COMPARE,
         read_check=read_check,
         reference=earlier,
@@ -366,6 +366,31 @@ def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
     given = reviewer.post("/api/results/review/next/").data
     assert given["id"] == item.pk
     read(reviewer, given, mca_candidates, (10, 12))
+
+    original = comparison.reply
+    for bad in (None, {}, {"differences": []}, {"differences": [None]}):
+        comparison.reply = bad
+        comparison.save(update_fields=["reply"])
+        assert reviewer.get("/api/results/review/").data["comparison"] is None
+        assert (
+            reviewer.get(f"/api/results/review/items/{item.pk}/history/").data[
+                "changed_form"
+            ]
+            is None
+        )
+    _, operator = staff_member()
+    assert (
+        "restore"
+        in operator.get("/api/results/review/queue/").data["items"][0]["reason"]
+    )
+    assert reviewer.post("/api/results/review/next/").status_code == 204
+    comparison.reply = original
+    comparison.reference = changed
+    comparison.save()
+    assert reviewer.get("/api/results/review/").data["comparison"] is None
+    comparison.reference = earlier
+    comparison.save()
+    assert reviewer.get("/api/results/review/").data["comparison"] == item.pk
 
     history = reviewer.get(f"/api/results/review/items/{item.pk}/history/").data
     assert history["changed_form"]["earlier_photo"].endswith(photo)
@@ -396,8 +421,7 @@ def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
         )
         if choice == "first":
             assert public(station)["tallies"] == []
-            _, staff = staff_member()
-            stats = staff.get("/api/results/review/staff/").data
+            stats = operator.get("/api/results/review/staff/").data
             assert stats["unresolved"] == 1
             assert stats["read_twice"] == 1 and stats["readings_differ"] == 0
     assert public(station)["state"] == ResultState.CONFIRMED
