@@ -5,6 +5,8 @@ export const REVIEW_API = "/api/results/review/";
 export type Grant = "applied" | "approved" | "declined" | "removed" | null;
 
 export type Home = {
+    reviewer: number | null;
+    comparison?: number | null;
     grant: Grant;
     party: string | null;
     may_review: boolean;
@@ -15,6 +17,7 @@ export type Home = {
 
 export type Item = {
     id: number;
+    reviewer: number;
     form: string;
     race: string;
     held_until: string;
@@ -48,6 +51,8 @@ export type History = {
     sum?: number;
     written_total?: number | string;
     changed_form?: {
+        choice: string;
+        closed: boolean;
         earlier_photo: string;
         differences: Array<{id: string; part: string; kind: string; answer: string | null}>;
     } | null;
@@ -56,6 +61,7 @@ export type History = {
 export type MyReview = {item: number; at: string; outcome: "stored" | "unreadable"; station: string | null};
 
 export type StaffStats = {
+    unresolved: number;
     waiting: Record<string, number>;
     reviewers_active: number;
     average_wait_minutes: number | null;

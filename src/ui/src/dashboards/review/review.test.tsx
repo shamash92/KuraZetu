@@ -5,6 +5,7 @@ import ReviewApplications from "./applications";
 
 const ITEM = {
     id: 7,
+    reviewer: 1,
     form: "35A",
     race: "mp",
     held_until: new Date(Date.now() + 15 * 60_000).toISOString(),
@@ -55,6 +56,7 @@ test("a reviewer reads a photo blind and submits only once every answer is given
     fireEvent.click(await screen.findByRole("button", {name: "Review next"}));
 
     expect(await screen.findByText("Type the figures exactly as they are written on the form.")).toBeInTheDocument();
+    expect(global.fetch).not.toHaveBeenCalledWith("/api/results/review/queue/", expect.anything());
     const boxes = screen.getAllByRole("textbox");
     // Two candidates, rejected, disputed and the written total: all empty.
     expect(boxes.map((box) => (box as HTMLInputElement).value)).toEqual(["", "", "", "", ""]);
@@ -102,9 +104,9 @@ test("staff tick an application, approve it, and it leaves the table", async () 
     );
 });
 
-test("the home page lists waiting items and greys out held ones", async () => {
+test("the staff home page lists waiting items and greys out held ones", async () => {
     serve({
-        "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 1, other: 0}, holding: null},
+        "": {grant: "approved", party: null, may_review: true, staff: true, counts: {priority: 1, other: 0}, holding: null},
         "queue/": {
             items: [
                 {
@@ -129,4 +131,32 @@ test("the home page lists waiting items and greys out held ones", async () => {
     expect(screen.getByText("TEST PRIMARY SCHOOL · Stream 1")).toBeInTheDocument();
     expect(screen.getByText("Being reviewed").closest("tr")).toHaveClass("rv-row-held");
     expect(screen.queryByRole("button", {name: /open/i})).not.toBeInTheDocument();
+});
+
+test("a pending comparison requires all differences and a photo choice before continuing", async () => {
+    serve({
+        "": {grant: "approved", reviewer: 1, may_review: true, staff: false, comparison: 7},
+        "items/7/history/": {
+            own: {id: 2, kind: "reading", votes: {"1": 120}, at: new Date().toISOString()},
+            earlier: [],
+            candidates: ITEM.candidates,
+            photo: ITEM.photo,
+            changed_form: {
+                earlier_photo: "/earlier/",
+                choice: "",
+                differences: [{id: "0", part: "candidate_votes", kind: "digit_added"}],
+            },
+        },
+    });
+    render(<ReviewDashboard />);
+    fireEvent.click(await screen.findByRole("button", {name: "Continue comparing photos"}));
+    const save = await screen.findByRole("button", {name: "Save answers"});
+    fireEvent.click(screen.getByLabelText("I can see this"));
+    expect(save).toBeDisabled();
+    expect(screen.getByRole("button", {name: "Review next"})).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("The second photo"));
+    fireEvent.click(save);
+    expect(await screen.findByText("Answers saved.")).toBeInTheDocument();
+    expect(screen.getByRole("button", {name: "Review next"})).toBeEnabled();
+    expect(screen.getByRole("radio", {name: "The first photo"})).toBeDisabled();
 });

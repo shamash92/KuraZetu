@@ -117,6 +117,12 @@ const KIND_NAMES: Record<string, string> = {
     other: "Another difference",
 };
 
+function clearDrafts(keep?: string) {
+    for (const key of Object.keys(window.sessionStorage)) {
+        if (key.startsWith("review-draft-") && key !== keep) window.sessionStorage.removeItem(key);
+    }
+}
+
 const POLL_MS = 10_000;
 
 /** The reviewer dashboard: home, one review at a time, and its history. */
@@ -125,6 +131,7 @@ export default function ReviewDashboard() {
     const [offline, setOffline] = useState(false);
     const [screen, setScreen] = useState<Screen>({name: "home"});
     const [error, setError] = useState<string | null>(null);
+    const identity = useRef<number | null | undefined>(undefined);
     const lastPriority = useRef<number | null>(null);
     const [priorityRose, setPriorityRose] = useState(false);
 
@@ -132,11 +139,22 @@ export default function ReviewDashboard() {
         try {
             const data = await reviewRequest<Home>("");
             setOffline(false);
+            if (!data?.may_review) clearDrafts();
+            if (identity.current !== data?.reviewer || !data?.may_review) {
+                if (identity.current !== undefined) clearDrafts();
+                identity.current = data?.reviewer;
+                setScreen({name: "home"});
+            }
             setHome(data);
             const priority = data?.counts?.priority ?? 0;
             if (lastPriority.current !== null && priority > lastPriority.current) setPriorityRose(true);
             lastPriority.current = priority;
-        } catch {
+        } catch (problem) {
+            if ([401, 403].includes((problem as RequestError).status)) {
+                clearDrafts();
+                setHome(null);
+                setScreen({name: "home"});
+            }
             setOffline(true);
         }
     }, []);
@@ -175,6 +193,7 @@ export default function ReviewDashboard() {
     if (!home.may_review)
         return (
             <Shell offline={offline} wide>
+                {home.staff ? <><Staff /><Queue refresh={home} /></> : null}
                 <Apply home={home} onApplied={load} />
             </Shell>
         );
@@ -200,6 +219,7 @@ export default function ReviewDashboard() {
         return (
             <Shell bar={bar} wide onBack={goHome}>
                 <ReviewScreen
+                    key={screen.item.held_until}
                     item={screen.item}
                     onStored={(id) => setScreen({name: "history", id})}
                     onSkipped={() => {
@@ -213,14 +233,15 @@ export default function ReviewDashboard() {
     if (screen.name === "history") {
         return (
             <Shell bar={bar} wide onBack={goHome}>
-                <HistoryScreen id={screen.id} onNext={reviewNext} onHome={() => setScreen({name: "home"})} />
+                {error ? <p className="rv-error">{error}</p> : null}
+                <HistoryScreen key={screen.id} id={screen.id} onNext={reviewNext} onHome={goHome} />
             </Shell>
         );
     }
     if (screen.name === "mine") {
         return (
             <Shell bar={bar} onBack={goHome}>
-                <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={() => setScreen({name: "home"})} />
+                <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={goHome} />
             </Shell>
         );
     }
@@ -236,7 +257,11 @@ export default function ReviewDashboard() {
                         <strong>{home.counts?.other ?? 0}</strong> other items waiting
                     </p>
                 </div>
-                {home.holding ? (
+                {home.comparison ? (
+                    <button className="rv-primary" onClick={() => setScreen({name: "history", id: home.comparison!})}>
+                        Continue comparing photos
+                    </button>
+                ) : home.holding ? (
                     <button className="rv-primary" onClick={() => resume(home.holding!.id)}>
                         Continue your review ({minutesLeft(home.holding.held_until)} min left)
                     </button>
@@ -251,7 +276,7 @@ export default function ReviewDashboard() {
                 <button className="rv-link" onClick={() => setScreen({name: "mine"})}>
                     My reviews
                 </button>
-                <Queue refresh={home} />
+                {home.staff ? <Queue refresh={home} /> : null}
                 {home.staff ? <Staff /> : null}
             </section>
         </Shell>
@@ -323,7 +348,7 @@ function Apply({home, onApplied}: {home: Home; onApplied: () => void}) {
         applied: "Your application is waiting for a staff member to approve it.",
         declined: "Your application to review was declined.",
         removed: "Your reviewer access was removed.",
-        approved: "Party reviewers work from the alerts sent to their party.",
+        approved: home.party ? "Party reviewers work from the alerts sent to their party." : "Check your phone verification, polling centre and account role before reviewing.",
     };
     return (
         <section className="rv-apply">
@@ -529,10 +554,23 @@ function emptyDraft(): Draft {
 }
 
 function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: number) => void; onSkipped: () => void}) {
-    const key = `review-draft-${item.id}`;
+    const key = `review-draft-${item.reviewer}-${item.id}-${item.held_until}`;
+    const [expired, setExpired] = useState(() => Date.parse(item.held_until) <= Date.now());
+    useEffect(() => {
+        clearDrafts(key);
+        const timer = window.setTimeout(() => {
+            window.sessionStorage.removeItem(key);
+            setExpired(true);
+        }, Math.max(0, Date.parse(item.held_until) - Date.now()));
+        return () => window.clearTimeout(timer);
+    }, [key, item.held_until]);
     const [draft, setDraft] = useState<Draft>(() => {
         const kept = window.sessionStorage.getItem(key);
-        return kept ? (JSON.parse(kept) as Draft) : emptyDraft();
+        try {
+            return kept && !expired ? (JSON.parse(kept) as Draft) : emptyDraft();
+        } catch {
+            return emptyDraft();
+        }
     });
     const [confirming, setConfirming] = useState(false);
     const [skipping, setSkipping] = useState<null | "choose" | "unreadable">(null);
@@ -541,8 +579,9 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
 
     // Kept in this browser until the item's time runs out; never sent.
     useEffect(() => {
-        window.sessionStorage.setItem(key, JSON.stringify(draft));
-    }, [key, draft]);
+        if (!expired) window.sessionStorage.setItem(key, JSON.stringify(draft));
+    }, [key, draft, expired]);
+    if (expired) return <p role="alert">Your reservation expired. Go back to review another photo.</p>;
 
     const figures = [...item.candidates.map((c) => draft.votes[c.id] ?? ""), draft.rejected, draft.disputed];
     const complete = figures.every((value) => value !== "") && item.checklist.every((q) => (draft.checklist[q] ?? "") !== "");
@@ -556,6 +595,7 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
             const stored = await reviewRequest<{review: number}>(`items/${item.id}/reading/`, {
                 method: "POST",
                 body: {
+                    held_until: item.held_until,
                     votes: Object.fromEntries(item.candidates.map((c) => [c.id, Number(draft.votes[c.id])])),
                     rejected_votes: Number(draft.rejected),
                     disputed_votes: Number(draft.disputed),
@@ -574,7 +614,7 @@ function ReviewScreen({item, onStored, onSkipped}: {item: Item; onStored: (id: n
 
     const skip = async (body: Record<string, string>) => {
         try {
-            await reviewRequest(`items/${item.id}/skip/`, {method: "POST", body});
+            await reviewRequest(`items/${item.id}/skip/`, {method: "POST", body: {...body, held_until: item.held_until}});
             window.sessionStorage.removeItem(key);
             if (body.reason === "unreadable") onStored(item.id);
             else onSkipped();
@@ -781,6 +821,7 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
     const [history, setHistory] = useState<History | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [answers, setAnswers] = useState<Record<string, string>>({});
+    const [choice, setChoice] = useState("");
     const [saved, setSaved] = useState(false);
 
     useEffect(() => {
@@ -789,8 +830,9 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
             .catch((problem: RequestError) => setError(problem.message));
     }, [id]);
 
-    if (error) return <p className="rv-error">{error}</p>;
+    if (error && !history) return <p className="rv-error">{error}</p>;
     if (!history) return <p className="rv-quiet">Loading…</p>;
+    const finished = saved || !!history.changed_form?.choice || !!history.changed_form?.closed;
     const entries = [history.own, ...history.earlier];
     const rows: Array<[string, string]> = [
         ...history.candidates.map((c): [string, string] => [String(c.id), c.name]),
@@ -856,7 +898,7 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
                         <h2>Differences the machine reported</h2>
                         <p className="rv-quiet">Say whether you can see each one in the two photographs.</p>
                         {history.changed_form.differences.map((difference) => (
-                            <fieldset key={difference.id} className="rv-question">
+                            <fieldset disabled={finished} key={difference.id} className="rv-question">
                                 <legend>
                                     {PART_NAMES[difference.part] ?? "Another part"}:{" "}
                                     {(KIND_NAMES[difference.kind] ?? "another difference").toLowerCase()}
@@ -881,12 +923,23 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
                                 ))}
                             </fieldset>
                         ))}
+                        <fieldset disabled={finished} className="rv-question">
+                            <legend>Which photograph shows the form as posted?</legend>
+                            {[["first", "The first photo"], ["second", "The second photo"], ["cannot_tell", "Cannot tell which is correct"]].map(([value, label]) => (
+                                <label key={value} className="rv-choice">
+                                    <input type="radio" name="photo" checked={(choice || history.changed_form?.choice) === value}
+                                        onChange={() => setChoice(value)} />
+                                    {label}
+                                </label>
+                            ))}
+                        </fieldset>
+                        {error ? <p role="alert">{error}</p> : null}
                         <button
                             className="rv-primary"
-                            disabled={!Object.keys(answers).length}
+                            disabled={finished || !choice || history.changed_form.differences.some((d) => !answers[d.id])}
                             onClick={() =>
-                                reviewRequest(`items/${id}/differences/`, {method: "POST", body: {answers}})
-                                    .then(() => setSaved(true))
+                                reviewRequest(`items/${id}/differences/`, {method: "POST", body: {answers, choice}})
+                                    .then(() => {setError(null); setSaved(true);})
                                     .catch((problem: RequestError) => setError(problem.message))
                             }
                         >
@@ -897,7 +950,7 @@ function HistoryScreen({id, onNext, onHome}: {id: number; onNext: () => void; on
                 ) : null}
             </div>
             <div className="rv-history-actions">
-                <button className="rv-primary" onClick={onNext}>
+                <button className="rv-primary" disabled={!!history.changed_form && !finished} onClick={onNext}>
                     Review next
                 </button>
                 <button className="rv-link" onClick={onHome}>
@@ -945,6 +998,7 @@ function Staff() {
     return (
         <section className="rv-staff">
             <h2>Queue</h2>
+            {stats.unresolved > 0 ? <p role="alert">{stats.unresolved} disputed comparisons need further review.</p> : null}
             <ul className="rv-list">
                 {Object.entries(stats.waiting).map(([reason, count]) => (
                     <li key={reason}>
