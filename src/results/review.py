@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from results import confirmation, machine_checks
+from results import comparing, confirmation, machine_checks
 from results.location import COUNTABLE
 from results.models import MachineCheck, ResultUpload, Review, ReviewerGrant, ReviewItem
 from results.qr import COUNTS as QR_COUNTS
@@ -123,7 +123,7 @@ def eligible_items(reviewer):
 
 
 def pending_comparison(reviewer):
-    return (
+    pending = (
         Review.objects.filter(
             reviewer=reviewer,
             kind=Review.READING,
@@ -133,9 +133,14 @@ def pending_comparison(reviewer):
             item__upload__is_current=True,
             item__upload__disputes__is_current=True,
         )
-        .values_list("item_id", flat=True)
-        .first()
+        .select_related("item__upload")
+        .order_by("pk")
     )
+
+    for row in pending:
+        if comparison_for(row.item.upload):
+            return row.item_id
+    return None
 
 
 def held(reviewer):
@@ -240,14 +245,58 @@ def skip(reviewer, item):
     return _store(reviewer, item, kind=Review.SKIPPED)
 
 
+def comparisons_for(uploads):
+    """Return usable comparisons keyed by the exact photo pair."""
+    pairs = {
+        u.pk: (u.disputes_id, u.polling_station_id, u.race)
+        for u in uploads
+        if u.disputes_id
+    }
+    if not pairs:
+        return {}
+    checks = (
+        MachineCheck.objects.filter(
+            kind=MachineCheck.COMPARE,
+            read_check__upload_id__in=pairs,
+            read_check__kind=MachineCheck.READ,
+            read_check__status=MachineCheck.DONE,
+            status=MachineCheck.DONE,
+            reply__isnull=False,
+        )
+        .select_related("read_check")
+        .order_by("pk")
+    )
+    schema = comparing.REPLY_FORMAT
+    parts = schema["$defs"]["part"]["enum"]
+    kinds = schema["properties"]["differences"]["items"]["properties"]["kind"]["enum"]
+    valid = {}
+    for check in checks:
+        key = check.read_check.upload_id
+        if pairs[key] != (check.reference_id, check.polling_station_id, check.race):
+            continue
+        if (check.read_check.polling_station_id, check.read_check.race) != pairs[key][
+            1:
+        ]:
+            continue
+        differences = (
+            check.reply.get("differences") if isinstance(check.reply, dict) else None
+        )
+        if (
+            isinstance(differences, list)
+            and differences
+            and all(
+                isinstance(d, dict)
+                and d.get("part") in parts
+                and d.get("kind") in kinds
+                for d in differences
+            )
+        ):
+            valid[key] = check
+    return valid
+
+
 def comparison_for(upload):
-    return MachineCheck.objects.filter(
-        kind=MachineCheck.COMPARE,
-        read_check__upload=upload,
-        reference_id=upload.disputes_id,
-        status=MachineCheck.DONE,
-        reply__isnull=False,
-    ).first()
+    return comparisons_for([upload]).get(upload.pk)
 
 
 @transaction.atomic

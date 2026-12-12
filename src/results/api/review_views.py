@@ -144,6 +144,9 @@ class QueueView(ReviewerView):
             .order_by("-priority", "created_at", "pk")
         )
         page = Paginator(items, 100).get_page(request.query_params.get("page", 1))
+        available = review.comparisons_for(
+            item.upload for item in page if item.reason == ReviewItem.CHANGED_FORM
+        )
         reasons = dict(ReviewItem.REASONS)
         return Response(
             {
@@ -152,7 +155,12 @@ class QueueView(ReviewerView):
                 "items": [
                     {
                         "id": item.pk,
-                        "reason": reasons[item.reason],
+                        "reason": (
+                            "Changed form — restore missing comparison"
+                            if item.reason == ReviewItem.CHANGED_FORM
+                            and item.upload_id not in available
+                            else reasons[item.reason]
+                        ),
                         "priority": item.priority,
                         "waiting_since": item.created_at,
                         "readings": item.readings,
