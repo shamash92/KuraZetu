@@ -13,7 +13,7 @@ import SlidesPage from "./pages/Slides";
 import TypePage from "./pages/Type";
 import VolunteersPage from "./pages/Volunteers";
 
-export type BrandPageEntry = {
+type BrandPageEntry = {
     slug: string;
     label: string;
     Component: () => React.ReactElement;

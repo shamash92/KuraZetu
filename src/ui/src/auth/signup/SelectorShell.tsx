@@ -6,7 +6,7 @@ import {Heading} from "@/src/@/components/ui/typography";
 
 import React from "react";
 
-export type SelectorVariant = "county" | "constituency" | "ward" | "polling";
+type SelectorVariant = "county" | "constituency" | "ward" | "polling";
 
 const NAMES: Record<SelectorVariant, {one: string; many: string}> = {
     county: {one: "county", many: "Counties"},
@@ -15,7 +15,7 @@ const NAMES: Record<SelectorVariant, {one: string; many: string}> = {
     polling: {one: "polling centre", many: "Polling centres"},
 };
 
-export interface SelectorItem {
+interface SelectorItem {
     id: string | number;
     label: string;
 }

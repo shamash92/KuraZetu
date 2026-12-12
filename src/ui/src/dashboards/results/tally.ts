@@ -1,20 +1,12 @@
 import type {Area, Candidate, StationRow, Tally} from "./dashboardApi";
 
-export const RACE_NAMES: Record<string, string> = {
+const RACE_NAMES: Record<string, string> = {
     president: "Presidential race",
     governor: "Governor race",
     senator: "Senator race",
     women_rep: "Women representative race",
     mp: "MP race",
     mca: "MCA race",
-};
-export const OFFICES: Record<string, string> = {
-    president: "President",
-    governor: "Governor",
-    senator: "Senator",
-    women_rep: "Women Rep",
-    mp: "MP",
-    mca: "MCA",
 };
 export const AREA_NAMES: Record<string, string> = {
     county: "Counties",
@@ -57,7 +49,7 @@ export function percent(value: number) {
     return `${value.toFixed(1)}%`;
 }
 
-export function ordinal(value: number) {
+function ordinal(value: number) {
     const tens = value % 100;
     const suffixes: Record<number, string> = {1: "st", 2: "nd", 3: "rd"};
     const suffix = tens >= 11 && tens <= 13 ? "th" : suffixes[value % 10] || "th";
@@ -75,7 +67,7 @@ export function leaders(tally: Tally) {
 }
 
 /** The candidates the dashboard follows: the aspirant, or the party's. */
-export function focused(tally: Tally) {
+function focused(tally: Tally) {
     return tally.candidates.filter((candidate) => candidate.focused);
 }
 
@@ -93,7 +85,7 @@ export function myShare(tally: Tally) {
     return mine.length ? Math.max(...mine) : null;
 }
 
-export type Tone = "lead" | "trail" | "none" | "";
+type Tone = "lead" | "trail" | "none" | "";
 
 /** Where the followed candidate stands, or who leads when no one is followed. */
 export function standing(tally: Tally): {label: string; tone: Tone} {
@@ -134,7 +126,7 @@ export function stationLeader(row: StationRow) {
     return row.leaders[0] ?? "No counted votes";
 }
 
-export type Gap = {tone: "ahead" | "behind" | "plain"; text: string; votes?: number};
+type Gap = {tone: "ahead" | "behind" | "plain"; text: string; votes?: number};
 
 /** One factual sentence on the vote gap, or null before any votes count. */
 export function gap(tally: Tally): Gap | null {

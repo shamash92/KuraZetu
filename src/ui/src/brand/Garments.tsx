@@ -72,7 +72,7 @@ function HoodieShell({fabric, cords}: {fabric: Fabric; cords: string}) {
     );
 }
 
-export type HoodieVariant = "stack" | "centre" | "quiet";
+type HoodieVariant = "stack" | "centre" | "quiet";
 
 /** Volunteer hoodie flats, front view. */
 export function Hoodie({variant}: {variant: HoodieVariant}) {
@@ -212,7 +212,7 @@ export function Hoodie({variant}: {variant: HoodieVariant}) {
     );
 }
 
-export type PoloVariant = "ink" | "stone";
+type PoloVariant = "ink" | "stone";
 
 /** Agent polo with the mark on the left chest. */
 export function Polo({variant}: {variant: PoloVariant}) {
@@ -301,7 +301,7 @@ export function Lanyard() {
     );
 }
 
-export type CapVariant = "ink" | "stone";
+type CapVariant = "ink" | "stone";
 
 /** Six-panel cap, front view. */
 export function Cap({variant}: {variant: CapVariant}) {

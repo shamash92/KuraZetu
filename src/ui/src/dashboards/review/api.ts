@@ -1,8 +1,8 @@
 import cookie from "react-cookies";
 
-export const REVIEW_API = "/api/results/review/";
+const REVIEW_API = "/api/results/review/";
 
-export type Grant = "applied" | "approved" | "declined" | "removed" | null;
+type Grant = "applied" | "approved" | "declined" | "removed" | null;
 
 export type Home = {
     reviewer: number | null;

@@ -2,7 +2,7 @@ import React from "react";
 import {Cell, Pie, PieChart, ResponsiveContainer, Tooltip} from "recharts";
 import {cn} from "@/src/@/components/lib/utils";
 import "./results-chart.css";
-export type ChartDatum = {name: string; value: number; color?: string};
+type ChartDatum = {name: string; value: number; color?: string};
 export function ResultsChart({label, data, kind = "bar", valueLabel = "votes", status = "ready", className, ...props}: React.ComponentProps<"figure"> & {label: string; data: ReadonlyArray<ChartDatum>; kind?: "bar" | "donut"; valueLabel?: string; status?: "ready" | "loading" | "error"}) {
     const valid = data.every((entry) => Number.isFinite(entry.value) && entry.value >= 0);
     const total = data.reduce((sum, entry) => sum + entry.value, 0);

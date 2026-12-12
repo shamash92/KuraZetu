@@ -37,7 +37,7 @@ export interface IWardBoundary {
   };
 }
 
-export interface IPinLocation {
+interface IPinLocation {
   type: 'Point';
   coordinates: [number, number];
 }
