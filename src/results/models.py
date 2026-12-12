@@ -714,4 +714,12 @@ from results.dashboard_models import (  # noqa: E402, F401
     MediaHouse,
     ResultsDashboard,
 )
-from results.review_models import Review, ReviewerGrant, ReviewItem  # noqa: E402, F401
+from results.review_models import (  # noqa: E402, F401
+    AgentInvitation,
+    ApprovedAgent,
+    PartyRepresentative,
+    RefusedAgentNumber,
+    Review,
+    ReviewerGrant,
+    ReviewItem,
+)

@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
-from results import review
+from results import agents, review
 from results.api.agreement_views import _without_metadata
 from results.dashboard_access import active_dashboard, may_manage, may_onboard
 from results.dashboard_results import (
@@ -59,6 +59,9 @@ class DashboardContextView(DashboardView):
                     "/ui/review/"
                     if request.user.is_staff or review.is_reviewer(request.user)
                     else None
+                ),
+                "agents_url": (
+                    "/ui/agents/" if agents.representative_of(request.user) else None
                 ),
                 "reviewer_applications": (
                     ReviewerGrant.objects.filter(

@@ -12,9 +12,11 @@ from results import observations, reading
 from results.dashboard_access import may_onboard
 from results.dashboard_models import DashboardMember, MediaHouse, ResultsDashboard
 from results.models import (
+    ApprovedAgent,
     Aspirant,
     MachineCheck,
     Party,
+    PartyRepresentative,
     PollingStationGovernorResults,
     PollingStationMCAResults,
     PollingStationMpResults,
@@ -628,4 +630,29 @@ class ResultFlagAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(PartyRepresentative)
+class PartyRepresentativeAdmin(admin.ModelAdmin):
+    list_display = ("account", "party", "active", "approved_at")
+    list_filter = ("active", "party")
+    autocomplete_fields = ("account",)
+    readonly_fields = ("approved_at", "approved_by")
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.approved_by = request.user
+        super().save_model(request, obj, form, change)
+
+
+@admin.register(ApprovedAgent)
+class ApprovedAgentAdmin(admin.ModelAdmin):
+    """Who registered each agent and when, for staff."""
+
+    list_display = ("account", "party", "registered_by", "registered_at", "revoked_at")
+    list_filter = ("party", ("revoked_at", admin.EmptyFieldListFilter))
+    readonly_fields = ("account", "party", "registered_by", "registered_at")
+
+    def has_add_permission(self, request):
         return False

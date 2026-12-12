@@ -10,7 +10,14 @@ from django.utils import timezone
 
 from results import comparing, confirmation, machine_checks
 from results.location import COUNTABLE
-from results.models import MachineCheck, ResultUpload, Review, ReviewerGrant, ReviewItem
+from results.models import (
+    ApprovedAgent,
+    MachineCheck,
+    ResultUpload,
+    Review,
+    ReviewerGrant,
+    ReviewItem,
+)
 from results.qr import COUNTS as QR_COUNTS
 from results.qr import FORM_SERIES
 from results.races import RACES, candidates_for
@@ -67,6 +74,10 @@ def is_reviewer(account):
         and grant is not None
         and grant.status == ReviewerGrant.APPROVED
         and grant.party_id is None
+        # An approved agent cannot also review.
+        and not ApprovedAgent.objects.filter(
+            account=account, revoked_at__isnull=True
+        ).exists()
     )
 
 

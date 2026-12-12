@@ -6,6 +6,7 @@ export type DashboardContext = {
     manage_url: string | null;
     onboarding_url: string | null;
     reviews_url: string | null;
+    agents_url: string | null;
     reviewer_applications: number | null;
 };
 

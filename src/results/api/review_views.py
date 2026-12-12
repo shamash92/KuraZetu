@@ -22,7 +22,13 @@ from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
 from accounts.models import mask_phone_number
 from results import reading, review
 from results.api.agreement_views import _without_metadata
-from results.models import MachineCheck, Review, ReviewerGrant, ReviewItem
+from results.models import (
+    ApprovedAgent,
+    MachineCheck,
+    Review,
+    ReviewerGrant,
+    ReviewItem,
+)
 from results.races import RACES
 
 log = logging.getLogger("results.review")
@@ -92,6 +98,16 @@ class ApplyView(ReviewerView):
         if not request.user.is_phone_verified:
             return Response(
                 {"code": "not_allowed", "error": "Verify your phone number first."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if ApprovedAgent.objects.filter(
+            account=request.user, revoked_at__isnull=True
+        ).exists():
+            return Response(
+                {
+                    "code": "not_allowed",
+                    "error": "A party agent cannot also be a reviewer.",
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
         grant, _ = ReviewerGrant.objects.get_or_create(account=request.user)
@@ -594,6 +610,10 @@ class DecideView(ReviewerView):
         if decision == ReviewerGrant.APPROVED:
             open_grants = open_grants.filter(
                 account__active=True, account__is_phone_verified=True
+            ).exclude(
+                account__in=ApprovedAgent.objects.filter(
+                    revoked_at__isnull=True
+                ).values("account")
             )
         with transaction.atomic():
             decided = list(open_grants.select_for_update().values_list("pk", flat=True))

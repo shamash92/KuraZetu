@@ -28,10 +28,13 @@ export type ResultState =
  */
 export function ConfirmedTallies({
     tallies,
+    tagged,
     state,
     registeredVoters,
 }: {
     tallies: ConfirmedTally[];
+    /** Approved agents' uploads not yet confirmed, each with its tag. */
+    tagged: ConfirmedTally[];
     state: ResultState;
     registeredVoters: number;
 }) {
@@ -46,12 +49,16 @@ export function ConfirmedTallies({
                     with what supports it.
                 </Text>
             ) : null}
-            {tallies.map((tally, index) => (
+            {[...tallies, ...tagged].map((tally, index) => (
                 <View key={index} style={styles.tally}>
                     <ResultsTable
                         results={tally.data}
-                        title={`Supported by ${tally.supports}`}
-                        confirmed
+                        title={
+                            index < tallies.length
+                                ? `Supported by ${tally.supports}`
+                                : tally.supports
+                        }
+                        confirmed={index < tallies.length}
                     />
                     <VoteSummary
                         totalValidVotes={tally.data.reduce(
