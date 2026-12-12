@@ -3,8 +3,10 @@ empty form, and earlier reviews only after storing their own."""
 
 import logging
 
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Avg, Count, F, Q
+from django.db.models.functions import JSONObject
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -141,9 +143,12 @@ class QueueView(ReviewerView):
             )
             .order_by("-priority", "created_at", "pk")
         )
+        page = Paginator(items, 100).get_page(request.query_params.get("page", 1))
         reasons = dict(ReviewItem.REASONS)
         return Response(
             {
+                "page": page.number,
+                "total": page.paginator.count,
                 "items": [
                     {
                         "id": item.pk,
@@ -166,8 +171,8 @@ class QueueView(ReviewerView):
                             )
                         ),
                     }
-                    for item in items
-                ]
+                    for item in page
+                ],
             }
         )
 
@@ -465,14 +470,22 @@ class StaffView(ReviewerView):
             waited=F("closed_at") - F("created_at")
         )
         average = closed.aggregate(average=Avg("waited"))["average"]
-        read_twice = 0
-        differing = 0
-        for item in ReviewItem.objects.annotate(
-            n=Count("reviews", filter=Q(reviews__kind=Review.READING))
-        ).filter(n__gte=2):
-            tallies = [_tally(r) for r in item.reviews.filter(kind=Review.READING)]
-            read_twice += 1
-            differing += any(t != tallies[0] for t in tallies[1:])
+        repeated = (
+            Review.objects.filter(kind=Review.READING)
+            .values("item_id")
+            .annotate(
+                readings=Count("pk"),
+                variants=Count(
+                    JSONObject(
+                        votes="votes",
+                        rejected="rejected_votes",
+                        disputed="disputed_votes",
+                    ),
+                    distinct=True,
+                ),
+            )
+            .filter(readings__gte=2)
+        )
         return Response(
             {
                 "unresolved": waiting.filter(reason=ReviewItem.CHANGED_FORM)
@@ -487,8 +500,8 @@ class StaffView(ReviewerView):
                 "average_wait_minutes": (
                     round(average.total_seconds() / 60) if average else None
                 ),
-                "read_twice": read_twice,
-                "readings_differ": differing,
+                "read_twice": repeated.count(),
+                "readings_differ": repeated.filter(variants__gt=1).count(),
             }
         )
 

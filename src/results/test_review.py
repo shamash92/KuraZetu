@@ -288,7 +288,9 @@ def test_only_staff_see_the_queue_and_which_items_are_held(
 
     assert reviewer.get("/api/results/review/queue/").status_code == 403
     _, staff = staff_member()
-    queue = staff.get("/api/results/review/queue/").data["items"]
+    page = staff.get("/api/results/review/queue/").data
+    assert page["page"] == 1 and page["total"] == 2
+    queue = page["items"]
 
     centre = station.polling_center
     assert sorted(
@@ -395,7 +397,9 @@ def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(
         if choice == "first":
             assert public(station)["tallies"] == []
             _, staff = staff_member()
-            assert staff.get("/api/results/review/staff/").data["unresolved"] == 1
+            stats = staff.get("/api/results/review/staff/").data
+            assert stats["unresolved"] == 1
+            assert stats["read_twice"] == 1 and stats["readings_differ"] == 0
     assert public(station)["state"] == ResultState.CONFIRMED
     assert confirmation.current(station, "mca").tallies[0]["votes"] == changed.votes
     ReviewerGrant.objects.filter(account=reviewer.account).update(
