@@ -13,7 +13,7 @@ import MapView, {PROVIDER_GOOGLE} from "react-native-maps";
 import React, {useEffect, useState} from "react";
 import {getStatusColor, getStatusText} from "../_utils/LocationService";
 
-import {IPollingCenterFeature} from "../types/Location";
+import {IPollingCenterFeature} from "../_types/Location";
 
 interface LocationEditDrawerProps {
     location: IPollingCenterFeature | null;

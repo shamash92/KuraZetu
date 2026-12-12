@@ -19,7 +19,7 @@ import {
     IPollingCenterFeature,
     Location as LocationType,
     Region as RegionType,
-} from "./types/Location";
+} from "./_types/Location";
 import MapView, {Marker, PROVIDER_GOOGLE} from "react-native-maps";
 import {Navigation, RefreshCw} from "lucide-react-native";
 import React, {useEffect, useRef, useState} from "react";

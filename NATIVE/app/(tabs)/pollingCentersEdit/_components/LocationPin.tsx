@@ -1,8 +1,7 @@
 import {Animated, StyleSheet, View} from "react-native";
 import React, {useEffect} from "react";
 
-import {IPollingCenterFeature} from "../types/Location";
-import {Location} from "../types/Location";
+import {IPollingCenterFeature, Location} from "../_types/Location";
 import {MapPin} from "lucide-react-native";
 import {getStatusColor} from "../_utils/LocationService";
 
