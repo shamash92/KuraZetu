@@ -18,6 +18,7 @@ export type OwnUpload = {
     countable: boolean;
     /** The photo shows an earlier upload's sheet with figures changed since. */
     form_changed: boolean;
+    retake?: {part: "figures" | "totals" | "whole"; blocked: boolean} | null;
     created_at: string;
     // Both open only with the uploader's sign-in token. A small photo has
     // the same link for both.

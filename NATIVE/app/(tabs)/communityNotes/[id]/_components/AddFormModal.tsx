@@ -45,6 +45,7 @@ interface AddFormModalProps {
     level: TLevelTabs;
     /** The earlier upload the person agrees with; null to type the results. */
     agreeWith?: string | null;
+    retakeOf?: string | null;
 }
 
 export function AddFormModal({
@@ -52,6 +53,7 @@ export function AddFormModal({
     onClose,
     level,
     agreeWith = null,
+    retakeOf = null,
 }: AddFormModalProps) {
     const [candidates, setCandidates] = useState<IAspirant[]>([]);
 
@@ -169,6 +171,7 @@ export function AddFormModal({
             const outcome = await uploadResultsForm({
                 token: userToken,
                 stationCode: String(id),
+                retakeOf,
                 race: level,
                 image,
                 qualityChecked,
@@ -189,7 +192,7 @@ export function AddFormModal({
         <ResultsFormCapture
             visible={visible}
             onClose={onClose}
-            title={agreeWith ? "Agree" : "Submit results"}
+            title={retakeOf ? "Retake results photo" : agreeWith ? "Agree" : "Submit results"}
             candidates={formCandidates}
             level={level}
             stationCode={String(id)}

@@ -9,6 +9,7 @@ import {fitPhoto} from "./fitPhoto";
 export interface ResultsFormUpload {
     token: string;
     stationCode: string;
+    retakeOf?: string | null;
     race: string;
     image: string;
     qualityChecked: boolean;
@@ -42,6 +43,7 @@ export async function uploadResultsForm(upload: ResultsFormUpload): Promise<Uplo
     body.append("disputed_votes", String(upload.disputedVotes));
     body.append("quality_checked", upload.qualityChecked ? "true" : "false");
     body.append("key", upload.key);
+    if (upload.retakeOf) body.append("retake_of", upload.retakeOf);
     if (upload.fix) {
         body.append("latitude", String(upload.fix.latitude));
         body.append("longitude", String(upload.fix.longitude));
