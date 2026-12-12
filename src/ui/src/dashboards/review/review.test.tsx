@@ -185,3 +185,11 @@ test("an unreadable observation can be cancelled without releasing the photo", a
     expect(screen.getAllByRole("textbox")[0]).toBeEnabled();
     expect(global.fetch).not.toHaveBeenCalledWith("/api/results/review/items/7/skip/", expect.anything());
 });
+
+test("an additional blind reading is available without increasing the backlog", async () => {
+    serve({"": {reviewer: 1, may_review: true, counts: {priority: 0, other: 0}, additional: true}, "next/": ITEM});
+    render(<ReviewDashboard />);
+    fireEvent.click(await screen.findByRole("button", {name: "Review next"}));
+    expect(await screen.findByText("Type the figures exactly as they are written on the form.")).toBeInTheDocument();
+    expect(screen.getAllByRole("textbox").every((box) => (box as HTMLInputElement).value === "")).toBe(true);
+});

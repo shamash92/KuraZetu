@@ -265,7 +265,7 @@ export default function ReviewDashboard() {
                     <button className="rv-primary" onClick={() => resume(home.holding!.id)}>
                         Continue your review ({minutesLeft(home.holding.held_until)} min left)
                     </button>
-                ) : (home.counts?.priority ?? 0) + (home.counts?.other ?? 0) > 0 ? (
+                ) : home.additional || (home.counts?.priority ?? 0) + (home.counts?.other ?? 0) > 0 ? (
                     <button className="rv-primary" onClick={reviewNext}>
                         Review next
                     </button>

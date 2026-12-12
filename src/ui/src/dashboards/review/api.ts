@@ -7,6 +7,7 @@ export type Grant = "applied" | "approved" | "declined" | "removed" | null;
 export type Home = {
     reviewer: number | null;
     comparison?: number | null;
+    additional?: boolean;
     grant: Grant;
     party: string | null;
     may_review: boolean;

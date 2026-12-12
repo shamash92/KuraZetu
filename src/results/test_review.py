@@ -522,3 +522,32 @@ def test_reviewer_observations_replace_machine_totals_without_changing_support(
     assert read(client, given, mca_candidates, (10, 11)).status_code == 201
     assert observations.flags(station, "mca") == ["Reviewers disagree"]
     assert public(station)["state"] == ResultState.CONFIRMED
+
+
+def test_extra_readings_stay_blind_and_leave_completion_time_alone(
+    reviewer, station, mca_candidates
+):
+    reading(station, mca_candidates, (10, 11))
+    original = ResultUpload.objects.get()
+    item = review.add_item(original, ReviewItem.UPLOADER_ASKED)
+    given = reviewer.post("/api/results/review/next/").data
+    assert read(reviewer, given, mca_candidates, (10, 11)).status_code == 201
+    item.refresh_from_db()
+    completed = item.closed_at
+    assert completed and reviewer.post("/api/results/review/next/").status_code == 204
+
+    account, other = person("+254700900082")
+    account.polling_center = reviewer.account.polling_center
+    account.save()
+    ReviewerGrant.objects.create(account=account, status=ReviewerGrant.APPROVED)
+    home = other.get("/api/results/review/").data
+    assert home["additional"] and home["counts"] == {"priority": 0, "other": 0}
+    given = other.post("/api/results/review/next/").data
+    assert given["id"] == item.pk and "votes" not in given and "reason" not in given
+    assert other.get(f"/api/results/review/items/{item.pk}/history/").status_code == 404
+    assert other.post("/api/results/review/next/").data == given
+    assert read(other, given, mca_candidates, (10, 11)).status_code == 201
+    item.refresh_from_db()
+    assert item.closed_at == completed and item.reviews.count() == 2
+    assert other.post("/api/results/review/next/").status_code == 204
+    assert confirmation.current(station, "mca").tallies[0]["count"] == 3
