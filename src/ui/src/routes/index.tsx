@@ -9,6 +9,8 @@ import PhoneVerification from "../auth/signup/PhoneVerification";
 import {SignupVerificationSessionProvider} from "../auth/signup/SignupVerificationSession";
 import PasswordReset from "../auth/passwordReset/PasswordReset";
 import UserDashBoard from "../dashboards/results/home";
+import ReviewDashboard from "../dashboards/review";
+import ReviewApplications from "../dashboards/review/applications";
 import {DashboardOnboarding, DashboardAccess} from "../dashboards/access";
 import {useAuth} from "../App";
 import APKDownloadPage from "../pages/APKDownload";
@@ -111,11 +113,15 @@ function RoutesApp() {
             {isAuthenticated ? (
                 <>
                     <Route path="/ui/dashboards/user/" element={<UserDashBoard />} />
+                    <Route path="/ui/review/" element={<ReviewDashboard />} />
+                    <Route path="/ui/review/applications/" element={<ReviewApplications />} />
                     {/* Signing up again is not a thing an account holder does. */}
                     <Route path="/ui/signup/*" element={<RedirectToSite to="/" />} />
                 </>
             ) : (
                 <>
+                    <Route path="/ui/review/" element={<RedirectToSite to="/accounts/login/" />} />
+                    <Route path="/ui/review/applications/" element={<RedirectToSite to="/accounts/login/" />} />
                     <Route element={<SignupVerificationLayout />}>
                         <Route path="/ui/signup/" element={<SignupComponent />} />
                     <Route

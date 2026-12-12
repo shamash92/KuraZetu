@@ -9,9 +9,15 @@ from django.db import IntegrityError, transaction
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from results import comparing, confirmation, machine_checks
+from results import comparing, confirmation, machine_checks, reading, review
 from results.location import grade_location
-from results.models import MachineCheck, ResultState, ResultUpload, UploadDeviceFix
+from results.models import (
+    MachineCheck,
+    ResultState,
+    ResultUpload,
+    ReviewItem,
+    UploadDeviceFix,
+)
 from results.qr import NOT_CHECKED, classify, read_qr
 from results.races import candidates_for, race_from
 from stations.models import PollingStation
@@ -87,9 +93,12 @@ def submit_upload(
     _check_not_uploaded(account, station, found.key)
     check = None
     form_changed = False
+    disputes = None
     if check_id is not None:
         check = _usable_check(check_id, account, station, found.key)
-        form_changed = _form_changed(check)
+        comparison = machine_checks.comparison_of(check)
+        form_changed = _form_changed(comparison)
+        disputes = comparison.reference if comparison else None
         photo = check.photo.open("rb")
     _check_photo(photo)
     _check_tally(votes, candidates_for(station, found))
@@ -120,15 +129,15 @@ def submit_upload(
         server_qr_value=qr_value,
         captured_at=captured_at,
         form_changed=form_changed,
+        disputes=disputes,
     )
     return _store(upload, photo, fix, check)
 
 
-def _form_changed(check):
-    """Whether the photo shows an earlier upload's sheet with a figure
-    changed. Refused while the comparison is still running, so that the
-    answer is known before the upload is stored."""
-    comparison = machine_checks.comparison_of(check)
+def _form_changed(comparison):
+    """Whether the compared photo shows an earlier upload's sheet with a
+    figure changed. Refused while the comparison is still running, so that
+    the answer is known before the upload is stored."""
     if comparison is None:
         return False
     if comparison.status == MachineCheck.RUNNING:
@@ -214,6 +223,14 @@ def _store(upload, photo, fix, check):
         if preview is not None:
             upload.preview.save("preview.jpg", preview, save=False)
         with transaction.atomic():
+            PollingStation.objects.select_for_update().get(pk=station.pk)
+            reference = upload.agrees_with or upload.disputes
+            if reference:
+                reference.refresh_from_db()
+                if not reference.is_current or not reference.countable:
+                    raise UploadRefused(
+                        "reference_changed", "The earlier photo changed. Check again."
+                    )
             upload.save(force_insert=True)
             if fix is not None:
                 UploadDeviceFix.objects.create(upload=upload, point=fix.point)
@@ -221,6 +238,20 @@ def _store(upload, photo, fix, check):
                 raise UploadRefused(
                     "check_not_usable", "This photo has already been uploaded."
                 )
+            if upload.form_changed:
+                review.add_item(upload, ReviewItem.CHANGED_FORM)
+                review.add_item(upload.disputes, ReviewItem.DIFFERENT_READING)
+            elif check is not None and check.kind == MachineCheck.READ:
+                reason = review.OUTCOME_REASONS.get(check.outcome)
+                if any(
+                    a["field"] in reading.TALLY_FIELDS
+                    for a in (check.reply or {}).get("alterations", [])
+                ):
+                    reason = ReviewItem.CHANGED_FIGURE
+                if reason:
+                    review.add_item(upload, reason)
+            if upload.countable:
+                confirmation.refresh(station, race)
     except Exception as error:
         upload.photo.delete(save=False)
         if upload.preview:
@@ -249,8 +280,6 @@ def _store(upload, photo, fix, check):
             "countable": upload.countable,
         },
     )
-    if upload.countable:
-        confirmation.refresh(station, race)
     return upload, True
 
 
@@ -296,8 +325,7 @@ def _check_not_uploaded(account, station, race):
 def _check_not_same_as_earlier(account, station, race, votes, rejected, disputed):
     """While a station waits, a person who disagrees must send other counts.
     The same counts as an earlier upload are refused: the person taps Agree
-    instead. Once a tally is confirmed, a person checks it without seeing
-    the uploads, so the same counts add a support."""
+    instead. Once a tally is confirmed, the same counts add a support."""
     latest = confirmation.current(station, race)
     if latest is not None and latest.state != ResultState.WAITING:
         return

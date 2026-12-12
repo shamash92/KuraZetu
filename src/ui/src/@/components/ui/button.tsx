@@ -15,9 +15,9 @@ const buttonVariants = cva('kz-button', {
       ghost: 'kz-button-ghost',
       link: 'kz-button-link'
     },
-    size: {default: '', sm: 'kz-button-small', lg: 'kz-button-large', icon: 'kz-button-icon'}
+    size: {xs: 'kz-button-xsmall', sm: 'kz-button-small', md: '', lg: 'kz-button-large', icon: 'kz-button-icon'}
   },
-  defaultVariants: {variant: 'default', size: 'default'}
+  defaultVariants: {variant: 'default', size: 'md'}
 });
 
 const Button = React.forwardRef<

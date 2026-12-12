@@ -6,6 +6,7 @@ import {
     Text,
     View,
 } from "react-native";
+import {GalleryVertical, ListOrdered} from "lucide-react-native";
 import React, {useEffect, useState} from "react";
 
 import {AddFormModal} from "./_components/AddFormModal";
@@ -143,41 +144,40 @@ export default function LevelResultsScreen() {
     };
 
     const viewTabs = uploads?.uploads.length && userToken ? (
-        <View
-            style={[styles.viewTabs, showForms && styles.viewTabsDark]}
-            accessibilityRole="tablist"
-        >
-            {[
-                {label: "Results", forms: false},
-                {label: "Uploaded forms", forms: true},
-            ].map((tab) => {
-                const on = showForms === tab.forms;
-                return (
-                    <Pressable
-                        key={tab.label}
-                        style={styles.viewTab}
-                        onPress={() => setShowForms(tab.forms)}
-                        accessibilityRole="tab"
-                        accessibilityState={{selected: on}}
-                    >
-                        <Text
+        <View style={showForms ? styles.viewTabsDark : null}>
+            <View
+                style={[styles.viewTabs, showForms && styles.viewTabsTrackDark]}
+                accessibilityRole="tablist"
+            >
+                {[
+                    {label: "Results", forms: false, Icon: ListOrdered},
+                    {label: "Uploaded forms", forms: true, Icon: GalleryVertical},
+                ].map(({label, forms, Icon}) => {
+                    const on = showForms === forms;
+                    const color = on
+                        ? showForms
+                            ? perk.ink
+                            : perk.paper
+                        : showForms
+                          ? perk.mute2
+                          : perk.mute;
+                    return (
+                        <Pressable
+                            key={label}
                             style={[
-                                styles.viewTabText,
-                                showForms && styles.viewTabTextDark,
+                                styles.viewTab,
                                 on && (showForms ? styles.viewTabOnDark : styles.viewTabOn),
                             ]}
+                            onPress={() => setShowForms(forms)}
+                            accessibilityRole="tab"
+                            accessibilityState={{selected: on}}
                         >
-                            {tab.label}
-                        </Text>
-                        <View
-                            style={[
-                                styles.viewTabBar,
-                                on && (showForms ? styles.viewTabBarDark : styles.viewTabBarOn),
-                            ]}
-                        />
-                    </Pressable>
-                );
-            })}
+                            <Icon size={16} color={color} strokeWidth={2.4} />
+                            <Text style={[styles.viewTabText, {color}]}>{label}</Text>
+                        </Pressable>
+                    );
+                })}
+            </View>
         </View>
     ) : null;
 
@@ -301,37 +301,16 @@ export default function LevelResultsScreen() {
                 <>
                     <ScrollView
                         showsVerticalScrollIndicator={false}
-                        contentContainerStyle={{paddingBottom: insets.bottom + 88}}
+                        contentContainerStyle={{paddingBottom: insets.bottom + 16}}
                     >
                         {stationHeader}
                         {viewTabs}
                         <ConfirmedTallies
                             tallies={tallies}
                             state={resultState}
-                            levelLabel={levelLabel}
                             registeredVoters={station?.registered_voters ?? 0}
-                            token={userToken}
                         />
                     </ScrollView>
-
-                    {/* A check is an upload of the person's own photo. */}
-                    {!uploads?.uploads.some((upload) => upload.mine) ? (
-                        <Pressable
-                            style={({pressed}) => [
-                                styles.check,
-                                {bottom: insets.bottom + 16},
-                                pressed && styles.retryPressed,
-                            ]}
-                            onPress={() => {
-                                setAgreeWith(null);
-                                setAddMounted(true);
-                                setAddModalVisible(true);
-                            }}
-                            accessibilityRole="button"
-                        >
-                            <Text style={styles.retryLabel}>Check this result</Text>
-                        </Pressable>
-                    ) : null}
                 </>
             ) : null}
         </View>
@@ -341,42 +320,37 @@ export default function LevelResultsScreen() {
 const styles = StyleSheet.create({
     viewTabs: {
         flexDirection: "row",
-        justifyContent: "center",
-        gap: 24,
-        paddingTop: 10,
+        marginHorizontal: 16,
+        marginTop: 12,
+        marginBottom: 4,
+        padding: 4,
+        borderRadius: 999,
+        backgroundColor: perk.surface,
     },
     viewTabsDark: {
         backgroundColor: perk.ink,
+        paddingBottom: 8,
+    },
+    viewTabsTrackDark: {
+        backgroundColor: perk.inkSoft,
     },
     viewTab: {
+        flex: 1,
+        flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
         gap: 6,
+        height: 40,
+        borderRadius: 999,
     },
     viewTabText: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: perk.mute,
-    },
-    viewTabTextDark: {
-        color: perk.mute2,
+        fontSize: 14,
+        fontWeight: "700",
     },
     viewTabOn: {
-        fontWeight: "700",
-        color: perk.ink,
-    },
-    viewTabOnDark: {
-        fontWeight: "700",
-        color: perk.paper,
-    },
-    viewTabBar: {
-        width: 28,
-        height: 2,
-        borderRadius: 1,
-    },
-    viewTabBarOn: {
         backgroundColor: perk.ink,
     },
-    viewTabBarDark: {
+    viewTabOnDark: {
         backgroundColor: perk.paper,
     },
     stationHeader: {
@@ -443,15 +417,5 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: "700",
         color: perk.paper,
-    },
-    check: {
-        position: "absolute",
-        left: 20,
-        right: 20,
-        height: 52,
-        borderRadius: 26,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: perk.ink,
     },
 });

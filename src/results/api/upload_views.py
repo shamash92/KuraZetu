@@ -143,6 +143,7 @@ def own_upload(request, upload):
         "disputed_votes": upload.disputed_votes,
         "location_grade": upload.location_grade,
         "countable": upload.countable,
+        "form_changed": upload.form_changed,
         "created_at": upload.created_at,
         **_photo_links(request, upload),
     }

@@ -1,8 +1,10 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from accounts.admin import KeptContributionAdmin
@@ -21,6 +23,9 @@ from results.models import (
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
     ResultUpload,
+    Review,
+    ReviewerGrant,
+    ReviewItem,
 )
 
 
@@ -465,6 +470,93 @@ class ResultsDashboardAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+def _decide(status):
+    @transaction.atomic
+    def action(modeladmin, request, queryset):
+        accounts = list(
+            queryset.select_for_update().values_list("account_id", flat=True)
+        )
+        queryset.update(
+            status=status, decided_at=timezone.now(), decided_by=request.user
+        )
+        if status != ReviewerGrant.APPROVED:
+            ReviewItem.objects.filter(held_by_id__in=accounts).update(
+                held_by=None, held_until=None
+            )
+
+    action.__name__ = f"mark_{status}"
+    action.short_description = f"Mark selected grants {status}"
+    return action
+
+
+@admin.register(ReviewerGrant)
+class ReviewerGrantAdmin(admin.ModelAdmin):
+    """Approving, declining and removing a grant is recorded with the time
+    and the staff account; the admin log keeps each change."""
+
+    list_display = ("account", "party", "status", "applied_at", "decided_at")
+    list_filter = ("status", "party")
+    search_fields = ("account__phone_number",)
+    readonly_fields = ("applied_at", "decided_at", "decided_by")
+    autocomplete_fields = ("account",)
+    actions = [
+        _decide(ReviewerGrant.APPROVED),
+        _decide(ReviewerGrant.DECLINED),
+        _decide(ReviewerGrant.REMOVED),
+    ]
+
+    def save_model(self, request, obj, form, change):
+        if "status" in form.changed_data:
+            obj.decided_at = timezone.now()
+            obj.decided_by = request.user
+        super().save_model(request, obj, form, change)
+        if obj.status != ReviewerGrant.APPROVED or obj.party_id:
+            ReviewItem.objects.filter(held_by=obj.account).update(
+                held_by=None, held_until=None
+            )
+
+
+class ReviewInline(admin.TabularInline):
+    model = Review
+    extra = 0
+    fields = ("created_at", "reviewer", "party", "kind", "votes", "checklist")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ReviewItem)
+class ReviewItemAdmin(admin.ModelAdmin):
+    """Staff see which reviewer made which review; no one else does."""
+
+    list_display = ("upload", "reason", "priority", "created_at", "closed_at")
+    list_filter = ("reason", "priority", ("closed_at", admin.EmptyFieldListFilter))
+    readonly_fields = (
+        "upload",
+        "reason",
+        "priority",
+        "readings_needed",
+        "created_at",
+        "closed_at",
+        "held_by",
+        "held_until",
+    )
+    inlines = [ReviewInline]
+
+    def has_add_permission(self, request):
         return False
 
     def has_delete_permission(self, request, obj=None):

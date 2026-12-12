@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
     AlertCircle,
     Bell,
+    ClipboardCheck,
     DatabaseIcon,
     FileText,
     Fingerprint,
@@ -298,6 +299,19 @@ export default function ProfileScreen() {
                             title="Delete account"
                             titleColor={perk.coralDeep}
                             onPress={() => void openDeleteAccount()}
+                        />
+                    </View>
+                </View>
+
+                <View style={styles.section}>
+                    <View style={styles.card}>
+                        <SettingItem
+                            icon={<ClipboardCheck size={22} color={PRIMARY[600]} />}
+                            title="Become a reviewer"
+                            description="Read results forms on a laptop or tablet"
+                            onPress={() =>
+                                void WebBrowser.openBrowserAsync(`${apiBaseURL}/ui/review/`)
+                            }
                         />
                     </View>
                 </View>

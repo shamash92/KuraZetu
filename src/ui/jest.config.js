@@ -22,7 +22,7 @@ module.exports = {
     },
     // react-leaflet publishes ESM only, so it has to go through Babel too.
     transformIgnorePatterns: [
-        "node_modules/(?!(\\.pnpm/)?(react-leaflet|@react-leaflet))",
+        "node_modules/(?!(\\.pnpm/)?(react-leaflet|@react-leaflet|@tanstack))",
     ],
     moduleNameMapper: {
         "\\.css$": "<rootDir>/tests/styleMock.js",

@@ -17,6 +17,7 @@ from results.dashboard_results import (
     station_rows,
     station_uploads,
 )
+from results.models import ReviewerGrant
 
 
 class DashboardView(APIView):
@@ -52,6 +53,15 @@ class DashboardContextView(DashboardView):
                 ),
                 "onboarding_url": (
                     "/ui/dashboards/onboarding/" if may_onboard(request.user) else None
+                ),
+                "reviewer_applications": (
+                    ReviewerGrant.objects.filter(
+                        status=ReviewerGrant.APPLIED,
+                        account__active=True,
+                        account__is_phone_verified=True,
+                    ).count()
+                    if request.user.is_staff
+                    else None
                 ),
             }
         )

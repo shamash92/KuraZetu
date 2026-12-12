@@ -56,12 +56,12 @@ export function ChangedFormPane({
                     <TriangleAlert size={22} color={perk.coralDeep} />
                     <View style={styles.warningBody}>
                         <Text style={styles.warningTitle} accessibilityRole="header">
-                            Some figures look written over
+                            Some figures differ from the first photo
                         </Text>
                         <Text style={styles.warningText}>
-                            Compared with the first photo of this form, some figures look
-                            changed. You can still send your results. A person will check
-                            them before they count.
+                            Compared with the first photo of this form, some figures are
+                            different. You can still send your results. A reviewer will
+                            read both photos.
                         </Text>
                     </View>
                 </View>

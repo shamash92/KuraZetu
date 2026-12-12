@@ -234,7 +234,7 @@ def submit(api_client, at, candidates, check_id):
     return send(api_client, at, candidates, check_id=check_id, votes=votes)
 
 
-def test_a_form_changed_since_the_earlier_photo_does_not_count(
+def test_a_changed_form_keeps_both_photos_for_review(
     client, station, mca_candidates, earlier, provider
 ):
     data = disagree(client, station, provider, comparison(differences=[difference()]))
@@ -254,8 +254,13 @@ def test_a_form_changed_since_the_earlier_photo_does_not_count(
     assert response.status_code == 201, response.json()
     stored = ResultUpload.objects.exclude(pk=earlier.pk).get()
     assert stored.form_changed
+    assert stored.disputes == earlier
     stored.location_grade = CENTRE_MATCH
-    assert not stored.countable
+    assert stored.countable
+    assert stored.review_items.filter(reason="changed_form").exists()
+    assert earlier.review_items.filter(priority=True).exists()
+    own = listing(client, station).json()["uploads"][0]
+    assert own["mine"] is True and own["form_changed"] is True
 
 
 @pytest.mark.parametrize(
@@ -360,6 +365,7 @@ def test_the_persons_own_upload_comes_first_with_its_figures(
     own, other = data["uploads"]
     assert own["mine"] is True
     assert own["countable"] is False
+    assert own["form_changed"] is False
     assert {row["votes"] for row in own["votes"]} == {10, 41}
     assert own["photo_preview"]
     # Not countable, so not the first upload; the tests upload as an agent.

@@ -1,5 +1,6 @@
 import {StyleSheet, Text, View} from "react-native";
 
+import {Check} from "lucide-react-native";
 import {IPollingStationResult} from "@/app/types";
 import React from "react";
 import {perk} from "@/app/_utils/colors";
@@ -7,18 +8,28 @@ import {perk} from "@/app/_utils/colors";
 export function ResultsTable({
     results,
     title = "Election Results",
+    confirmed = false,
 }: {
     results: IPollingStationResult[];
     title?: string;
+    /** Marks the title with a check, for a tally that is confirmed. */
+    confirmed?: boolean;
 }) {
     const sortedCandidates = [...results].sort((a, b) => b.votes - a.votes);
     const totalVotes = results.reduce((sum, candidate) => sum + candidate.votes, 0);
 
     return (
         <View style={styles.wrapper}>
-            <Text style={styles.title} accessibilityRole="header">
-                {title}
-            </Text>
+            <View style={styles.titleRow}>
+                {confirmed ? (
+                    <View style={styles.badge}>
+                        <Check size={14} color={perk.limeInk} strokeWidth={3} />
+                    </View>
+                ) : null}
+                <Text style={styles.title} accessibilityRole="header">
+                    {title}
+                </Text>
+            </View>
 
             <View style={styles.headerRow}>
                 <Text style={[styles.headerText, styles.rank]}>#</Text>
@@ -97,10 +108,24 @@ const styles = StyleSheet.create({
         borderRadius: 14,
         overflow: "hidden",
     },
-    title: {
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
         paddingHorizontal: 14,
         paddingTop: 12,
         paddingBottom: 10,
+    },
+    badge: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: perk.lime,
+    },
+    title: {
+        flexShrink: 1,
         fontSize: 17,
         fontWeight: "800",
         letterSpacing: -0.2,

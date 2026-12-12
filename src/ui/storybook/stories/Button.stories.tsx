@@ -21,7 +21,7 @@ const meta = {
             control: "select",
             options: ["default", "secondary", "outline", "destructive", "ghost", "link"],
         },
-        size: {control: "select", options: ["default", "sm", "lg", "icon"]},
+        size: {control: "select", options: ["xs", "sm", "md", "lg", "icon"]},
         disabled: {control: "boolean"},
         asChild: {control: false},
     },
@@ -43,9 +43,21 @@ export const Outline: Story = {args: {variant: "outline"}};
 export const Destructive: Story = {args: {variant: "destructive", children: "Delete draft"}};
 export const Ghost: Story = {args: {variant: "ghost"}};
 export const Text: Story = {args: {variant: "link", children: "View details"}};
+export const ExtraSmall: Story = {args: {size: "xs"}};
 export const Small: Story = {args: {size: "sm"}};
+export const Medium: Story = {args: {size: "md"}};
 export const Large: Story = {args: {size: "lg"}};
 export const Disabled: Story = {args: {disabled: true}};
+export const Sizes: Story = {
+    render: (args) => (
+        <div style={{display: "flex", alignItems: "center", gap: 12}}>
+            <Button {...args} size="xs">Extra small</Button>
+            <Button {...args} size="sm">Small</Button>
+            <Button {...args} size="md">Medium</Button>
+            <Button {...args} size="lg">Large</Button>
+        </div>
+    ),
+};
 export const WithIcon: Story = {
     args: {children: <>Continue <ArrowRight aria-hidden="true" /></>},
 };

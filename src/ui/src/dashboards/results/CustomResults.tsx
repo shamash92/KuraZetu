@@ -189,6 +189,11 @@ export function CustomResults({
                             Manage viewers
                         </a>
                     )}
+                    {context.reviewer_applications !== null && context.reviewer_applications !== undefined && (
+                        <a className="da-results-button" href="/ui/review/applications/">
+                            Approve volunteers ({context.reviewer_applications})
+                        </a>
+                    )}
                     <a className="rd-logout" href="/accounts/logout/">
                         Log out
                     </a>

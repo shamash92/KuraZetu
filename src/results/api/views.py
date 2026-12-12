@@ -1,7 +1,6 @@
 from django.core.cache import cache
 from django.db.models import Sum
 from django.shortcuts import render
-from django.urls import reverse
 
 from rest_framework import status
 from rest_framework.decorators import permission_classes
@@ -512,13 +511,6 @@ class PollingStationLevelResultsAPIView(APIView):
             ],
             "rejected_votes": tally["rejected"],
             "disputed_votes": tally["disputed"],
-            "photos": [
-                request.build_absolute_uri(
-                    reverse("result-upload-shared-photo", args=[support["id"]])
-                )
-                for support in tally["supports"]
-                if support["kind"] == confirmation.PERSON
-            ],
         }
 
 

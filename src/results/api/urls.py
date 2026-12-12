@@ -1,5 +1,6 @@
 from django.urls import path
 
+from results.api import review_views
 from results.api.agreement_views import (
     AgreementView,
     SharedPhotoView,
@@ -44,6 +45,57 @@ from results.api.views import (
 )
 
 urlpatterns = [
+    path("review/", review_views.HomeView.as_view(), name="review-home"),
+    path("review/apply/", review_views.ApplyView.as_view(), name="review-apply"),
+    path("review/next/", review_views.NextView.as_view(), name="review-next"),
+    path("review/queue/", review_views.QueueView.as_view(), name="review-queue"),
+    path("review/mine/", review_views.MineView.as_view(), name="review-mine"),
+    path("review/staff/", review_views.StaffView.as_view(), name="review-staff"),
+    path(
+        "review/applications/",
+        review_views.ApplicationsView.as_view(),
+        name="review-applications",
+    ),
+    path(
+        "review/applications/decide/",
+        review_views.DecideView.as_view(),
+        name="review-applications-decide",
+    ),
+    path(
+        "review/items/<int:item_id>/",
+        review_views.ItemView.as_view(),
+        name="review-item",
+    ),
+    path(
+        "review/items/<int:item_id>/photo/",
+        review_views.ItemPhotoView.as_view(),
+        name="review-item-photo",
+    ),
+    path(
+        "review/items/<int:item_id>/earlier-photo/",
+        review_views.EarlierPhotoView.as_view(),
+        name="review-item-earlier-photo",
+    ),
+    path(
+        "review/items/<int:item_id>/reading/",
+        review_views.ReadingView.as_view(),
+        name="review-item-reading",
+    ),
+    path(
+        "review/items/<int:item_id>/skip/",
+        review_views.SkipView.as_view(),
+        name="review-item-skip",
+    ),
+    path(
+        "review/items/<int:item_id>/history/",
+        review_views.HistoryView.as_view(),
+        name="review-item-history",
+    ),
+    path(
+        "review/items/<int:item_id>/differences/",
+        review_views.DifferencesView.as_view(),
+        name="review-item-differences",
+    ),
     path("dashboard/", DashboardContextView.as_view(), name="dashboard-context"),
     path("dashboard/list/", DashboardListView.as_view(), name="dashboard-list"),
     path(
