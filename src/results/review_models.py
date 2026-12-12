@@ -144,3 +144,104 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.item_id} - {self.kind}"
+
+
+class PartyRepresentative(models.Model):
+    """An account staff approved to manage one party's agents. Separate from
+    the account's role and from staff status."""
+
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="party_representative",
+    )
+    party = models.ForeignKey("results.Party", on_delete=models.PROTECT)
+    active = models.BooleanField(default=True)
+    approved_at = models.DateTimeField(auto_now_add=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="approved_representatives",
+    )
+
+    def __str__(self):
+        return f"{self.account} - {self.party}"
+
+
+class ApprovedAgent(models.Model):
+    """An account a party representative registered as the party's agent."""
+
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="agent_approvals",
+    )
+    party = models.ForeignKey("results.Party", on_delete=models.PROTECT)
+    registered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="registered_agents",
+    )
+    registered_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account"],
+                condition=models.Q(revoked_at__isnull=True),
+                name="one_party_per_agent",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.account} - {self.party}"
+
+
+class AgentInvitation(models.Model):
+    """A party's request, sent by SMS to one phone number, for that person to
+    become its agent. Only the account with that verified number answers it,
+    and an open invitation ends unanswered after a fixed number of days."""
+
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    STATUSES = [(OPEN, "Open"), (ACCEPTED, "Accepted"), (DECLINED, "Declined")]
+
+    party = models.ForeignKey("results.Party", on_delete=models.PROTECT)
+    phone_number = models.CharField(max_length=32, db_index=True)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="sent_agent_invitations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    sms_sent_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default=OPEN)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="agent_invitations",
+    )
+
+    def __str__(self):
+        return f"{self.party} - {self.status}"
+
+
+class RefusedAgentNumber(models.Model):
+    """A phone number a representative submitted that could not be approved."""
+
+    party = models.ForeignKey("results.Party", on_delete=models.CASCADE)
+    phone_number = models.CharField(max_length=32)
+    reason = models.CharField(max_length=200)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
+    )
+    submitted_at = models.DateTimeField(auto_now_add=True)

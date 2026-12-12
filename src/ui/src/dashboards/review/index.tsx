@@ -315,12 +315,17 @@ export function Shell({
     offline,
     wide,
     onBack = leave,
+    title = "Reviewer dashboard",
+    anyWidth,
 }: {
     children: React.ReactNode;
     bar?: React.ReactNode;
     offline?: boolean;
     wide?: boolean;
     onBack?: () => void;
+    title?: string;
+    /** Show the page on phones too, instead of asking for a larger screen. */
+    anyWidth?: boolean;
 }) {
     return (
         <div className="rv">
@@ -332,11 +337,13 @@ export function Shell({
                 <a className="rv-brand" href="/" aria-label="Kura Zetu home">
                     <Lockup width={112} />
                 </a>
-                <span className="rv-nav-title">Reviewer dashboard</span>
+                <span className="rv-nav-title">{title}</span>
             </header>
             {bar ?? (offline ? <p className="rv-bar rv-bar-alert">The connection to the server is lost.</p> : null)}
-            <p className="rv-narrow">The reviewer dashboard needs a tablet or a larger screen.</p>
-            <main className={wide ? "rv-main rv-main-wide" : "rv-main"}>{children}</main>
+            {anyWidth ? null : <p className="rv-narrow">{title} needs a tablet or a larger screen.</p>}
+            <main className={`rv-main${wide ? " rv-main-wide" : ""}${anyWidth ? " rv-main-any" : ""}`}>
+                {children}
+            </main>
         </div>
     );
 }

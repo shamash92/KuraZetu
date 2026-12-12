@@ -1,6 +1,6 @@
 from django.urls import path
 
-from results.api import review_views
+from results.api import agent_views, review_views
 from results.api.agreement_views import (
     AgreementView,
     SharedPhotoView,
@@ -45,6 +45,22 @@ from results.api.views import (
 )
 
 urlpatterns = [
+    path("agents/", agent_views.AgentsView.as_view(), name="party-agents"),
+    path(
+        "agents/invitations/",
+        agent_views.InvitationsView.as_view(),
+        name="agent-invitations",
+    ),
+    path(
+        "agents/invitations/<int:invitation_id>/<str:answer>/",
+        agent_views.AnswerView.as_view(),
+        name="agent-invitation-answer",
+    ),
+    path(
+        "agents/<int:agent_id>/revoke/",
+        agent_views.RevokeView.as_view(),
+        name="party-agent-revoke",
+    ),
     path("review/", review_views.HomeView.as_view(), name="review-home"),
     path("review/apply/", review_views.ApplyView.as_view(), name="review-apply"),
     path("review/next/", review_views.NextView.as_view(), name="review-next"),
