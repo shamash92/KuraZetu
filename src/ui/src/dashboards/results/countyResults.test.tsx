@@ -4,8 +4,6 @@ import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
 import CountyResults from "./countyResults";
 
-// A client per test, so one test's cache cannot answer another's fetch and
-// make the request-count assertions below meaningless.
 function renderCountyResults() {
     const client = new QueryClient({
         defaultOptions: {queries: {retry: false}},
@@ -35,7 +33,7 @@ const RESULTS: Record<string, unknown[]> = {
     senator: [],
 };
 
-beforeEach(() => {
+test("shows the presidential race first, switches tabs, reuses cached races, and shows empty races", async () => {
     global.fetch = jest.fn((input: RequestInfo | URL) => {
         const level = String(input).split("/").filter(Boolean).at(-1) ?? "";
         return Promise.resolve({
@@ -43,54 +41,26 @@ beforeEach(() => {
             json: () => Promise.resolve({results: RESULTS[level] ?? []}),
         });
     }) as unknown as typeof fetch;
-});
 
-describe("county results tabs", () => {
-    it("shows the presidential race first", async () => {
-        renderCountyResults();
+    const user = userEvent.setup();
+    renderCountyResults();
 
-        expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
-        expect(screen.queryByText("Baraka Otieno")).not.toBeInTheDocument();
-    });
+    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(screen.queryByText("Baraka Otieno")).not.toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(1);
 
-    it("loads a race only once its tab is opened", async () => {
-        const user = userEvent.setup();
-        renderCountyResults();
+    await user.click(screen.getByRole("button", {name: /governor/i}));
+    expect((await screen.findAllByText("Baraka Otieno"))[0]).toBeVisible();
+    expect(screen.queryByText("Asha Wanjiru")).not.toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
 
-        await screen.findAllByText("Asha Wanjiru");
-        expect(global.fetch).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", {name: /president/i}));
+    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(global.fetch).toHaveBeenCalledTimes(2);
 
-        await user.click(screen.getByRole("button", {name: /governor/i}));
-
-        expect((await screen.findAllByText("Baraka Otieno"))[0]).toBeVisible();
-        expect(screen.queryByText("Asha Wanjiru")).not.toBeInTheDocument();
-        expect(global.fetch).toHaveBeenCalledTimes(2);
-    });
-
-    it("serves a revisited tab from cache", async () => {
-        const user = userEvent.setup();
-        renderCountyResults();
-
-        await screen.findAllByText("Asha Wanjiru");
-        await user.click(screen.getByRole("button", {name: /governor/i}));
-        await screen.findAllByText("Baraka Otieno");
-        expect(global.fetch).toHaveBeenCalledTimes(2);
-
-        await user.click(screen.getByRole("button", {name: /president/i}));
-
-        expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
-        expect(global.fetch).toHaveBeenCalledTimes(2);
-    });
-
-    it("shows the empty state for a race with no results", async () => {
-        const user = userEvent.setup();
-        renderCountyResults();
-
-        await screen.findAllByText("Asha Wanjiru");
-        await user.click(screen.getByRole("button", {name: /senator/i}));
-
-        expect(
-            await screen.findByText(/no results available for this level yet/i),
-        ).toBeInTheDocument();
-    });
+    await user.click(screen.getByRole("button", {name: /senator/i}));
+    expect(
+        await screen.findByText(/no results available for this level yet/i),
+    ).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledTimes(3);
 });

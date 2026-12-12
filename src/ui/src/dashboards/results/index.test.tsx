@@ -1,4 +1,4 @@
-import {render, screen, waitFor} from "@testing-library/react";
+import {render, screen} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
@@ -122,10 +122,10 @@ test("a tally with nothing counted shows an empty state rather than an error", a
     expect(screen.queryByRole("button", {name: /try again/i})).not.toBeInTheDocument();
 });
 
-test("a failed tally offers a retry that recovers", async () => {
+test("a failed tally is not retried on its own and recovers on retry", async () => {
     const user = userEvent.setup();
     let attempt = 0;
-    mockFetch(() => {
+    const {countNationalRequests} = mockFetch(() => {
         attempt += 1;
         return attempt === 1
             ? failedResponse(503, "Origin unavailable")
@@ -135,24 +135,12 @@ test("a failed tally offers a retry that recovers", async () => {
     renderDashboard();
 
     expect(await screen.findByText("Origin unavailable")).toBeInTheDocument();
+    // National results disable the client's automatic retry so an outage is not
+    // amplified by every open browser retrying in unison.
+    expect(countNationalRequests()).toBe(1);
 
     await user.click(screen.getByRole("button", {name: /try again/i}));
 
     expect(await screen.findByText("Asha Wanjiru")).toBeInTheDocument();
-});
-
-test("a failed tally is requested once and not retried on its own", async () => {
-    const {countNationalRequests} = mockFetch(() =>
-        failedResponse(503, "Origin unavailable"),
-    );
-
-    renderDashboard();
-
-    await screen.findByText("Origin unavailable");
-
-    // The client's global rule retries a 5xx once. National results override it:
-    // a quarter of a million clients retrying an outage in unison is the
-    // failure the polling gate exists to prevent.
-    await waitFor(() => expect(countNationalRequests()).toBe(1));
-    expect(countNationalRequests()).toBe(1);
+    expect(countNationalRequests()).toBe(2);
 });

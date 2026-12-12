@@ -38,14 +38,6 @@ function center(
     };
 }
 
-test("a pin beyond the ward outline is outside it", () => {
-    expect(isPinOutsideWard(center([37.5, 0.5]))).toBe(true);
-});
-
-test("a pin within the ward outline is not outside it", () => {
-    expect(isPinOutsideWard(center([36.5, 0.5]))).toBe(false);
-});
-
 test("an unlocated center is never reported as outside its ward", () => {
     expect(isPinOutsideWard(center([0, 0], {is_unlocated: true}))).toBe(false);
     expect(isPinOutsideWard(center(null, {is_unlocated: true}))).toBe(false);

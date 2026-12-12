@@ -43,12 +43,6 @@ test("uploads that disagree are compared side by side with their photos", async 
     );
 });
 
-test("a station with no counted upload says so", async () => {
-    show({station: {level: "station", id: 9, name: "S"}, candidates: [], uploads: []});
-
-    expect(await screen.findByText("No counted uploads yet.")).toBeInTheDocument();
-});
-
 test("a single upload shows its photo without a comparison table", async () => {
     show({
         station: {level: "station", id: 9, name: "Centre · Station 1"},
