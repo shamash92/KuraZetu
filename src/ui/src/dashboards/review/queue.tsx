@@ -43,31 +43,44 @@ const columns = column.columns([
     }),
 ]);
 
-/** The open review items, in the order the system gives them out. None can
- * be opened from here: Review next stays the only way in. */
+type QueuePage = {items: QueueItem[]; total: number; page: number};
+
+/** Keep the server's priority order across pages. */
 export default function Queue({refresh}: {refresh: unknown}) {
-    const [items, setItems] = useState<QueueItem[]>([]);
+    const [index, setIndex] = useState(0);
+    const [page, setPage] = useState<QueuePage | null>(null);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
-        reviewRequest<{items: QueueItem[]}>("queue/")
-            .then((data) => setItems(data?.items ?? []))
-            .catch(() => undefined);
-    }, [refresh]);
+        let current = true;
+        reviewRequest<QueuePage>(index ? `queue/?page=${index + 1}` : "queue/")
+            .then((data) => {
+                if (!current || !data) return;
+                setFailed(false);
+                setPage(data);
+                setIndex(data.page - 1);
+            })
+            .catch(() => {if (current) setFailed(true);});
+        return () => {current = false;};
+    }, [index, refresh]);
 
     const table = useTable({
         features,
         columns,
-        data: items,
+        data: page?.items ?? [],
+        enableSorting: false,
         getRowId: (row) => String(row.id),
         initialState: {pagination: {pageIndex: 0, pageSize: PAGE_SIZE}},
     });
 
-    if (items.length === 0) return null;
+    if (failed) return <p role="alert">The staff queue could not be refreshed.</p>;
+    if (!page?.items.length) return null;
     return (
         <section className="rv-queue">
             <h2>Waiting for review</h2>
             <DataTable
                 table={table}
+                page={{index: page.page - 1, total: page.total, select: setIndex}}
                 label="Items waiting for review"
                 rowClassName={(row) => (row.held === "other" ? "rv-row-held" : undefined)}
             />

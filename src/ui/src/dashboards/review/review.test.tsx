@@ -117,6 +117,8 @@ test("the staff home page lists waiting items and greys out held ones", async ()
     serve({
         "": {grant: "approved", party: null, may_review: true, staff: true, counts: {priority: 1, other: 0}, holding: null},
         "queue/": {
+            page: 1,
+            total: 101,
             items: [
                 {
                     id: 9,
@@ -140,6 +142,8 @@ test("the staff home page lists waiting items and greys out held ones", async ()
     expect(screen.getByText("TEST PRIMARY SCHOOL · Stream 1")).toBeInTheDocument();
     expect(screen.getByText("Being reviewed").closest("tr")).toHaveClass("rv-row-held");
     expect(screen.queryByRole("button", {name: /open/i})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {name: "Next 100"}));
+    expect(global.fetch).toHaveBeenCalledWith("/api/results/review/queue/?page=2", expect.anything());
 });
 
 test("a pending comparison requires all differences and a photo choice before continuing", async () => {

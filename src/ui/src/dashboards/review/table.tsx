@@ -39,13 +39,15 @@ export function DataTable<T extends RowData>({
     table,
     label,
     rowClassName,
+    page,
 }: {
     table: ReactTable<Features, T>;
     label: string;
+    page?: {index: number; total: number; select: (index: number) => void};
     rowClassName?: (row: T) => string | undefined;
 }) {
-    const filtered = table.getFilteredRowModel().rows.length;
-    const {pageIndex} = table.state.pagination;
+    const filtered = page?.total ?? table.getFilteredRowModel().rows.length;
+    const pageIndex = page?.index ?? table.state.pagination.pageIndex;
     const first = filtered === 0 ? 0 : pageIndex * PAGE_SIZE + 1;
     const last = Math.min((pageIndex + 1) * PAGE_SIZE, filtered);
 
@@ -102,10 +104,12 @@ export function DataTable<T extends RowData>({
                 <span>
                     {first}–{last} of {filtered}
                 </span>
-                <Button variant="outline" size="xs" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+                <Button variant="outline" size="xs" disabled={pageIndex === 0}
+                    onClick={() => page ? page.select(pageIndex - 1) : table.previousPage()}>
                     Previous 100
                 </Button>
-                <Button variant="outline" size="xs" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+                <Button variant="outline" size="xs" disabled={last >= filtered}
+                    onClick={() => page ? page.select(pageIndex + 1) : table.nextPage()}>
                     Next 100
                 </Button>
             </div>
