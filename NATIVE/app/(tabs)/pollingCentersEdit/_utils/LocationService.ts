@@ -1,4 +1,4 @@
-import {IPollingCenterFeature, Location} from "../types/Location";
+import {IPollingCenterFeature, Location} from "../_types/Location";
 
 export const updateLocation = (location: Location): Promise<Location> => {
     return new Promise((resolve) => {

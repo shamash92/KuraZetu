@@ -2,7 +2,7 @@ import {ChevronRight, MapPin} from "lucide-react-native";
 import {StyleSheet, Text, TouchableOpacity, View} from "react-native";
 import {getStatusColor, getStatusText} from "../_utils/LocationService";
 
-import {IPollingCenterFeature} from "../types/Location";
+import {IPollingCenterFeature} from "../_types/Location";
 import React from "react";
 
 interface LocationItemProps {
