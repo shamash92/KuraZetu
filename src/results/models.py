@@ -431,8 +431,8 @@ class ResultUpload(models.Model):
     """One photo of a results form and one tally, from one account: typed,
     or copied from the earlier upload the person agrees with.
 
-    Never changed or replaced once stored. An account has one upload for each
-    station and race.
+    A requested retake preserves the original evidence. Only one upload is
+    current for each account, station and race.
     """
 
     class Meta:

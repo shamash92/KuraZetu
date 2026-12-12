@@ -6,6 +6,7 @@ import logging
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -15,6 +16,7 @@ from results.models import (
     MachineCheck,
     ResultState,
     ResultUpload,
+    Review,
     ReviewItem,
     UploadDeviceFix,
 )
@@ -49,6 +51,79 @@ class UploadRefused(Exception):
         self.message = message
 
 
+def retake_request(upload):
+    """One private request per current photo, derived from its observations."""
+    if not upload.is_current or upload.review_excluded:
+        return None
+    parts = set(
+        Review.objects.filter(item__upload=upload, kind=Review.UNREADABLE).values_list(
+            "unreadable_part", flat=True
+        )
+    )
+    if not parts:
+        return None
+    # Replacing either side of a pending comparison would remove the
+    # confirmation hold. Never orphan a copy that another account agreed to.
+    blocked = (
+        (upload.form_changed and not upload.resolved_photo)
+        or upload.disputed_by.filter(
+            is_current=True, form_changed=True, resolved_photo="", review_excluded=False
+        ).exists()
+        or upload.agreements.filter(is_current=True, review_excluded=False).exists()
+        or Review.objects.filter(
+            item__upload=upload, kind=Review.READING, party__isnull=True
+        )
+        .exclude(
+            votes=upload.votes,
+            rejected_votes=upload.rejected_votes,
+            disputed_votes=upload.disputed_votes,
+        )
+        .exists()
+    )
+    return {
+        "part": next(iter(parts)) if len(parts) == 1 else "whole",
+        "blocked": blocked,
+    }
+
+
+def _retire_original(upload, original_id):
+    original = (
+        ResultUpload.objects.select_for_update()
+        .filter(
+            pk=original_id,
+            added_by=upload.added_by,
+            polling_station=upload.polling_station,
+            race=upload.race,
+            is_current=True,
+        )
+        .first()
+    )
+    request = retake_request(original) if original else None
+    if not request or request["blocked"]:
+        raise UploadRefused(
+            "retake_unavailable", "This photo cannot be replaced. Refresh the station."
+        )
+    if not upload.countable or not upload.quality_checked:
+        raise UploadRefused(
+            "retake_invalid",
+            "Check the location, form code and photo quality. The original is still saved.",
+        )
+    if (upload.votes, upload.rejected_votes, upload.disputed_votes) != (
+        original.votes,
+        original.rejected_votes,
+        original.disputed_votes,
+    ):
+        raise UploadRefused(
+            "retake_changed",
+            "A retake must show the same figures. The original is still saved.",
+        )
+    original.is_current = False
+    original.save(update_fields=["is_current"])
+    original.review_items.filter(closed_at__isnull=True).update(
+        closed_at=timezone.now(), held_by=None, held_until=None
+    )
+
+
 def submit_upload(
     account,
     *,
@@ -63,6 +138,7 @@ def submit_upload(
     check_id=None,
     fix=None,
     captured_at=None,
+    retake_of=None,
 ):
     """Store an upload, or raise UploadRefused and store nothing.
 
@@ -90,7 +166,8 @@ def submit_upload(
     found = race_from(race)
     if found is None:
         raise UploadRefused("unknown_race", "Unknown race.")
-    _check_not_uploaded(account, station, found.key)
+    if retake_of is None:
+        _check_not_uploaded(account, station, found.key)
     check = None
     form_changed = False
     disputes = None
@@ -103,9 +180,10 @@ def submit_upload(
     _check_photo(photo)
     _check_tally(votes, candidates_for(station, found))
     _check_total(votes, rejected_votes, disputed_votes, station)
-    _check_not_same_as_earlier(
-        account, station, found.key, votes, rejected_votes, disputed_votes
-    )
+    if retake_of is None:
+        _check_not_same_as_earlier(
+            account, station, found.key, votes, rejected_votes, disputed_votes
+        )
     location = grade_location(fix, account, station)
     if check is not None:
         # Read when the photo was checked; the same photo gives the same code.
@@ -131,7 +209,7 @@ def submit_upload(
         form_changed=form_changed,
         disputes=disputes,
     )
-    return _store(upload, photo, fix, check)
+    return _store(upload, photo, fix, check, retake_of)
 
 
 def _form_changed(comparison):
@@ -213,7 +291,7 @@ def submit_agreement(
     return _store(upload, check.photo.open("rb"), fix, check)
 
 
-def _store(upload, photo, fix, check):
+def _store(upload, photo, fix, check, retake_of=None):
     """Write the files and the row together, and link the reading."""
     account, station, race = upload.added_by, upload.polling_station, upload.race
     preview = _preview(photo)
@@ -224,6 +302,8 @@ def _store(upload, photo, fix, check):
             upload.preview.save("preview.jpg", preview, save=False)
         with transaction.atomic():
             PollingStation.objects.select_for_update().get(pk=station.pk)
+            if retake_of:
+                _retire_original(upload, retake_of)
             reference = upload.agrees_with or upload.disputes
             if reference:
                 reference.refresh_from_db()
@@ -250,17 +330,21 @@ def _store(upload, photo, fix, check):
                     reason = ReviewItem.CHANGED_FIGURE
                 if reason:
                     review.add_item(upload, reason)
+            if retake_of and not upload.review_items.exists():
+                review.add_item(upload, ReviewItem.UPLOADER_ASKED)
             if upload.countable:
                 confirmation.refresh(station, race)
     except Exception as error:
         upload.photo.delete(save=False)
         if upload.preview:
             upload.preview.delete(save=False)
-        if isinstance(error, IntegrityError):
+        if isinstance(error, IntegrityError) or retake_of:
             # The same request arrived twice at once and the other one won.
             earlier = ResultUpload.objects.filter(key=upload.key).first()
             if earlier is not None:
                 return _replay(earlier, account)
+            if not isinstance(error, IntegrityError):
+                raise
             # Two different uploads for one station and race arrived at once.
             _check_not_uploaded(account, station, race)
         raise
@@ -312,7 +396,7 @@ def _link(check, upload):
 
 
 def _check_not_uploaded(account, station, race):
-    """An upload cannot be replaced, so a second one is refused."""
+    """Only an explicit, authorized retake can replace an upload."""
     if ResultUpload.objects.filter(
         added_by=account, polling_station=station, race=race, is_current=True
     ).exists():

@@ -14,7 +14,7 @@ from results.location import MESSAGES, Fix
 from results.models import Aspirant, ResultUpload
 from results.qr import MESSAGES as QR_MESSAGES
 from results.races import race_from
-from results.uploads import UploadRefused, submit_upload
+from results.uploads import UploadRefused, retake_request, submit_upload
 
 REFUSAL_STATUS = {
     "station_not_found": status.HTTP_404_NOT_FOUND,
@@ -35,6 +35,7 @@ class UploadRequestSerializer(serializers.Serializer):
     disputed_votes = serializers.IntegerField(min_value=0)
     quality_checked = serializers.BooleanField()
     key = serializers.UUIDField()
+    retake_of = serializers.UUIDField(required=False)
     # The photo, or the person's machine reading that already holds it.
     photo = serializers.FileField(required=False)
     check_id = serializers.UUIDField(required=False)
@@ -86,6 +87,7 @@ class ResultUploadView(APIView):
                 check_id=data.get("check_id"),
                 quality_checked=data["quality_checked"],
                 key=data["key"],
+                retake_of=data.get("retake_of"),
                 fix=_fix(data),
                 captured_at=data.get("captured_at"),
             )
@@ -144,6 +146,7 @@ def own_upload(request, upload):
         "location_grade": upload.location_grade,
         "countable": upload.countable,
         "form_changed": upload.form_changed,
+        "retake": retake_request(upload),
         "created_at": upload.created_at,
         **_photo_links(request, upload),
     }

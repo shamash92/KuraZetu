@@ -56,6 +56,7 @@ export default function LevelResultsScreen() {
     // Every upload here the person may see: their own first, then others'.
     const [uploads, setUploads] = useState<StationUploadList | null>(null);
     // The upload the person agrees with when the form opens; null to type.
+    const [retakeOf, setRetakeOf] = useState<string | null>(null);
     const [agreeWith, setAgreeWith] = useState<string | null>(null);
     // A request that did not come back is not the same as a station with no tally.
     const [failed, setFailed] = useState(false);
@@ -137,7 +138,10 @@ export default function LevelResultsScreen() {
 
     const levelLabel = LEVEL_LABELS[level];
 
-    const openForm = (uploadId: string | null) => {
+    const own = uploads?.uploads.find((upload) => upload.mine);
+    const retake = own?.mine ? own.retake : null;
+    const openForm = (uploadId: string | null, replacement: string | null = null) => {
+        setRetakeOf(replacement);
         setAgreeWith(uploadId);
         setAddMounted(true);
         setAddModalVisible(true);
@@ -204,7 +208,11 @@ export default function LevelResultsScreen() {
             {addMounted && (
                 <AddFormModal
                     visible={addModalVisible}
-                    onClose={() => setAddModalVisible(false)}
+                    onClose={() => {
+                        setRetakeOf(null);
+                        setAddModalVisible(false);
+                    }}
+                    retakeOf={retakeOf}
                     level={level}
                     agreeWith={agreeWith}
                 />
@@ -212,6 +220,22 @@ export default function LevelResultsScreen() {
 
             {/* The navigation bar names the race. */}
             <Stack.Screen options={{headerTitle: `${levelLabel} results`}} />
+
+            {retake && own && !bare && userToken ? (
+                <View style={styles.retake}>
+                    <Text style={styles.stationMeta}>
+                        A reviewer could not read {retake.part === "whole" ? "your photo" : retake.part === "figures" ? "the candidate figures" : "the totals"}.
+                    </Text>
+                    {retake.blocked ? (
+                        <Text style={styles.stationMeta}>Your photo is linked to other evidence and must stay available for review.</Text>
+                    ) : (
+                        <Pressable accessibilityRole="button" onPress={() => openForm(null, own.id)}
+                            style={({pressed}) => [styles.retry, pressed && {opacity: 0.7}]}>
+                            <Text style={styles.retryLabel}>Retake photo with the same figures</Text>
+                        </Pressable>
+                    )}
+                </View>
+            ) : null}
 
             {!results && !failed ? (
                 <>
@@ -318,6 +342,7 @@ export default function LevelResultsScreen() {
 }
 
 const styles = StyleSheet.create({
+    retake: {backgroundColor: perk.surface, padding: 16, gap: 8},
     viewTabs: {
         flexDirection: "row",
         marginHorizontal: 16,

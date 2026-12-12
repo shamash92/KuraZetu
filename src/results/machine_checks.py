@@ -440,6 +440,13 @@ def _same_as(read_check):
     shows exactly, or None. Only when every figure was read one way."""
     if read_check.outcome != reading.READ_COMPLETE:
         return None
+    if ResultUpload.objects.filter(
+        added_by=read_check.account,
+        polling_station=read_check.polling_station,
+        race=read_check.race,
+        is_current=True,
+    ).exists():
+        return None
     read = _read_figures(read_check)
     if None in read.values():
         return None

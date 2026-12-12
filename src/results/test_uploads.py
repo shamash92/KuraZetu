@@ -12,7 +12,14 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from results import uploads
-from results.models import Aspirant, MachineCheck, Party, ResultUpload
+from results.models import (
+    Aspirant,
+    MachineCheck,
+    Party,
+    ResultUpload,
+    Review,
+    ReviewItem,
+)
 from stations.models import Constituency, County, PollingCenter, PollingStation, Ward
 
 User = get_user_model()
@@ -643,3 +650,46 @@ def test_a_new_countable_upload_shows_at_once_despite_the_cache(
     upload(client, located, mca_candidates, accuracy=10, **north_of_centre(20))
 
     assert public_results(viewer, located)["waiting"] is True
+
+
+def test_only_a_requested_valid_retake_replaces_an_unreadable_photo(
+    client, located, mca_candidates
+):
+    fix = {**north_of_centre(10), "accuracy": 10}
+    upload(client, located, mca_candidates, **fix)
+    original = ResultUpload.objects.get()
+    item = ReviewItem.objects.create(upload=original, reason=ReviewItem.CHANGED_FIGURE)
+    params = {"station": located.code, "race": "mca"}
+    retry = {"retake_of": str(original.pk), "key": str(uuid.uuid4())}
+    Review.objects.create(item=item, kind=Review.SKIPPED)
+    assert client.get(URL, params).data["retake"] is None
+    assert upload(client, located, mca_candidates, **fix, **retry).status_code == 400
+    Review.objects.create(item=item, kind=Review.UNREADABLE, unreadable_part="totals")
+    assert client.get(URL, params).data["retake"] == {
+        "part": "totals",
+        "blocked": False,
+    }
+    assert upload(client, located, mca_candidates, **retry).status_code == 400
+    assert ResultUpload.objects.get(is_current=True) == original
+    assert (
+        upload(
+            client, located, mca_candidates, **fix, **retry, rejected_votes=9
+        ).status_code
+        == 400
+    )
+    other = User.objects.create_user(phone_number="+254700000089", password="pw")
+    other.is_phone_verified = True
+    other.polling_center = located.polling_center
+    other.save()
+    stranger = APIClient()
+    stranger.force_authenticate(other)
+    assert upload(stranger, located, mca_candidates, **fix, **retry).status_code == 400
+    saved = upload(
+        client, located, mca_candidates, photo=jpeg(1100, 1100), **fix, **retry
+    )
+    assert saved.status_code == 201
+    assert upload(client, located, mca_candidates, **fix, **retry).status_code == 200
+    assert str(ResultUpload.objects.get(is_current=True).pk) == saved.data["id"]
+    assert client.get(URL, params).data["retake"] is None
+    item.refresh_from_db()
+    assert item.closed_at and item.reviews.count() == 2
