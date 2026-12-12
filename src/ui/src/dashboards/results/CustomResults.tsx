@@ -189,6 +189,11 @@ export function CustomResults({
                             Manage viewers
                         </a>
                     )}
+                    {context.agents_url && (
+                        <a className="da-results-button" href={context.agents_url}>
+                            Party agents
+                        </a>
+                    )}
                     {context.reviews_url && (
                         <a className="da-results-button" href={context.reviews_url}>
                             Reviews

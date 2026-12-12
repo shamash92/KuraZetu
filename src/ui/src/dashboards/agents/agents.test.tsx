@@ -20,5 +20,6 @@ test("a representative adds agents and sees which numbers were refused", async (
     fireEvent.click(screen.getByRole("button", {name: "Add agents"}));
 
     expect(await screen.findByText("Added 1. Refused 1.")).toBeInTheDocument();
+    expect(screen.getByText("No account with this verified phone number exists.")).toBeInTheDocument();
     expect(JSON.parse(calls.find((c) => c.body)!.body!)).toEqual({phones: ["0700800002", "0700800003"]});
 });

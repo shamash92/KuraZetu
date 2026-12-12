@@ -24,9 +24,11 @@ import {useQuery} from "@tanstack/react-query";
 
 import ResultsDashboard from "../dashboards/results";
 import {
+    dashboardContextUrl,
     dashboardListUrl,
     fetchDashboard,
     shortCache,
+    type DashboardContext,
     type DashboardList,
 } from "../dashboards/results/dashboardApi";
 import {useAuth} from "../App";
@@ -284,10 +286,20 @@ export function LandingNav({current}: {current?: NavSection} = {}) {
         enabled: Boolean(isAuthenticated),
         ...shortCache,
     });
+    const context = useQuery({
+        queryKey: ["dashboard-context-links"],
+        queryFn: ({signal}) => fetchDashboard<DashboardContext>(dashboardContextUrl, signal),
+        enabled: Boolean(isAuthenticated),
+        ...shortCache,
+    });
     const dashboard = list.data?.dashboards[0];
+    const agents = context.data?.agents_url;
+    const reviews = context.data?.reviews_url;
 
     return <Navbar items={siteNavigationItems(current)} actions={isAuthenticated ? (
-        <>{dashboard && <Button asChild><a href={dashboard.url}>Your dashboard</a></Button>}
+        <>{agents && <Button asChild variant="outline"><a href={agents}>Party agents</a></Button>}
+        {reviews && <Button asChild variant="outline"><a href={reviews}>Reviews</a></Button>}
+        {dashboard && <Button asChild><a href={dashboard.url}>Your dashboard</a></Button>}
         <Button asChild variant="outline"><a href="/accounts/logout/">Log out</a></Button></>
     ) : (
         <><Button asChild variant="outline"><a href="/accounts/login/">Sign in</a></Button>
