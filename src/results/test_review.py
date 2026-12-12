@@ -12,7 +12,7 @@ import pytest
 from PIL import Image
 from rest_framework.test import APIClient
 
-from results import confirmation, review
+from results import confirmation, observations, review
 from results.models import (
     MachineCheck,
     ResultState,
@@ -484,3 +484,41 @@ def test_two_tabs_claim_the_same_photo(reviewer, differing):
         claims = [pool.submit(claim) for _ in range(2)]
         assert claims[0].result(timeout=15) == claims[1].result(timeout=15)
     assert ReviewItem.objects.filter(held_by=reviewer.account).count() == 1
+
+
+def test_reviewer_observations_replace_machine_totals_without_changing_support(
+    reviewer, station, mca_candidates
+):
+    reading(station, mca_candidates, (10, 11))
+    original = ResultUpload.objects.get()
+    reading(station, mca_candidates, (10, 11))
+    MachineCheck.objects.create(
+        kind=MachineCheck.READ,
+        upload=original,
+        polling_station=station,
+        race="mca",
+        input={},
+        status=MachineCheck.DONE,
+        reply={
+            "totals": {"valid_votes_in_counts": {"value": 22, "legibility": "clear"}}
+        },
+    )
+    assert observations.flags(station, "mca") == ["Arithmetic"]
+    review.add_item(original, ReviewItem.ARITHMETIC)
+    given = reviewer.post("/api/results/review/next/").data
+    changed = {**ANSWERS, "figure_changed": "yes", "stamp": "cannot_tell"}
+    assert (
+        read(reviewer, given, mca_candidates, (10, 11), checklist=changed).status_code
+        == 201
+    )
+    assert observations.for_photo(original) == ("Reviewer", changed)
+    assert observations.flags(station, "mca") == ["Visible figure change"]
+    assert confirmation.current(station, "mca").tallies[0]["count"] == 3
+    other, client = person("+254700900084")
+    other.polling_center = reviewer.account.polling_center
+    other.save()
+    ReviewerGrant.objects.create(account=other, status=ReviewerGrant.APPROVED)
+    given = client.post("/api/results/review/next/").data
+    assert read(client, given, mca_candidates, (10, 11)).status_code == 201
+    assert observations.flags(station, "mca") == ["Reviewers disagree"]
+    assert public(station)["state"] == ResultState.CONFIRMED

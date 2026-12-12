@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from accounts.admin import KeptContributionAdmin
-from results import reading
+from results import observations, reading
 from results.dashboard_access import may_onboard
 from results.dashboard_models import DashboardMember, MediaHouse, ResultsDashboard
 from results.models import (
@@ -265,6 +265,8 @@ class ResultUploadAdmin(admin.ModelAdmin):
         "created_at",
         "form_changed",
         "is_current",
+        "photo_observations",
+        "station_flags",
         "photo_links",
     )
     readonly_fields = fields
@@ -288,6 +290,35 @@ class ResultUploadAdmin(admin.ModelAdmin):
             "",
             "<div>{}: {}</div>",
             ((names.get(key, key), votes) for key, votes in upload.votes.items()),
+        )
+
+    @admin.display(description="Photo observations")
+    def photo_observations(self, upload):
+        source, answers = observations.for_photo(upload)
+        return format_html(
+            "<strong>{}</strong>{}",
+            source,
+            format_html_join(
+                "",
+                "<div>{} — {}</div>",
+                (
+                    (
+                        key.replace("_", " ").capitalize(),
+                        (
+                            str(value).replace("_", " ")
+                            if value is not None
+                            else "unknown"
+                        ),
+                    )
+                    for key, value in sorted(answers.items())
+                ),
+            ),
+        )
+
+    @admin.display(description="Current station and race flags")
+    def station_flags(self, upload):
+        return (
+            ", ".join(observations.flags(upload.polling_station, upload.race)) or "None"
         )
 
     @admin.display(description="Photo")
