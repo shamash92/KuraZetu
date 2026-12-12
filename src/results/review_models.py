@@ -138,6 +138,7 @@ class Review(models.Model):
     unreadable_part = models.CharField(max_length=20, blank=True)
     # For a changed form: each reported difference to "seen", "not_seen" or
     # "cannot_tell".
+    photo_choice = models.CharField(max_length=12, blank=True)
     differences = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

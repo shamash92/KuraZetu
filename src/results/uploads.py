@@ -9,7 +9,7 @@ from django.db import IntegrityError, transaction
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from results import comparing, confirmation, machine_checks, review
+from results import comparing, confirmation, machine_checks, reading, review
 from results.location import grade_location
 from results.models import (
     MachineCheck,
@@ -223,6 +223,14 @@ def _store(upload, photo, fix, check):
         if preview is not None:
             upload.preview.save("preview.jpg", preview, save=False)
         with transaction.atomic():
+            PollingStation.objects.select_for_update().get(pk=station.pk)
+            reference = upload.agrees_with or upload.disputes
+            if reference:
+                reference.refresh_from_db()
+                if not reference.is_current or not reference.countable:
+                    raise UploadRefused(
+                        "reference_changed", "The earlier photo changed. Check again."
+                    )
             upload.save(force_insert=True)
             if fix is not None:
                 UploadDeviceFix.objects.create(upload=upload, point=fix.point)
@@ -230,6 +238,20 @@ def _store(upload, photo, fix, check):
                 raise UploadRefused(
                     "check_not_usable", "This photo has already been uploaded."
                 )
+            if upload.form_changed:
+                review.add_item(upload, ReviewItem.CHANGED_FORM)
+                review.add_item(upload.disputes, ReviewItem.DIFFERENT_READING)
+            elif check is not None and check.kind == MachineCheck.READ:
+                reason = review.OUTCOME_REASONS.get(check.outcome)
+                if any(
+                    a["field"] in reading.TALLY_FIELDS
+                    for a in (check.reply or {}).get("alterations", [])
+                ):
+                    reason = ReviewItem.CHANGED_FIGURE
+                if reason:
+                    review.add_item(upload, reason)
+            if upload.countable:
+                confirmation.refresh(station, race)
     except Exception as error:
         upload.photo.delete(save=False)
         if upload.preview:
@@ -258,14 +280,6 @@ def _store(upload, photo, fix, check):
             "countable": upload.countable,
         },
     )
-    if check is not None and check.kind == MachineCheck.READ:
-        reason = review.OUTCOME_REASONS.get(check.outcome)
-        if reason is not None:
-            review.add_item(upload, reason)
-    if upload.form_changed:
-        review.add_item(upload, ReviewItem.CHANGED_FORM)
-    if upload.countable:
-        confirmation.refresh(station, race)
     return upload, True
 
 

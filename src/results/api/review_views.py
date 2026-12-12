@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -46,10 +47,12 @@ class ReviewerView(APIView):
             extra={"account": request.user.pk, "path": request.path},
         )
 
-    def reviewer(self, request):
+
+class VolunteerView(ReviewerView):
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
         if not review.is_reviewer(request.user):
-            return None
-        return request.user
+            raise PermissionDenied("Reviewer access is required.")
 
 
 class HomeView(ReviewerView):
@@ -60,11 +63,13 @@ class HomeView(ReviewerView):
         body = {
             "grant": grant.status if grant else None,
             "party": grant.party.name if grant and grant.party else None,
+            "reviewer": grant.pk if grant else None,
             "may_review": review.is_reviewer(request.user),
             "staff": request.user.is_staff,
         }
         if body["may_review"]:
             holding = review.held(request.user)
+            body["comparison"] = review.pending_comparison(request.user)
             body["counts"] = review.counts()
             body["holding"] = (
                 {"id": holding.pk, "held_until": holding.held_until}
@@ -89,6 +94,7 @@ def _item_body(request, item):
     upload = item.upload
     return {
         "id": item.pk,
+        "reviewer": review.grant_of(request.user).pk,
         "form": review.form_number(item),
         "race": RACES[upload.race].key,
         "held_until": item.held_until,
@@ -103,22 +109,22 @@ def _item_body(request, item):
     }
 
 
-class NextView(ReviewerView):
+class NextView(VolunteerView):
     def post(self, request):
-        if self.reviewer(request) is None:
-            return Response(status=status.HTTP_403_FORBIDDEN)
-        item = review.next_item(request.user)
+        try:
+            item = review.next_item(request.user)
+        except review.ReviewRefused as error:
+            return _refused(error)
         if item is None:
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(_item_body(request, item))
 
 
 class QueueView(ReviewerView):
-    """Every open item, oldest priority first. Reviewers see the queue but
-    cannot open an item from it: the system still chooses the form."""
+    """Staff only. Keep reasons and station names out of blind review."""
 
     def get(self, request):
-        if self.reviewer(request) is None and not request.user.is_staff:
+        if not request.user.is_staff:
             return Response(status=status.HTTP_403_FORBIDDEN)
         now = timezone.now()
         items = (
@@ -166,10 +172,8 @@ class QueueView(ReviewerView):
         )
 
 
-class ItemView(ReviewerView):
+class ItemView(VolunteerView):
     def get(self, request, item_id):
-        if self.reviewer(request) is None:
-            return Response(status=status.HTTP_403_FORBIDDEN)
         try:
             item = review.item_for(request.user, item_id)
         except review.ReviewRefused as error:
@@ -177,16 +181,17 @@ class ItemView(ReviewerView):
         return Response(_item_body(request, item))
 
 
-class ItemPhotoView(ReviewerView):
+class ItemPhotoView(VolunteerView):
     """Only to the reviewer holding the item, or one who has reviewed it."""
 
     def get(self, request, item_id):
         item = get_object_or_404(ReviewItem, pk=item_id)
-        holding = item.held_by_id == request.user.pk and (
-            item.held_until and item.held_until > timezone.now()
+        holding = review.held(request.user)
+        compared = (
+            item.reason == ReviewItem.CHANGED_FORM
+            and item.reviews.filter(reviewer=request.user, kind=Review.READING).exists()
         )
-        reviewed = item.reviews.filter(reviewer=request.user).exists()
-        if not (self.reviewer(request) and holding) and not reviewed:
+        if holding != item and not compared:
             return Response(status=status.HTTP_404_NOT_FOUND)
         response = HttpResponse(
             _without_metadata(item.upload), content_type="image/jpeg"
@@ -196,7 +201,7 @@ class ItemPhotoView(ReviewerView):
         return response
 
 
-class EarlierPhotoView(ReviewerView):
+class EarlierPhotoView(VolunteerView):
     """The earlier photo a changed form was compared with. Only to a
     reviewer who has stored their own review of the item."""
 
@@ -204,12 +209,14 @@ class EarlierPhotoView(ReviewerView):
         item = get_object_or_404(
             ReviewItem.objects.select_related("upload__disputes"), pk=item_id
         )
-        reviewed = (
-            item.reviews.filter(reviewer=request.user)
-            .exclude(kind=Review.SKIPPED)
-            .exists()
-        )
-        if not reviewed or item.upload.disputes is None:
+        reviewed = item.reviews.filter(
+            reviewer=request.user, kind=Review.READING
+        ).exists()
+        if (
+            item.reason != ReviewItem.CHANGED_FORM
+            or not reviewed
+            or item.upload.disputes is None
+        ):
             return Response(status=status.HTTP_404_NOT_FOUND)
         response = HttpResponse(
             _without_metadata(item.upload.disputes), content_type="image/jpeg"
@@ -219,21 +226,31 @@ class EarlierPhotoView(ReviewerView):
         return response
 
 
-class ReadingSerializer(serializers.Serializer):
+class AssignmentSerializer(serializers.Serializer):
+    held_until = serializers.DateTimeField()
+
+    def assignment(self, request, item_id):
+        item = review.item_for(request.user, item_id)
+        if item.held_until != self.validated_data["held_until"]:
+            raise review.ReviewRefused(
+                "expired", "This reservation expired. Open the current assignment."
+            )
+        return item
+
+
+class ReadingSerializer(AssignmentSerializer):
     votes = serializers.DictField(child=serializers.IntegerField(min_value=0))
     rejected_votes = serializers.IntegerField(min_value=0)
     disputed_votes = serializers.IntegerField(min_value=0)
     checklist = serializers.DictField()
 
 
-class ReadingView(ReviewerView):
+class ReadingView(VolunteerView):
     def post(self, request, item_id):
-        if self.reviewer(request) is None:
-            return Response(status=status.HTTP_403_FORBIDDEN)
         data = ReadingSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         try:
-            item = review.item_for(request.user, item_id)
+            item = data.assignment(request, item_id)
             stored = review.store_reading(
                 request.user,
                 item,
@@ -247,14 +264,14 @@ class ReadingView(ReviewerView):
         return Response({"review": stored.pk}, status=status.HTTP_201_CREATED)
 
 
-class SkipView(ReviewerView):
+class SkipView(VolunteerView):
     """Skip: the photo cannot be read (with the part), or another reason."""
 
     def post(self, request, item_id):
-        if self.reviewer(request) is None:
-            return Response(status=status.HTTP_403_FORBIDDEN)
+        data = AssignmentSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
         try:
-            item = review.item_for(request.user, item_id)
+            item = data.assignment(request, item_id)
             if request.data.get("reason") == "unreadable":
                 stored = review.mark_unreadable(
                     request.user, item, request.data.get("part")
@@ -307,7 +324,7 @@ def _machine_tally(upload):
     }
 
 
-class HistoryView(ReviewerView):
+class HistoryView(VolunteerView):
     """Opens only after the reviewer's own review is stored. Names no one."""
 
     def get(self, request, item_id):
@@ -370,13 +387,12 @@ class HistoryView(ReviewerView):
 
     def changed_form(self, request, upload, own):
         """Both photos and each difference the model reported."""
-        read = MachineCheck.objects.filter(
-            upload=upload, kind=MachineCheck.READ
-        ).first()
-        comparison = read and read.comparisons.exclude(reply__isnull=True).first()
+        comparison = review.comparison_for(upload)
         if not comparison or upload.disputes_id is None:
             return None
         return {
+            "choice": own.photo_choice,
+            "closed": own.item.closed_at is not None,
             "earlier_photo": request.build_absolute_uri(
                 reverse("review-item-earlier-photo", args=[own.item_id])
             ),
@@ -392,19 +408,24 @@ class HistoryView(ReviewerView):
         }
 
 
-class DifferencesView(ReviewerView):
+class DifferencesView(VolunteerView):
     def post(self, request, item_id):
         own = get_object_or_404(
             Review, item_id=item_id, reviewer=request.user, kind=Review.READING
         )
         try:
-            review.answer_differences(request.user, own, request.data.get("answers"))
+            review.answer_differences(
+                request.user,
+                own,
+                request.data.get("answers"),
+                request.data.get("choice"),
+            )
         except review.ReviewRefused as error:
             return _refused(error)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class MineView(ReviewerView):
+class MineView(VolunteerView):
     """The reviewer's own past reviews, newest first. Names no station for a
     KuraZetu reviewer."""
 
@@ -415,16 +436,13 @@ class MineView(ReviewerView):
             .select_related("item__upload__polling_station__polling_center")
             .order_by("-created_at")[:200]
         )
-        party_reviewer = not review.is_reviewer(request.user)
         return Response(
             [
                 {
                     "item": row.item_id,
                     "at": row.created_at,
                     "outcome": "stored" if row.kind == Review.READING else "unreadable",
-                    "station": (
-                        str(row.item.upload.polling_station) if party_reviewer else None
-                    ),
+                    "station": None,
                 }
                 for row in rows
             ]
@@ -457,6 +475,10 @@ class StaffView(ReviewerView):
             differing += any(t != tallies[0] for t in tallies[1:])
         return Response(
             {
+                "unresolved": waiting.filter(reason=ReviewItem.CHANGED_FORM)
+                .annotate(choices=Count("reviews", filter=~Q(reviews__photo_choice="")))
+                .filter(choices__gte=2)
+                .count(),
                 "waiting": by_reason,
                 "reviewers_active": ReviewItem.objects.filter(held_until__gt=now)
                 .values("held_by")

@@ -35,7 +35,7 @@ def person_readings(station, race_key):
         is_current=True,
         location_grade__in=COUNTABLE,
         server_qr_result__in=QR_COUNTS,
-        form_changed=False,
+        review_excluded=False,
     ).order_by("created_at", "pk")
     return [
         {
@@ -88,7 +88,12 @@ def group(found):
     """The readings grouped into tallies, most supports first, then the
     tally supported earliest."""
     tallies = {}
+    seen = set()
     for reading in found:
+        account = reading["account"]
+        if account is not None and account in seen:
+            continue
+        seen.add(account)
         key = (
             tuple(sorted(reading["votes"].items())),
             reading["rejected"],
@@ -101,16 +106,12 @@ def group(found):
                 "rejected": reading["rejected"],
                 "disputed": reading["disputed"],
                 "supports": [],
-                "accounts": set(),
             },
         )
         tally["supports"].append({"kind": reading["kind"], "id": reading["id"]})
-        # An account supplies one support however many readings it made; a
-        # deleted account's readings were made by different accounts.
-        tally["accounts"].add(reading["account"] or ("deleted", reading["id"]))
     ordered = list(tallies.values())
     for position, tally in enumerate(ordered):
-        tally["count"] = len(tally.pop("accounts"))
+        tally["count"] = len(tally["supports"])
         tally["order"] = position
     ordered.sort(key=lambda tally: (-tally["count"], tally["order"]))
     for tally in ordered:
@@ -160,6 +161,19 @@ def refresh(station, race_key):
         station = PollingStation.objects.select_for_update().get(pk=station.pk)
         tallies = group(readings(station, race_key))
         state, published = decide(tallies)
+        pending = ResultUpload.objects.filter(
+            polling_station=station,
+            race=race_key,
+            is_current=True,
+            form_changed=True,
+            resolved_photo="",
+            review_excluded=False,
+            disputes__is_current=True,
+            location_grade__in=COUNTABLE,
+            server_qr_result__in=QR_COUNTS,
+        ).exists()
+        if pending:
+            state, published = ResultState.WAITING, None
         latest = current(station, race_key)
         if latest is None and state == ResultState.NO_RESULT:
             return None
@@ -177,7 +191,7 @@ def refresh(station, race_key):
             published=published,
         )
         publish(station, race_key, None if published is None else tallies[published])
-        if len(tallies) > 1:
+        if len(tallies) > 1 and not pending:
             # Readings differ: reviewers read every upload behind them.
             for upload in ResultUpload.objects.filter(
                 pk__in=[
@@ -186,9 +200,17 @@ def refresh(station, race_key):
                     for s in t["supports"]
                     if s["kind"] == PERSON
                 ]
+            ).exclude(
+                review_items__reason__in=[
+                    ReviewItem.DIFFERENT_READING,
+                    ReviewItem.CHANGED_FORM,
+                ]
             ):
                 review.add_item(upload, ReviewItem.DIFFERENT_READING)
-    cache.delete(station_results_cache_key(race_key, station.code))
+    key = station_results_cache_key(race_key, station.code)
+    cache.delete(key)
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(lambda: cache.delete(key))
     return record
 
 
@@ -260,6 +282,6 @@ def support_label(tally):
 
 def confirmed_tallies(record):
     """The confirmed tallies of a state record, most supports first."""
-    if record is None:
+    if record is None or record.state == ResultState.WAITING:
         return []
     return [t for t in record.tallies if t["count"] >= CONFIRMING_SUPPORTS]

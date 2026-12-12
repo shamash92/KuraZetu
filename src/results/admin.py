@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.urls import path, reverse
@@ -476,10 +477,18 @@ class ResultsDashboardAdmin(admin.ModelAdmin):
 
 
 def _decide(status):
+    @transaction.atomic
     def action(modeladmin, request, queryset):
+        accounts = list(
+            queryset.select_for_update().values_list("account_id", flat=True)
+        )
         queryset.update(
             status=status, decided_at=timezone.now(), decided_by=request.user
         )
+        if status != ReviewerGrant.APPROVED:
+            ReviewItem.objects.filter(held_by_id__in=accounts).update(
+                held_by=None, held_until=None
+            )
 
     action.__name__ = f"mark_{status}"
     action.short_description = f"Mark selected grants {status}"
@@ -507,6 +516,10 @@ class ReviewerGrantAdmin(admin.ModelAdmin):
             obj.decided_at = timezone.now()
             obj.decided_by = request.user
         super().save_model(request, obj, form, change)
+        if obj.status != ReviewerGrant.APPROVED or obj.party_id:
+            ReviewItem.objects.filter(held_by=obj.account).update(
+                held_by=None, held_until=None
+            )
 
 
 class ReviewInline(admin.TabularInline):

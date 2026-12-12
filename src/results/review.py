@@ -3,14 +3,18 @@
 import logging
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from results import confirmation, machine_checks
-from results.models import Review, ReviewerGrant, ReviewItem
+from results.location import COUNTABLE
+from results.models import MachineCheck, ResultUpload, Review, ReviewerGrant, ReviewItem
+from results.qr import COUNTS as QR_COUNTS
 from results.qr import FORM_SERIES
 from results.races import RACES, candidates_for
+from stations.models import PollingStation
 
 log = logging.getLogger("results.review")
 
@@ -58,6 +62,8 @@ def is_reviewer(account):
     return (
         account.is_active
         and account.is_phone_verified
+        and account.polling_center_id is not None
+        and account.role != "party_agent"
         and grant is not None
         and grant.status == ReviewerGrant.APPROVED
         and grant.party_id is None
@@ -67,7 +73,7 @@ def is_reviewer(account):
 def add_item(upload, reason):
     """Queue an upload for review, once for each reason."""
     priority = reason in ReviewItem.PRIORITY
-    item, created = ReviewItem.objects.get_or_create(
+    item, _ = ReviewItem.objects.get_or_create(
         upload=upload,
         reason=reason,
         defaults={"priority": priority, "readings_needed": 2 if priority else 1},
@@ -84,78 +90,99 @@ def counts():
     }
 
 
-def held(reviewer):
-    return ReviewItem.objects.filter(
-        held_by=reviewer, held_until__gt=timezone.now(), closed_at__isnull=True
-    ).first()
-
-
-def still_open(item):
-    """Close an item whose upload was replaced or stopped counting. A
-    changed form never counts and is still reviewed."""
-    upload = item.upload
-    if upload.is_current and (
-        upload.countable or item.reason == ReviewItem.CHANGED_FORM
-    ):
-        return True
-    item.closed_at = timezone.now()
-    item.held_by = None
-    item.save(update_fields=["closed_at", "held_by"])
-    return False
-
-
-def next_item(reviewer):
-    """The item the reviewer holds, or the next one the system gives them.
-
-    A reviewer never gets an upload they made, one in their own ward, or
-    one they already reviewed or skipped.
-    """
-    holding = held(reviewer)
-    if holding is not None:
-        return holding
-    now = timezone.now()
-    with transaction.atomic():
-        queue = (
-            ReviewItem.objects.filter(closed_at__isnull=True)
-            .filter(Q(held_until__isnull=True) | Q(held_until__lte=now))
-            .exclude(upload__added_by=reviewer)
-            .exclude(reviews__reviewer=reviewer)
-            .select_related("upload")
-            .order_by("-priority", "created_at", "pk")
+def eligible_items(reviewer):
+    """Exclude prior exposure, including other reasons for the same photo."""
+    seen = Review.objects.filter(reviewer=reviewer)
+    return (
+        ReviewItem.objects.filter(
+            closed_at__isnull=True,
+            upload__is_current=True,
+            upload__review_excluded=False,
         )
-        if reviewer.polling_center_id is not None:
-            queue = queue.exclude(
-                upload__polling_station__polling_center__ward_id=(
-                    reviewer.polling_center.ward_id
-                )
+        .filter(
+            Q(reason=ReviewItem.CHANGED_FORM)
+            | Q(
+                upload__location_grade__in=COUNTABLE,
+                upload__server_qr_result__in=QR_COUNTS,
             )
-        for item in queue.select_for_update(skip_locked=True, of=("self",)):
-            if not still_open(item):
-                continue
-            item.held_by = reviewer
-            item.held_until = now + HOLD
-            item.save(update_fields=["held_by", "held_until"])
-            log.info(
-                "review item opened",
-                extra={"item": item.pk, "reviewer": reviewer.pk},
-            )
-            return item
-    return None
+        )
+        .exclude(upload__added_by=reviewer)
+        .exclude(upload__disputes__added_by=reviewer)
+        .exclude(
+            upload__polling_station__polling_center__ward_id=reviewer.polling_center.ward_id
+        )
+        .exclude(upload_id__in=seen.values("item__upload_id"))
+        .exclude(upload__disputes_id__in=seen.values("item__upload_id"))
+        .exclude(
+            upload_id__in=seen.filter(
+                item__reason=ReviewItem.CHANGED_FORM,
+                item__upload__disputes__isnull=False,
+            ).values("item__upload__disputes_id")
+        )
+    )
+
+
+def pending_comparison(reviewer):
+    return (
+        Review.objects.filter(
+            reviewer=reviewer,
+            kind=Review.READING,
+            photo_choice="",
+            item__reason=ReviewItem.CHANGED_FORM,
+            item__closed_at__isnull=True,
+            item__upload__is_current=True,
+            item__upload__disputes__is_current=True,
+        )
+        .values_list("item_id", flat=True)
+        .first()
+    )
+
+
+def held(reviewer):
+    if not is_reviewer(reviewer):
+        return None
+    return (
+        eligible_items(reviewer)
+        .filter(held_by=reviewer, held_until__gt=timezone.now())
+        .first()
+    )
+
+
+def lock_reviewer(account):
+    reviewer = get_user_model().objects.select_for_update().get(pk=account.pk)
+    ReviewerGrant.objects.select_for_update().filter(account=reviewer).first()
+    if not is_reviewer(reviewer):
+        raise ReviewRefused("not_allowed", "Reviewer access is no longer available.")
+    return reviewer
+
+
+@transaction.atomic
+def next_item(reviewer):
+    """Serialize claims by account and lock only the selected queue row."""
+    reviewer = lock_reviewer(reviewer)
+    if pending_comparison(reviewer):
+        raise ReviewRefused("comparison_pending", "Finish comparing your photos first.")
+    now = timezone.now()
+    queue = eligible_items(reviewer).select_for_update(of=("self",), skip_locked=True)
+    holding = queue.filter(held_by=reviewer, held_until__gt=now).first()
+    if holding:
+        return holding
+    ReviewItem.objects.filter(held_by=reviewer).update(held_by=None, held_until=None)
+    available = queue.filter(Q(held_until__isnull=True) | Q(held_until__lte=now))
+    item = available.order_by(
+        "-priority", "-upload__form_changed", "created_at", "pk"
+    ).first()
+    if item:
+        item.held_by = reviewer
+        item.held_until = now + HOLD
+        item.save(update_fields=["held_by", "held_until"])
+    return item
 
 
 def item_for(reviewer, item_id):
-    """An item the reviewer holds now, or ReviewRefused."""
-    item = (
-        ReviewItem.objects.select_related(
-            "upload__polling_station__polling_center__ward__constituency__county"
-        )
-        .filter(pk=item_id, held_by=reviewer, held_until__gt=timezone.now())
-        .first()
-    )
-    if item is None or item.closed_at is not None:
-        raise ReviewRefused(
-            "not_held", "This item is no longer yours. Open the next one."
-        )
+    item = held(reviewer)
+    if item is None or item.pk != item_id:
+        raise ReviewRefused("not_held", "This assignment ended. Open the next one.")
     return item
 
 
@@ -168,6 +195,7 @@ def form_number(item):
     return f"{FORM_SERIES[item.upload.race]}A"
 
 
+@transaction.atomic
 def store_reading(reviewer, item, votes, rejected, disputed, checklist):
     """Store a reviewer reading, which supports its tally, or raise
     ReviewRefused and store nothing."""
@@ -202,7 +230,7 @@ def store_reading(reviewer, item, votes, rejected, disputed, checklist):
 def mark_unreadable(reviewer, item, part):
     """The reviewer cannot read the photo. No support; the uploader is
     told to retake."""
-    if part not in UNREADABLE_PARTS:
+    if not isinstance(part, str) or part not in UNREADABLE_PARTS:
         raise ReviewRefused("invalid_part", "Say which part cannot be read.")
     return _store(reviewer, item, kind=Review.UNREADABLE, unreadable_part=part)
 
@@ -212,16 +240,96 @@ def skip(reviewer, item):
     return _store(reviewer, item, kind=Review.SKIPPED)
 
 
-def answer_differences(reviewer, review, answers):
-    if review.reviewer_id != reviewer.pk or review.kind != Review.READING:
+def comparison_for(upload):
+    return MachineCheck.objects.filter(
+        kind=MachineCheck.COMPARE,
+        read_check__upload=upload,
+        reference_id=upload.disputes_id,
+        status=MachineCheck.DONE,
+        reply__isnull=False,
+    ).first()
+
+
+@transaction.atomic
+def answer_differences(reviewer, review, answers, choice):
+    reviewer = lock_reviewer(reviewer)
+    station = PollingStation.objects.select_for_update().get(
+        pk=review.item.upload.polling_station_id
+    )
+    item = ReviewItem.objects.select_for_update().get(pk=review.item_id)
+    upload = item.upload
+    review.refresh_from_db()
+    if (
+        review.reviewer_id != reviewer.pk
+        or review.kind != Review.READING
+        or review.party_id
+    ):
         raise ReviewRefused("not_yours", "This review is not yours.")
-    if review.item.reason != ReviewItem.CHANGED_FORM:
+    comparison = comparison_for(upload)
+    if (
+        item.reason != ReviewItem.CHANGED_FORM
+        or not comparison
+        or not upload.disputes_id
+    ):
         raise ReviewRefused("no_differences", "This item has no differences.")
-    if not answers or set(answers.values()) - DIFFERENCE_ANSWERS:
-        raise ReviewRefused("invalid_answer", "Answer each difference.")
-    review.differences = {**review.differences, **answers}
-    review.save(update_fields=["differences"])
-    return review
+    expected = {str(i) for i in range(len(comparison.reply["differences"]))}
+    if (
+        not isinstance(answers, dict)
+        or set(answers) != expected
+        or any(
+            not isinstance(v, str) or v not in DIFFERENCE_ANSWERS
+            for v in answers.values()
+        )
+        or choice not in ("first", "second", "cannot_tell")
+    ):
+        raise ReviewRefused(
+            "invalid_answer", "Answer each difference and choose a photo."
+        )
+    if review.photo_choice == choice and review.differences == answers:
+        return
+    if (
+        review.photo_choice
+        or item.closed_at
+        or not upload.is_current
+        or not upload.disputes.is_current
+    ):
+        raise ReviewRefused("closed", "This comparison has ended.")
+    review.differences = answers
+    review.photo_choice = choice
+    review.save(update_fields=["differences", "photo_choice"])
+    matching = (
+        item.reviews.filter(
+            kind=Review.READING,
+            party__isnull=True,
+            reviewer__isnull=False,
+            photo_choice=choice,
+        )
+        .values("reviewer")
+        .distinct()
+    )
+    if choice == "cannot_tell" or matching.count() < 2:
+        return
+    if not upload.countable:
+        item.closed_at = timezone.now()
+        item.held_by = None
+        item.held_until = None
+        item.save(update_fields=["held_by", "held_until", "closed_at"])
+        return
+    loser = upload.pk if choice == "first" else upload.disputes_id
+    ResultUpload.objects.filter(Q(pk=loser) | Q(agrees_with_id=loser)).update(
+        review_excluded=True
+    )
+    ResultUpload.objects.filter(pk=upload.pk).update(resolved_photo=choice)
+    ReviewItem.objects.filter(
+        Q(pk=item.pk)
+        | Q(
+            upload__review_excluded=True,
+            upload__polling_station=station,
+            upload__race=upload.race,
+        ),
+        closed_at__isnull=True,
+    ).update(closed_at=timezone.now(), held_by=None, held_until=None)
+    confirmation.refresh(station, upload.race)
 
 
 def _check_checklist(checklist):
@@ -234,17 +342,25 @@ def _check_checklist(checklist):
             and not isinstance(answer, bool)
             and answer >= 0
         )
-        if not number and answer not in CHECKLIST[question]:
+        if not number and (
+            not isinstance(answer, str) or answer not in CHECKLIST[question]
+        ):
             raise ReviewRefused("checklist", "Answer every question on the checklist.")
 
 
 def _store(reviewer, item, **fields):
-    grant = grant_of(reviewer)
     with transaction.atomic():
+        reviewer = lock_reviewer(reviewer)
+        PollingStation.objects.select_for_update().get(
+            pk=item.upload.polling_station_id
+        )
+        locked = ReviewItem.objects.select_for_update().get(pk=item.pk)
+        if locked.held_until != item.held_until:
+            raise ReviewRefused("not_held", "This assignment ended.")
+        item = item_for(reviewer, locked.pk)
         review = Review.objects.create(
             item=item,
             reviewer=reviewer,
-            party=grant.party if grant else None,
             **fields,
         )
         item.held_by = None
@@ -252,7 +368,7 @@ def _store(reviewer, item, **fields):
         readings = item.reviews.filter(kind=Review.READING, party__isnull=True).values(
             "reviewer"
         )
-        if fields["kind"] == Review.UNREADABLE or (
+        if item.reason != ReviewItem.CHANGED_FORM and (
             readings.distinct().count() >= item.readings_needed
         ):
             item.closed_at = item.closed_at or timezone.now()

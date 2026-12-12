@@ -503,8 +503,11 @@ class ResultUpload(models.Model):
         related_name="disputed_by",
     )
     # The photo shows an earlier upload's sheet with a figure changed since
-    # that photo was taken. Such an upload never counts.
+    # that photo was taken. Keep the observation even after review.
     form_changed = models.BooleanField(default=False)
+    review_excluded = models.BooleanField(default=False)
+    # On the newer upload, which photograph reviewers chose for this pair.
+    resolved_photo = models.CharField(max_length=6, blank=True)
     is_current = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set by accounts.deletion when the linked account is deleted.
@@ -519,7 +522,7 @@ class ResultUpload(models.Model):
         return (
             self.location_grade in COUNTABLE
             and self.server_qr_result in QR_COUNTS
-            and not self.form_changed
+            and not self.review_excluded
         )
 
 
