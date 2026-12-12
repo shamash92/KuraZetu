@@ -300,7 +300,7 @@ export function LandingNav({current}: {current?: NavSection} = {}) {
         ...shortCache,
     });
     const dashboard = list.data?.dashboards[0];
-    const invited = Boolean(invitations.data?.invitations.length);
+    const invited = Boolean(invitations.data?.invitations?.length);
     const agents = context.data?.agents_url;
     const reviews = context.data?.reviews_url;
 
