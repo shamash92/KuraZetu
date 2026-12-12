@@ -16,6 +16,8 @@ export type OwnUpload = {
     disputed_votes: number;
     location_grade: string;
     countable: boolean;
+    /** The photo shows an earlier upload's sheet with figures changed since. */
+    form_changed: boolean;
     created_at: string;
     // Both open only with the uploader's sign-in token. A small photo has
     // the same link for both.
@@ -56,7 +58,9 @@ export function YourUpload({
                 <View style={styles.warning} accessibilityRole="alert">
                     <TriangleAlert size={15} color={perk.ink} strokeWidth={2.4} />
                     <Text style={styles.warningText}>
-                        {WARNINGS[upload.location_grade] ?? "This upload cannot count."}
+                        {upload.form_changed
+                            ? "A reviewer will check this photo against the first one."
+                            : (WARNINGS[upload.location_grade] ?? "This upload cannot count.")}
                     </Text>
                 </View>
             )}
