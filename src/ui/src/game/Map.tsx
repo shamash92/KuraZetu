@@ -21,7 +21,7 @@ import {
 import L from "leaflet";
 import {IGeocodeResult, IPollingCenterFeature, ISuggestionFeature} from "./types";
 import {isPinOutsideWard, pointInWard} from "./wardGeometry";
-import {useAuth} from "../App";
+import {useAuth} from "../authContext";
 
 interface MapComponentProps {
     location: IPollingCenterFeature;

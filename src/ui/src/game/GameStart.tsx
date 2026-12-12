@@ -1,7 +1,7 @@
 import {ArrowRight, Building2, Check, LogIn, Map, MapPin} from "lucide-react";
 import type {CSSProperties} from "react";
 
-import {useAuth} from "../App";
+import {useAuth} from "../authContext";
 import "../landing-pages/kenya-counties";
 import "./game-start.css";
 

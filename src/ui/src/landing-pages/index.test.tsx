@@ -4,7 +4,7 @@ import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 
 import {LandingNav} from "./index";
 
-jest.mock("../App", () => ({useAuth: () => false}));
+jest.mock("../authContext", () => ({useAuth: () => false}));
 
 test("the blog and design pages are linked from desktop and mobile navigation", async () => {
     const user = userEvent.setup();

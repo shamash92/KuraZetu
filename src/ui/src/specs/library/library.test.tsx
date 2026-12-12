@@ -8,7 +8,7 @@ import {Library} from "./Library";
 import {SpecificationPage} from "../reader/SpecificationPage";
 
 let mockSignedIn = false;
-jest.mock("../../App", () => ({useAuth: () => mockSignedIn}));
+jest.mock("../../authContext", () => ({useAuth: () => mockSignedIn}));
 
 const PUBLIC = {
     slug: "kz-900",

@@ -8,7 +8,7 @@ import ResultsDashboard from "./index";
 // their own endpoints. Mocking the context keeps them pointed at a signed-in
 // user, so their requests are answered by the catch-all in `mockFetch` rather
 // than failing in a way that could be mistaken for a national failure.
-jest.mock("../../App", () => ({
+jest.mock("../../authContext", () => ({
     useUser: () => ({
         djangoUserPollingCenterCode: "001",
         djangoUserPollingCenterName: "Kaloleni Primary School",

@@ -13,7 +13,7 @@ import cookie from "react-cookies";
 import {toast} from "sonner";
 import MapComponent from "./Map";
 import {isPinOutsideWard} from "./wardGeometry";
-import {useAuth} from "../App";
+import {useAuth} from "../authContext";
 import {Lockup} from "../brand/Mark";
 import {SiteNavLinks} from "../landing-pages";
 import {
