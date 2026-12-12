@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useRef, useState} from "react";
-import {ArrowLeft} from "lucide-react";
+import {ArrowLeft, ArrowRight, Clock3, History as HistoryIcon, TriangleAlert, Users} from "lucide-react";
 
 import {Lockup} from "@/src/@/components/ui/brand";
 
@@ -11,7 +11,7 @@ import {
     MyReview,
     RequestError,
     RACE_NAMES,
-    StaffStats,
+    QueueFigures,
     reviewRequest,
 } from "./api";
 import Queue from "./queue";
@@ -190,19 +190,13 @@ export default function ReviewDashboard() {
     if (!home) {
         return <Shell offline={offline}>{offline ? null : <p className="rv-quiet">Loading…</p>}</Shell>;
     }
-    if (!home.may_review)
+    if (!home.may_review && !home.staff) {
         return (
             <Shell offline={offline} wide>
-                {home.staff ? (
-                    <section className="rv-home">
-                        <h1>Review uploads</h1>
-                        <Staff />
-                        <Queue refresh={home} />
-                    </section>
-                ) : null}
                 <Apply home={home} onApplied={load} />
             </Shell>
         );
+    }
 
     const goHome = () => {
         setScreen({name: "home"});
@@ -221,7 +215,7 @@ export default function ReviewDashboard() {
         />
     );
 
-    if (screen.name === "review") {
+    if (home.may_review && screen.name === "review") {
         return (
             <Shell bar={bar} wide onBack={goHome}>
                 <ReviewScreen
@@ -236,7 +230,7 @@ export default function ReviewDashboard() {
             </Shell>
         );
     }
-    if (screen.name === "history") {
+    if (home.may_review && screen.name === "history") {
         return (
             <Shell bar={bar} wide onBack={goHome}>
                 {error ? <p className="rv-error">{error}</p> : null}
@@ -244,46 +238,61 @@ export default function ReviewDashboard() {
             </Shell>
         );
     }
-    if (screen.name === "mine") {
+    if (home.may_review && screen.name === "mine") {
         return (
             <Shell bar={bar} onBack={goHome}>
                 <MyReviews onOpen={(id) => setScreen({name: "history", id})} onHome={goHome} />
             </Shell>
         );
     }
+    const {comparison, holding, counts, may_review: reviewer} = home;
+    const waiting = home.additional || (counts?.priority ?? 0) + (counts?.other ?? 0) > 0;
+    const remaining = holding ? minutesLeft(holding.held_until) : 0;
     return (
         <Shell bar={bar} wide>
             <section className="rv-home">
-                <h1>Review uploads</h1>
-                <div className="rv-counts" aria-live="polite">
-                    <p>
-                        <strong>{home.counts?.priority ?? 0}</strong> priority items waiting
-                    </p>
-                    <p>
-                        <strong>{home.counts?.other ?? 0}</strong> other items waiting
-                    </p>
-                </div>
-                {home.comparison ? (
-                    <button className="rv-primary" onClick={() => setScreen({name: "history", id: home.comparison!})}>
-                        Continue comparing photos
-                    </button>
-                ) : home.holding ? (
-                    <button className="rv-primary" onClick={() => resume(home.holding!.id)}>
-                        Continue your review ({minutesLeft(home.holding.held_until)} min left)
-                    </button>
-                ) : home.additional || (home.counts?.priority ?? 0) + (home.counts?.other ?? 0) > 0 ? (
-                    <button className="rv-primary" onClick={reviewNext}>
-                        Review next
-                    </button>
-                ) : (
-                    <p className="rv-quiet">Nothing is waiting for review.</p>
-                )}
+                <header className="rv-home-head">
+                    <div>
+                        <h1>{reviewer ? "Review uploads" : "Manage reviews"}</h1>
+                        {reviewer && !comparison && holding ? (
+                            <span className="rv-reservation">
+                                <Clock3 aria-hidden="true" size={16} />
+                                {remaining ? `${remaining} min left on your review` : "Reservation expired"}
+                            </span>
+                        ) : null}
+                        {reviewer && !comparison && !holding && !waiting ? (
+                            <p>Nothing is waiting for review.</p>
+                        ) : null}
+                    </div>
+                    <div className="rv-home-actions">
+                        {reviewer ? (
+                            <button className="rv-shortcut" onClick={() => setScreen({name: "mine"})}>
+                                <HistoryIcon aria-hidden="true" size={19} /> My reviews
+                            </button>
+                        ) : null}
+                        {home.staff ? (
+                            <a className={reviewer ? "rv-shortcut" : "rv-action"} href="/ui/review/applications/">
+                                <Users aria-hidden="true" size={20} /> Approve reviewers
+                            </a>
+                        ) : null}
+                        {reviewer && (comparison || holding || waiting) ? (
+                            <button
+                                className="rv-action"
+                                onClick={() => {
+                                    if (comparison) setScreen({name: "history", id: comparison});
+                                    else if (holding) resume(holding.id);
+                                    else reviewNext();
+                                }}
+                            >
+                                {comparison ? "Continue comparing photos" : holding ? "Continue your review" : "Review next"}
+                                <ArrowRight aria-hidden="true" size={21} />
+                            </button>
+                        ) : null}
+                    </div>
+                </header>
                 {error ? <p className="rv-error">{error}</p> : null}
-                <button className="rv-link" onClick={() => setScreen({name: "mine"})}>
-                    My reviews
-                </button>
+                <QueueStats key={`${home.staff}-${home.reviewer}`} refresh={home} reviewer={reviewer} />
                 {home.staff ? <Queue refresh={home} /> : null}
-                {home.staff ? <Staff /> : null}
             </section>
         </Shell>
     );
@@ -1021,28 +1030,79 @@ function MyReviews({onOpen, onHome}: {onOpen: (id: number) => void; onHome: () =
     );
 }
 
-function Staff() {
-    const [stats, setStats] = useState<StaffStats | null>(null);
+const REASON_NAMES: Record<string, string> = {
+    uploader_asked: "Uploader asked",
+    changed_figure: "Changed figure reported",
+    different_reading: "Different reading",
+    arithmetic: "Arithmetic",
+    changed_form: "Changed form",
+    contradicted: "Contradicted entry disputed",
+    stream_outlier: "Stream outlier",
+    screen_photo: "Photograph of a screen",
+};
+
+function duration(minutes: number) {
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return hours < 24 ? `${hours} h ${minutes % 60} min` : `${Math.floor(hours / 24)} d ${hours % 24} h`;
+}
+
+/** Queue figures for staff and reviewers. Reasons and unresolved
+ * comparisons arrive only for staff, so reviewers stay blind to them. */
+function QueueStats({refresh, reviewer}: {refresh: unknown; reviewer: boolean}) {
+    const [stats, setStats] = useState<QueueFigures | null>(null);
     useEffect(() => {
-        reviewRequest<StaffStats>("staff/").then(setStats).catch(() => setStats(null));
-    }, []);
+        reviewRequest<QueueFigures>("stats/").then(setStats).catch(() => setStats(null));
+    }, [refresh]);
     if (!stats) return null;
+    const reasons = Object.entries(stats.waiting ?? {}).sort(([, a], [, b]) => b - a);
     return (
         <section className="rv-staff">
-            <h2>Queue</h2>
-            {stats.unresolved > 0 ? <p role="alert">{stats.unresolved} disputed comparisons need further review.</p> : null}
-            <ul className="rv-list">
-                {Object.entries(stats.waiting).map(([reason, count]) => (
-                    <li key={reason}>
-                        {reason.replaceAll("_", " ")}: {count}
-                    </li>
-                ))}
-            </ul>
-            <p>Reviewers holding an item now: {stats.reviewers_active}</p>
-            <p>Average wait: {stats.average_wait_minutes ?? "—"} minutes</p>
-            <p>
-                Items read twice: {stats.read_twice}. Readings differed on {stats.readings_differ}.
-            </p>
+            <h2>Queue overview</h2>
+            {stats.unresolved ? (
+                <p className="rv-staff-alert" role="alert">
+                    <TriangleAlert aria-hidden="true" size={20} />
+                    {stats.unresolved} disputed {stats.unresolved === 1 ? "comparison needs" : "comparisons need"} further review.
+                </p>
+            ) : null}
+            <div className="rv-stats">
+                {reviewer ? (
+                    <p>
+                        <strong>{stats.mine}</strong> {stats.mine === 1 ? "reading" : "readings"} stored by you
+                    </p>
+                ) : null}
+                <p>
+                    <strong>{stats.priority + stats.other}</strong> Waiting · {stats.priority} priority
+                </p>
+                <p>
+                    <strong>{stats.average_wait_minutes === null ? "—" : duration(stats.average_wait_minutes)}</strong>
+                    Average time to close
+                </p>
+                <p>
+                    <strong>{stats.reviewers_active}</strong>
+                    {stats.reviewers_active === 1 ? "Active reviewer" : "Active reviewers"}
+                </p>
+                <p>
+                    <strong>{stats.readings_differ} of {stats.read_twice}</strong>
+                    Repeated reviews with differences
+                </p>
+            </div>
+            {reasons.length ? (
+                <>
+                    <h3>Waiting by reason</h3>
+                    <ul className="rv-reasons">
+                        {reasons.map(([reason, count]) => (
+                            <li key={reason}>
+                                <span>{REASON_NAMES[reason] ?? reason}</span>
+                                <strong>{count}</strong>
+                                <span className="rv-reason-bar" aria-hidden="true">
+                                    <span style={{width: `${(100 * count) / reasons[0][1]}%`}} />
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ) : null}
         </section>
     );
 }

@@ -47,6 +47,55 @@ test("a person without a grant is shown how to apply", async () => {
     expect(await screen.findByRole("button", {name: "Apply to review"})).toBeInTheDocument();
 });
 
+test("staff without reviewer access see the queue and no apply button", async () => {
+    serve({
+        "": {grant: null, party: null, may_review: false, staff: true},
+        "stats/": {
+            priority: 0,
+            other: 2,
+            unresolved: 0,
+            waiting: {stream_outlier: 2},
+            reviewers_active: 0,
+            average_wait_minutes: 90,
+            read_twice: 5,
+            readings_differ: 1,
+            mine: 0,
+        },
+        "queue/": {page: 1, total: 0, items: []},
+    });
+    render(<ReviewDashboard />);
+
+    expect(await screen.findByText("Stream outlier")).toBeInTheDocument();
+    expect(screen.getByText("1 h 30 min")).toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "Apply to review"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", {name: "Review next"})).not.toBeInTheDocument();
+    expect(screen.getByRole("link", {name: "Approve reviewers"})).toHaveAttribute("href", "/ui/review/applications/");
+});
+
+test("reviewers see queue figures and their own count, but no reasons", async () => {
+    serve({
+        "": {grant: "approved", reviewer: 1, may_review: true, staff: false, counts: {priority: 3, other: 1}, holding: null},
+        "stats/": {
+            priority: 3,
+            other: 1,
+            reviewers_active: 2,
+            average_wait_minutes: 12,
+            read_twice: 4,
+            readings_differ: 0,
+            mine: 7,
+        },
+        "mine/": [{item: 7, at: ITEM.held_until, outcome: "stored"}],
+    });
+    render(<ReviewDashboard />);
+
+    expect(await screen.findByText("readings stored by you")).toBeInTheDocument();
+    expect(screen.getByText("12 min")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting by reason")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", {name: "Review next"})).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {name: "My reviews"}));
+    expect(await screen.findByRole("button", {name: /Reading stored/})).toBeInTheDocument();
+});
+
 test("a reviewer reads a photo blind and submits only once every answer is given", async () => {
     serve({
         "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 1, other: 0}, holding: null},
