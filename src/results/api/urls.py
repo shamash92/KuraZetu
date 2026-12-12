@@ -1,6 +1,6 @@
 from django.urls import path
 
-from results.api import agent_views, review_views
+from results.api import agent_views, notification_views, review_views
 from results.api.agreement_views import (
     AgreementView,
     SharedPhotoView,
@@ -45,6 +45,16 @@ from results.api.views import (
 )
 
 urlpatterns = [
+    path(
+        "notifications/",
+        notification_views.NotificationsView.as_view(),
+        name="notifications",
+    ),
+    path(
+        "notifications/settings/",
+        notification_views.PreferencesView.as_view(),
+        name="notification-settings",
+    ),
     path("agents/", agent_views.AgentsView.as_view(), name="party-agents"),
     path(
         "agents/invitations/",

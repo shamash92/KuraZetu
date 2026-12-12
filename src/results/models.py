@@ -717,6 +717,9 @@ from results.dashboard_models import (  # noqa: E402, F401
 from results.review_models import (  # noqa: E402, F401
     AgentInvitation,
     ApprovedAgent,
+    Notification,
+    NotificationPreference,
+    NotificationSwitch,
     PartyRepresentative,
     RefusedAgentNumber,
     Review,

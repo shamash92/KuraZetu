@@ -8,11 +8,12 @@ from django.db import transaction
 from django.db.models import Count, F, Q
 from django.utils import timezone
 
-from results import comparing, confirmation, machine_checks
+from results import comparing, confirmation, machine_checks, notifications
 from results.location import COUNTABLE
 from results.models import (
     ApprovedAgent,
     MachineCheck,
+    Notification,
     ResultUpload,
     Review,
     ReviewerGrant,
@@ -397,6 +398,7 @@ def answer_differences(reviewer, review, answers, choice):
     review.differences = answers
     review.photo_choice = choice
     review.save(update_fields=["differences", "photo_choice"])
+    _alert_form_changed(item, station, upload.race)
     matching = (
         item.reviews.filter(
             kind=Review.READING,
@@ -430,6 +432,27 @@ def answer_differences(reviewer, review, answers, choice):
         closed_at__isnull=True,
     ).update(closed_at=timezone.now(), held_by=None, held_until=None)
     confirmation.refresh(station, upload.race)
+
+
+def _alert_form_changed(item, station, race):
+    """Confirm or withdraw the form-changed alert once two KuraZetu reviewers
+    agree, as a photo decision needs two."""
+    seen, clear = set(), set()
+    for reviewer_id, differences in item.reviews.filter(
+        kind=Review.READING, party__isnull=True, reviewer__isnull=False
+    ).values_list("reviewer", "differences"):
+        answers = set(differences.values())
+        if "seen" in answers:
+            seen.add(reviewer_id)
+        elif answers == {"not_seen"}:
+            clear.add(reviewer_id)
+    if len(seen) >= 2:
+        level = Notification.CONFIRMED
+    elif len(clear) >= 2:
+        level = Notification.WITHDRAWN
+    else:
+        return
+    notifications.on_flag(station, race, Notification.FORM_CHANGED, level)
 
 
 def _check_checklist(checklist):
