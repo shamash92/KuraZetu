@@ -7,7 +7,9 @@ test("a representative adds agents and sees which numbers were refused", async (
     global.fetch = jest.fn((url: string, init?: RequestInit) => {
         calls.push({url, body: init?.body as string | undefined});
         const body =
-            init?.method === "POST"
+            url === "/api/results/notifications/"
+                ? []
+                : init?.method === "POST"
                 ? {invited: ["+254700800XXX"], refused: [{phone: "0700800003", reason: "No account with this verified phone number exists."}]}
                 : {
                       representative: true,
