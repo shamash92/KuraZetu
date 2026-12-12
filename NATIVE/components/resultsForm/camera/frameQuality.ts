@@ -107,9 +107,9 @@ export function smoothQuality(
 }
 
 /** How good one measurement is, for colouring the framing bracket. */
-export type Grade = "bad" | "fair" | "good";
+type Grade = "bad" | "fair" | "good";
 
-export interface QualityAssessment {
+interface QualityAssessment {
     brightness: Grade;
     sharpness: Grade;
     glare: Grade;

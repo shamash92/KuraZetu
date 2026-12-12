@@ -78,5 +78,3 @@ export const useAuthStore = create<UserState>((set) => ({
     },
     setTermsOutdated: (termsOutdated: boolean) => set({termsOutdated}),
 }));
-
-export default useAuthStore;

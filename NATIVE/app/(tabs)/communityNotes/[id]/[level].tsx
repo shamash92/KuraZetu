@@ -18,7 +18,7 @@ import {StationUploadList, StationUploads} from "./_components/StationUploads";
 import {UploadFeed} from "./_components/UploadFeed";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {perk} from "@/app/_utils/colors";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import {Redirect, Stack, useLocalSearchParams} from "expo-router";
 import {useSafeAreaInsets} from "react-native-safe-area-context";

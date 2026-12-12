@@ -16,13 +16,13 @@ import {
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
 import {TLevelTabs} from "@/app/types";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import {toTitleCase} from "@/app/_utils/toTitleCase";
 import {useStationInfo} from "@/hooks/useStationInfo";
 import {router, useLocalSearchParams} from "expo-router";
 
-export interface IAspirant {
+interface IAspirant {
     constituency: null | string;
     county: null | string;
     first_name: string;
@@ -215,5 +215,3 @@ export function AddFormModal({
         />
     );
 }
-
-export default AddFormModal;

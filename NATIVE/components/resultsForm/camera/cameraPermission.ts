@@ -1,4 +1,4 @@
-export interface CameraPermissionRecovery {
+interface CameraPermissionRecovery {
     action: "request" | "settings";
     message: string;
     buttonLabel: string;

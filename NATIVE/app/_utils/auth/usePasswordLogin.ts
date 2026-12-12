@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react";
 import {router} from "expo-router";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {afterPasswordSignIn} from "./biometricUnlock";
-import useAuthStore from "./authStore";
+import {useAuthStore} from "./authStore";
 import {
     deleteFromSecureStore,
     getFromSecureStore,

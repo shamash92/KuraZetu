@@ -20,13 +20,13 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
  * One cycle: strokes land one after another, the finished figure holds, the
  * whole thing fades, then a beat of empty paper before it starts over.
  */
-export const STROKE_STAGGER_MS = 165;
-export const STROKE_DRAW_MS = 210;
-export const HOLD_MS = 820;
-export const FADE_MS = 360;
-export const GAP_MS = 400;
+const STROKE_STAGGER_MS = 165;
+const STROKE_DRAW_MS = 210;
+const HOLD_MS = 820;
+const FADE_MS = 360;
+const GAP_MS = 400;
 
-export function cycleDurationMs(strokeCount: number): number {
+function cycleDurationMs(strokeCount: number): number {
     const drawnAt = (strokeCount - 1) * STROKE_STAGGER_MS + STROKE_DRAW_MS;
     return drawnAt + HOLD_MS + FADE_MS + GAP_MS;
 }

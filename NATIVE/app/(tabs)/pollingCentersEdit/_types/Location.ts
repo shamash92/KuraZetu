@@ -1,4 +1,4 @@
-export type PinStatus = "unverified" | "error" | "missing" | "verified";
+type PinStatus = "unverified" | "error" | "missing" | "verified";
 
 export interface Location {
     id: string;
@@ -33,11 +33,6 @@ export interface IPollingCenterFeature {
         pin_location_error: null | string;
         is_verified: boolean;
     };
-}
-
-export interface IPollingCenterData {
-    type: "FeatureCollection";
-    features: IPollingCenterFeature[];
 }
 
 export default {};

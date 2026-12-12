@@ -1,7 +1,7 @@
 import {router} from "expo-router";
 
 import {apiBaseURL} from "../apiBaseURL";
-import useAuthStore from "./authStore";
+import {useAuthStore} from "./authStore";
 import {
     disableBiometricUnlock,
     expireBiometricToken,

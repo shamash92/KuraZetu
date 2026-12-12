@@ -3,7 +3,7 @@ import {useCallback, useEffect, useState} from "react";
 
 import {type DeviceFix, moreAccurate} from "./deviceFix";
 
-export type LocationPermission = "checking" | "granted" | "denied";
+type LocationPermission = "checking" | "granted" | "denied";
 
 /**
  * Locate the phone while a submit screen is open and keep the most accurate

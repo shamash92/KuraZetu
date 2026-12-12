@@ -237,7 +237,6 @@ export function ZoomableImage({
     );
 }
 
-export default ZoomableImage;
 
 const styles = StyleSheet.create({
     imageContainer: {

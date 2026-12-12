@@ -17,7 +17,7 @@ const ASK_EVERY_MS = 2000;
  */
 const GIVE_UP_MS = 95_000;
 
-export type StartOutcome =
+type StartOutcome =
     | {kind: "started"; reading: Reading}
     | {kind: "signed_out"}
     /** Reading is not open to this account: the person types the results. */

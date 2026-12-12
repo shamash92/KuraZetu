@@ -6,7 +6,7 @@ import React, {useEffect} from "react";
 
 import Constants from "expo-constants";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 
 function RegisterPushNotifications() {

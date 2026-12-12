@@ -1,4 +1,4 @@
-export type NetworkStatus = "checking" | "online" | "offline";
+type NetworkStatus = "checking" | "online" | "offline";
 
 type Connectivity = {isConnected: boolean | null};
 

@@ -1,7 +1,7 @@
 import {AppState} from "react-native";
 import {useEffect, useState} from "react";
 
-import useAuthStore from "./authStore";
+import {useAuthStore} from "./authStore";
 import {getBiometricUnlock} from "./biometricUnlock";
 import {shouldLock} from "./lockRules";
 import {signOut} from "./session";
