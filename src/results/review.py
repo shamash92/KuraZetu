@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from results import comparing, confirmation, machine_checks
@@ -95,7 +95,6 @@ def eligible_items(reviewer):
     seen = Review.objects.filter(reviewer=reviewer)
     return (
         ReviewItem.objects.filter(
-            closed_at__isnull=True,
             upload__is_current=True,
             upload__review_excluded=False,
         )
@@ -119,6 +118,47 @@ def eligible_items(reviewer):
                 item__upload__disputes__isnull=False,
             ).values("item__upload__disputes_id")
         )
+    )
+
+
+def additional_items(queue):
+    """Only completed readings qualify. Retired items and decisions stay closed."""
+    completed = (
+        Review.objects.filter(
+            kind=Review.READING, party__isnull=True, item__closed_at__isnull=False
+        )
+        .values("item_id", "item__readings_needed")
+        .annotate(readers=Count("reviewer", distinct=True))
+        .filter(readers__gte=F("item__readings_needed"))
+    )
+    waiting = ReviewItem.objects.filter(closed_at__isnull=True)
+    return (
+        queue.filter(
+            closed_at__isnull=False,
+            upload__form_changed=False,
+            pk__in=completed.values("item_id"),
+        )
+        .exclude(reason=ReviewItem.CHANGED_FORM)
+        .exclude(upload_id__in=waiting.values("upload_id"))
+        .exclude(upload__disputed_by__form_changed=True)
+    )
+
+
+def available_items(queue, now):
+    return queue.filter(Q(held_until__isnull=True) | Q(held_until__lte=now))
+
+
+def has_additional_work(reviewer):
+    return additional_items(
+        available_items(eligible_items(reviewer), timezone.now())
+    ).exists()
+
+
+def current_hold(queue, reviewer, now):
+    holding = queue.filter(held_by=reviewer, held_until__gt=now)
+    return (
+        holding.filter(closed_at__isnull=True).first()
+        or additional_items(holding).first()
     )
 
 
@@ -146,11 +186,7 @@ def pending_comparison(reviewer):
 def held(reviewer):
     if not is_reviewer(reviewer):
         return None
-    return (
-        eligible_items(reviewer)
-        .filter(held_by=reviewer, held_until__gt=timezone.now())
-        .first()
-    )
+    return current_hold(eligible_items(reviewer), reviewer, timezone.now())
 
 
 def lock_reviewer(account):
@@ -169,14 +205,18 @@ def next_item(reviewer):
         raise ReviewRefused("comparison_pending", "Finish comparing your photos first.")
     now = timezone.now()
     queue = eligible_items(reviewer).select_for_update(of=("self",), skip_locked=True)
-    holding = queue.filter(held_by=reviewer, held_until__gt=now).first()
+    holding = current_hold(queue, reviewer, now)
     if holding:
         return holding
     ReviewItem.objects.filter(held_by=reviewer).update(held_by=None, held_until=None)
-    available = queue.filter(Q(held_until__isnull=True) | Q(held_until__lte=now))
-    item = available.order_by(
-        "-priority", "-upload__form_changed", "created_at", "pk"
-    ).first()
+    available = available_items(queue, now)
+    item = (
+        available.filter(closed_at__isnull=True)
+        .order_by("-priority", "-upload__form_changed", "created_at", "pk")
+        .first()
+    )
+    if item is None:
+        item = additional_items(available).order_by("closed_at", "pk").first()
     if item:
         item.held_by = reviewer
         item.held_until = now + HOLD

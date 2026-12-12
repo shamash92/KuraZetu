@@ -73,6 +73,12 @@ class HomeView(ReviewerView):
             holding = review.held(request.user)
             body["comparison"] = review.pending_comparison(request.user)
             body["counts"] = review.counts()
+            if (
+                not holding
+                and not body["comparison"]
+                and not any(body["counts"].values())
+            ):
+                body["additional"] = review.has_additional_work(request.user)
             body["holding"] = (
                 {"id": holding.pk, "held_until": holding.held_until}
                 if holding
