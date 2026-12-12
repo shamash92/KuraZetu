@@ -4,6 +4,7 @@ import {ArrowLeft, ArrowRight, Clock3, History as HistoryIcon, TriangleAlert, Us
 import {Lockup} from "@/src/@/components/ui/brand";
 
 import {
+    Alert,
     Entry,
     History,
     Home,
@@ -12,6 +13,7 @@ import {
     RequestError,
     RACE_NAMES,
     QueueFigures,
+    fetchAlerts,
     reviewRequest,
 } from "./api";
 import Queue from "./queue";
@@ -124,6 +126,8 @@ function clearDrafts(keep?: string) {
 }
 
 const POLL_MS = 10_000;
+// When this reviewer last opened the home screen's alerts.
+const SEEN_KEY = "review-alerts-seen";
 
 /** The reviewer dashboard: home, one review at a time, and its history. */
 export default function ReviewDashboard() {
@@ -134,10 +138,12 @@ export default function ReviewDashboard() {
     const identity = useRef<number | null | undefined>(undefined);
     const lastPriority = useRef<number | null>(null);
     const [priorityRose, setPriorityRose] = useState(false);
+    const [alerts, setAlerts] = useState<Alert[]>([]);
+    const [seenAt, setSeenAt] = useState(() => window.localStorage.getItem(SEEN_KEY) ?? "");
 
     const load = useCallback(async () => {
         try {
-            const data = await reviewRequest<Home>("");
+            const [data, found] = await Promise.all([reviewRequest<Home>(""), fetchAlerts()]);
             setOffline(false);
             if (!data?.may_review) clearDrafts();
             if (identity.current !== data?.reviewer || !data?.may_review) {
@@ -146,6 +152,7 @@ export default function ReviewDashboard() {
                 setScreen({name: "home"});
             }
             setHome(data);
+            setAlerts(found);
             const priority = data?.counts?.priority ?? 0;
             if (lastPriority.current !== null && priority > lastPriority.current) setPriorityRose(true);
             lastPriority.current = priority;
@@ -164,6 +171,12 @@ export default function ReviewDashboard() {
         const timer = window.setInterval(load, POLL_MS);
         return () => window.clearInterval(timer);
     }, [load]);
+
+    const fresh = alerts.filter((alert) => alert.at > seenAt && !alert.withdrawn);
+    // The tab title shows new alerts to a reviewer working in another tab.
+    useEffect(() => {
+        document.title = fresh.length ? `(${fresh.length}) Reviewer dashboard` : "Reviewer dashboard";
+    }, [fresh.length]);
 
     const reviewNext = async () => {
         setError(null);
@@ -207,7 +220,11 @@ export default function ReviewDashboard() {
         <Bar
             offline={offline}
             priorityRose={priorityRose}
+            fresh={fresh}
             onOpen={() => {
+                const now = new Date().toISOString();
+                window.localStorage.setItem(SEEN_KEY, now);
+                setSeenAt(now);
                 setPriorityRose(false);
                 setScreen({name: "home"});
             }}
@@ -291,6 +308,7 @@ export default function ReviewDashboard() {
                     </div>
                 </header>
                 {error ? <p className="rv-error">{error}</p> : null}
+                <Alerts alerts={alerts} />
                 <QueueStats key={`${home.staff}-${home.reviewer}`} refresh={home} reviewer={reviewer} />
                 {home.staff ? <Queue refresh={home} /> : null}
             </section>
@@ -348,8 +366,56 @@ export function Shell({
     );
 }
 
-function Bar({offline, priorityRose, onOpen, onReview}: {offline: boolean; priorityRose: boolean; onOpen: () => void; onReview: boolean}) {
+const LEVEL_LABELS: Record<string, string> = {
+    confirmed: "Seen by a reviewer",
+    soft: "Automated check, not yet reviewed",
+};
+
+/** Alerts newest first, confirmed above soft. A withdrawn soft alert is struck through. */
+export function Alerts({alerts}: {alerts: Alert[]}) {
+    if (!alerts.length) return null;
+    return (
+        <ul className="rv-alerts" aria-label="Alerts">
+            {alerts.map((alert) => (
+                <li key={alert.id} className={`rv-alert rv-alert-${alert.level || "soft"}`}>
+                    {alert.withdrawn ? <s>{alert.text}</s> : alert.text}
+                    <small>
+                        {LEVEL_LABELS[alert.level] ?? "Priority review waiting"} · {new Date(alert.at).toLocaleString()}
+                    </small>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function Bar({
+    offline,
+    priorityRose,
+    fresh,
+    onOpen,
+    onReview,
+}: {
+    offline: boolean;
+    priorityRose: boolean;
+    fresh: Alert[];
+    onOpen: () => void;
+    onReview: boolean;
+}) {
     if (offline) return <p className="rv-bar rv-bar-alert">The connection to the server is lost.</p>;
+    if (fresh.length) {
+        const confirmed = fresh.filter((alert) => alert.level === "confirmed").length;
+        return (
+            <button
+                className="rv-bar"
+                onClick={() => {
+                    if (onReview && !window.confirm("Your current item is kept for you. Open the alerts?")) return;
+                    onOpen();
+                }}
+            >
+                {fresh.length} new: {confirmed} seen by a reviewer, {fresh.length - confirmed} automated. {fresh[0].text}
+            </button>
+        );
+    }
     if (!priorityRose) return null;
     return (
         <button

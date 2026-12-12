@@ -6,7 +6,8 @@ import {History, Mail, SlidersHorizontal, UserPlus} from "lucide-react";
 import {Button} from "@/src/@/components/ui/button";
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger} from "@/src/@/components/ui/sheet";
 import {Textarea} from "@/src/@/components/ui/textarea";
-import {Shell} from "../review";
+import {Alerts, Shell} from "../review";
+import {type Alert, fetchAlerts} from "../review/api";
 import "../review/review.css";
 import {DataTable, PAGE_SIZE, type Features, features} from "../review/table";
 import "./agents.css";
@@ -81,8 +82,15 @@ export default function PartyAgents() {
         ward: new Map(),
     });
 
+    const [alerts, setAlerts] = useState<Alert[]>([]);
     const [revision, setRevision] = useState(0);
     const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+    useEffect(() => {
+        fetchAlerts()
+            .then(setAlerts)
+            .catch(() => setAlerts([]));
+    }, []);
 
     useEffect(() => {
         let current = true;
@@ -262,6 +270,7 @@ export default function PartyAgents() {
                         </Sheet>
                     </div>
                 </header>
+                <Alerts alerts={alerts} />
                 {error ? <p className="rv-error" role="alert">{error}</p> : null}
                 <div className="rv-applications-tools">
                     <input
