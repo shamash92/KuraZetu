@@ -25,23 +25,7 @@ import {
     NewSpecification,
     SpecificationPage,
 } from "../specs";
-
-function NotFound() {
-    return (
-        <div>
-            <h1>404 - Page Not Found</h1>
-            <h2>or</h2>
-            <h1>You are most likely not logged in</h1>
-            <br />
-
-            <a href="/">
-                <button className="px-4 py-2 font-bold text-white bg-blue-500 rounded hover:bg-blue-700">
-                    Go home
-                </button>
-            </a>
-        </div>
-    );
-}
+import {NotFound} from "./NotFound";
 
 /**
  * Leaves the React router for a Django-rendered page.
@@ -150,7 +134,7 @@ function RoutesApp() {
             )}
 
             {/* 404 fallback route */}
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<NotFound isAuthenticated={isAuthenticated} />} />
         </Routes>
     );
 }
