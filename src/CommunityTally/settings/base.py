@@ -572,6 +572,12 @@ RESULT_UPLOAD_MAX_PHOTO_BYTES = 15 * 1024 * 1024
 # 5 x 60 = 300). It only queues a review: nothing is blocked, alerted or public.
 STREAM_OUTLIER_FACTOR = config("STREAM_OUTLIER_FACTOR", default=5, cast=int)
 
+# The link in a party's agent invitation SMS. It opens the invitation in the
+# app when installed, and sign-in on the web otherwise.
+AGENT_INVITATION_URL = config(
+    "AGENT_INVITATION_URL", default="https://kurazetu.com/ui/invitation/"
+)
+
 # The machine reading of results form photos. Empty switches it off.
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 

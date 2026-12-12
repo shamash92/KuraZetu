@@ -201,6 +201,40 @@ class ApprovedAgent(models.Model):
         return f"{self.account} - {self.party}"
 
 
+class AgentInvitation(models.Model):
+    """A party's request, sent by SMS to one phone number, for that person to
+    become its agent. Only the account with that verified number answers it,
+    and an open invitation ends unanswered after a fixed number of days."""
+
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    STATUSES = [(OPEN, "Open"), (ACCEPTED, "Accepted"), (DECLINED, "Declined")]
+
+    party = models.ForeignKey("results.Party", on_delete=models.PROTECT)
+    phone_number = models.CharField(max_length=32, db_index=True)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="sent_agent_invitations",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    sms_sent_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUSES, default=OPEN)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="agent_invitations",
+    )
+
+    def __str__(self):
+        return f"{self.party} - {self.status}"
+
+
 class RefusedAgentNumber(models.Model):
     """A phone number a representative submitted that could not be approved."""
 

@@ -47,6 +47,16 @@ from results.api.views import (
 urlpatterns = [
     path("agents/", agent_views.AgentsView.as_view(), name="party-agents"),
     path(
+        "agents/invitations/",
+        agent_views.InvitationsView.as_view(),
+        name="agent-invitations",
+    ),
+    path(
+        "agents/invitations/<int:invitation_id>/<str:answer>/",
+        agent_views.AnswerView.as_view(),
+        name="agent-invitation-answer",
+    ),
+    path(
         "agents/<int:agent_id>/revoke/",
         agent_views.RevokeView.as_view(),
         name="party-agent-revoke",

@@ -1,5 +1,10 @@
-"""A party representative's page: register, find and revoke the party's
-agents. It shows no agent of another party, no upload and no device fix."""
+"""A party representative's page: invite, find and revoke the party's
+agents; and the invited person's accept or decline. The page shows no agent
+of another party, no upload and no device fix."""
+
+from datetime import timedelta
+
+from django.utils import timezone
 
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
@@ -9,7 +14,7 @@ from rest_framework.views import APIView
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
 from accounts.models import mask_phone_number
 from results import agents
-from results.models import ApprovedAgent, RefusedAgentNumber
+from results.models import AgentInvitation, ApprovedAgent, RefusedAgentNumber
 
 
 class RepresentativeView(APIView):
@@ -33,6 +38,15 @@ def _area(account):
         ),
         "ward": {"id": ward.pk, "name": ward.name} if ward else None,
     }
+
+
+def _status(invitation):
+    expired = invitation.created_at < timezone.now() - timedelta(
+        days=agents.INVITATION_DAYS
+    )
+    if invitation.status == AgentInvitation.OPEN and expired:
+        return "expired"
+    return invitation.status
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -62,6 +76,11 @@ class AgentsView(RepresentativeView):
         ):
             if request.query_params.get(level):
                 found = found.filter(**{path: request.query_params[level]})
+        invitations = (
+            AgentInvitation.objects.filter(party=self.representative.party)
+            .exclude(status=AgentInvitation.ACCEPTED)
+            .order_by("-created_at")[:100]
+        )
         refused = RefusedAgentNumber.objects.filter(
             party=self.representative.party
         ).order_by("-submitted_at")[:100]
@@ -77,6 +96,14 @@ class AgentsView(RepresentativeView):
                         **_area(agent.account),
                     }
                     for agent in found[:500]
+                ],
+                "invitations": [
+                    {
+                        "phone": mask_phone_number(i.phone_number),
+                        "status": _status(i),
+                        "at": i.answered_at or i.created_at,
+                    }
+                    for i in invitations
                 ],
                 "refused": [
                     {
@@ -94,13 +121,15 @@ class AgentsView(RepresentativeView):
             return Response(status=status.HTTP_403_FORBIDDEN)
         data = RegisterSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        approved, refused = agents.register(
+        invited, refused = agents.invite(
             self.representative, data.validated_data["phones"]
         )
-        # A refused number belongs to someone who is not this party's agent.
+        # These numbers belong to people who are not yet this party's agents.
         for row in refused:
             row["phone"] = mask_phone_number(row["phone"])
-        return Response({"approved": approved, "refused": refused})
+        return Response(
+            {"invited": [mask_phone_number(p) for p in invited], "refused": refused}
+        )
 
 
 class RevokeView(RepresentativeView):
@@ -111,4 +140,35 @@ class RevokeView(RepresentativeView):
             agents.revoke(self.representative, agent_id)
         except ApprovedAgent.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class InvitationsView(APIView):
+    """The open agent invitations to the signed-in account's verified number."""
+
+    authentication_classes = WEB_AND_NATIVE_AUTHENTICATION
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(
+            {
+                "invitations": [
+                    {"id": i.pk, "party": i.party.name}
+                    for i in agents.open_invitations(request.user)
+                ]
+            }
+        )
+
+
+class AnswerView(InvitationsView):
+    def post(self, request, invitation_id, answer):
+        if answer not in ("accept", "decline"):
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        try:
+            agents.answer(request.user, invitation_id, accept=answer == "accept")
+        except agents.InvitationError as problem:
+            return Response(
+                {"code": "invitation_closed", "error": str(problem)},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(status=status.HTTP_204_NO_CONTENT)
