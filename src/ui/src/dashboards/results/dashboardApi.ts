@@ -76,6 +76,7 @@ export type StationRow = Area & {
     stream: number;
     reported: boolean;
     waiting: boolean;
+    result_state: "waiting" | "confirmed" | "no_result" | "different_reading" | "contested" | null;
     disagrees: boolean;
     votes: number | null;
     position: number | null;

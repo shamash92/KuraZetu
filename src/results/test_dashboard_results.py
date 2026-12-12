@@ -19,6 +19,7 @@ from results.models import (
     PollingStationGovernorResults,
     PollingStationMCAResults,
     PollingStationPresidentialResults,
+    ResultState,
     ResultUpload,
 )
 from results.qr import MATCH
@@ -233,6 +234,11 @@ def test_station_list_gives_the_candidates_place_at_each_station(
     add_member(dashboard, account.phone_number, owner=True)
     client = signed_in(account)
     url = reverse("dashboard-stations")
+    for state in (ResultState.WAITING, ResultState.DIFFERENT_READING):
+        ResultState.objects.create(polling_station=station, race="mca", state=state)
+    ResultState.objects.create(
+        polling_station=quiet, race="mca", state=ResultState.CONTESTED
+    )
 
     rows = {
         row["id"]: row
@@ -240,6 +246,9 @@ def test_station_list_gives_the_candidates_place_at_each_station(
     }
     assert (rows[station.pk]["votes"], rows[station.pk]["position"]) == (30, 2)
     assert rows[station.pk]["leaders"] == ["Candidate B"]
+    assert rows[station.pk]["result_state"] == "different_reading"
+    assert not rows[station.pk]["waiting"] and not rows[station.pk]["disagrees"]
+    assert rows[quiet.pk]["result_state"] == "contested"
     assert not rows[quiet.pk]["reported"] and rows[quiet.pk]["position"] is None
 
     outside = Ward.objects.create(

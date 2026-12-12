@@ -4,7 +4,6 @@ hold."""
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import OuterRef, Subquery
 
 from results import review
 from results.location import COUNTABLE
@@ -249,21 +248,13 @@ def publish(station, race_key, tally):
         )
 
 
-def stations_in_state(stations, race_key, state):
-    """The ids of the stations whose current state for the race is ``state``."""
-    newest = (
-        ResultState.objects.filter(
-            polling_station=OuterRef("polling_station"), race=race_key
-        )
-        .order_by("-created_at", "-pk")
-        .values("pk")[:1]
-    )
-    return set(
-        ResultState.objects.filter(
-            polling_station__in=stations, race=race_key, state=state
-        )
-        .filter(pk=Subquery(newest))
-        .values_list("polling_station_id", flat=True)
+def station_states(stations, race_key):
+    """Latest state per station, including disputes without a published row."""
+    return dict(
+        ResultState.objects.filter(polling_station__in=stations, race=race_key)
+        .order_by("polling_station_id", "-created_at", "-pk")
+        .distinct("polling_station_id")
+        .values_list("polling_station_id", "state")
     )
 
 

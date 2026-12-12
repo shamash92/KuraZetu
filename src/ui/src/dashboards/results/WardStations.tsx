@@ -25,7 +25,11 @@ function byCentre(rows: Array<StationRow>): Array<Centre> {
 }
 
 function status(row: StationRow) {
-    if (row.disagrees) return <span className="rd-chip trail">Uploads disagree</span>;
+    if (row.result_state === "contested") {
+        return <span className="rd-chip trail">{row.reported ? "Contested · counted" : "Contested · tied"}</span>;
+    }
+    if (row.result_state === "different_reading") return <span className="rd-chip trail">Different reading received</span>;
+    if (row.disagrees) return <span className="rd-chip trail">{row.waiting ? "Uploads disagree · waiting" : "Uploads disagree"}</span>;
     if (row.waiting) return <span className="rd-chip none">Waiting for confirmation</span>;
     if (!row.reported) return <span className="rd-chip none">No upload yet</span>;
     return <span className="rd-chip">Reported</span>;

@@ -102,6 +102,7 @@ function respond(context: unknown) {
                                   reported: false,
                                   waiting: false,
                                   disagrees: false,
+                                  result_state: "contested",
                                   votes: null,
                                   position: null,
                                   tied: false,
@@ -160,6 +161,7 @@ test("a ward dashboard lists centres with streams and opens one alongside", asyn
         await screen.findByText("No station has uploads that disagree."),
     ).toBeInTheDocument();
 
+    expect(screen.getByText("Contested · tied")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", {name: "Stream 1"}));
     expect(
         await screen.findByRole("heading", {name: "Kaloleni Primary · Station 1"}),

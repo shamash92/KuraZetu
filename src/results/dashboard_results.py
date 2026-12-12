@@ -362,7 +362,7 @@ def station_rows(dashboard, level, pk):
             row["votes"] or 0
         )
     disputed = {row["polling_station_id"] for row in disagreements(stations, race)}
-    waiting = confirmation.stations_in_state(stations, race.key, ResultState.WAITING)
+    states = confirmation.station_states(stations, race.key)
     rows = []
     for station in stations:
         counts = votes.get(station.pk)
@@ -374,7 +374,8 @@ def station_rows(dashboard, level, pk):
             },
             "stream": station.stream_number,
             "reported": counts is not None,
-            "waiting": station.pk in waiting,
+            "waiting": states.get(station.pk) == ResultState.WAITING,
+            "result_state": states.get(station.pk),
             "disagrees": station.pk in disputed,
             "votes": None,
             "position": None,
