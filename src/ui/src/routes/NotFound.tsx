@@ -1,5 +1,4 @@
 import {ArrowLeft} from "lucide-react";
-import {Helmet} from "react-helmet-async";
 
 import {Lockup} from "@/src/@/components/ui/brand";
 import {NotFoundScene} from "./NotFoundScene";
@@ -8,9 +7,7 @@ import "./not-found.css";
 export function NotFound({isAuthenticated}: {isAuthenticated: boolean}) {
     return (
         <div className="not-found">
-            <Helmet>
-                <title>404 · Page not found | KuraZetu</title>
-            </Helmet>
+            <title>404 · Page not found | KuraZetu</title>
             <header>
                 <a href="/">
                     <Lockup width={164} />
