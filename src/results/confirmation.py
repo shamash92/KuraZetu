@@ -2,7 +2,6 @@
 the readings that support each tally, and the tally the public result tables
 hold."""
 
-from django.core.cache import cache
 from django.db import transaction
 
 from results import observations, review
@@ -16,7 +15,8 @@ from results.models import (
     ReviewItem,
 )
 from results.qr import COUNTS as QR_COUNTS
-from results.races import RACES, station_results_cache_key
+from results.races import RACES
+from results.tally import invalidate_station_caches
 from stations.models import PollingStation
 
 PERSON = "person"
@@ -208,10 +208,7 @@ def refresh(station, race_key):
             ):
                 review.add_item(upload, ReviewItem.DIFFERENT_READING)
         observations.sync(station, race_key)
-    key = station_results_cache_key(race_key, station.code)
-    cache.delete(key)
-    if transaction.get_connection().in_atomic_block:
-        transaction.on_commit(lambda: cache.delete(key))
+    invalidate_station_caches(station, race_key)
     return record
 
 

@@ -1,25 +1,21 @@
-from django.core.cache import cache
-
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from results.models import PollingStationPresidentialResults
-from results.tally import aggregate_race_tally
+from results.races import NATIONAL_PRESIDENTIAL_CACHE_KEY
+from results.tally import aggregate_race_tally, cached_tally
 
 
 class TotalPresResultsAPIView(APIView):
 
     def get(self, request):
-
-        candidate_results = cache.get("presidential_candidate_results")
-
-        if candidate_results is None:
+        def build_results():
             tallies, nationwide_polling_stations_count = aggregate_race_tally(
                 PollingStationPresidentialResults,
                 "presidential_candidate",
             )
-            candidate_results = [
+            return [
                 {
                     "name": tally.name,
                     "party": tally.party,
@@ -33,7 +29,8 @@ class TotalPresResultsAPIView(APIView):
                 }
                 for tally in tallies
             ]
-            cache.set("presidential_candidate_results", candidate_results, timeout=3)
+
+        candidate_results = cached_tally(NATIONAL_PRESIDENTIAL_CACHE_KEY, build_results)
 
         return Response(
             {"results": candidate_results},

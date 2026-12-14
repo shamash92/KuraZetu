@@ -87,12 +87,15 @@ services:
       DATABASE_HOST: db
       LOG_FILE: /tmp/kurazetu/app.log
       REDIS_URL: redis://redis:6379/1
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
       webpack:
         condition: service_healthy
@@ -127,6 +130,20 @@ services:
     cpus: 0.5
     mem_limit: 256m
 
+  # Shared application cache for web and Celery workers. Runs with LRU
+  # eviction and no disk persistence, kept separate from the Celery queue.
+  redis-cache:
+    image: redis:7.4-alpine
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru --save ""
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 256m
+
   # Reads results form photos in the background. Restart it after changing
   # Python code: it does not reload on its own.
   celery:
@@ -140,12 +157,15 @@ services:
       DATABASE_HOST: db
       LOG_FILE: /tmp/kurazetu/app.log
       REDIS_URL: redis://redis:6379/1
+      REDIS_CACHE_URL: redis://redis-cache:6379/0
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
       redis:
+        condition: service_healthy
+      redis-cache:
         condition: service_healthy
     restart: unless-stopped
     init: true
