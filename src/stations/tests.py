@@ -563,3 +563,47 @@ def test_nearby_search_clamps_distance_orders_nearest_and_rejects_bad_coords():
         format="json",
     )
     assert zero_dist.status_code == 400
+
+
+@pytest.mark.django_db
+def test_random_unverified_center_avoids_order_by_random(django_assert_num_queries):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    ward = _ward()
+    center = PollingCenter.objects.create(
+        code="RND1",
+        name="Random Unverified",
+        ward=ward,
+        pin_location=Point(36.5, 0.5),
+        is_verified=False,
+    )
+    PollingCenter.objects.create(
+        code="VER1",
+        name="Already Verified",
+        ward=ward,
+        pin_location=Point(36.6, 0.5),
+        is_verified=True,
+    )
+
+    client = APIClient()
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(
+            reverse("random_unverified_polling_centers_api", args=["all"])
+        )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["properties"]["name"] == "Random Unverified"
+    assert all("RANDOM()" not in q["sql"].upper() for q in queries)
+
+    user = User.objects.create_user(phone_number="+254700000950", password="pw")
+    user.polling_center = center
+    user.save()
+    client.force_authenticate(user=user)
+    with CaptureQueriesContext(connection) as authed_queries:
+        authed_resp = client.get(
+            reverse("random_unverified_polling_centers_api", args=["ward"])
+        )
+    assert authed_resp.status_code == 200
+    assert authed_resp.json()["data"]["properties"]["name"] == "Random Unverified"
+    assert all("RANDOM()" not in q["sql"].upper() for q in authed_queries)
