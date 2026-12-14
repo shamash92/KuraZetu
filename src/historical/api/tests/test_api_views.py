@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.urls import reverse
 
 import pytest
@@ -14,6 +15,13 @@ from historical.models import (
 )
 from results.models import Party
 from stations.models import Constituency, County, Ward
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture
@@ -158,3 +166,52 @@ def test_different_year_filtering(api_client, test_data):
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data) == 0
+
+
+def test_historical_endpoints_use_single_query_and_cache_with_etag(
+    api_client, test_data, django_assert_num_queries
+):
+    aspirants = [
+        Aspirant2017.objects.create(
+            first_name=f"Cand{i}",
+            last_name="Last",
+            surname=f"Sur{i}",
+            level="president",
+            party=test_data["party"],
+            year=2017,
+        )
+        for i in range(5)
+    ]
+    running_mate = test_data["aspirant"]
+    for aspirant in aspirants:
+        GovernorResults.objects.create(
+            county=test_data["county"],
+            aspirant=aspirant,
+            running_mate=running_mate,
+            aspirant_votes=100,
+        )
+
+    url = reverse(
+        "governor-results-by-county", kwargs={"year": 2017, "county_number": 1}
+    )
+
+    with django_assert_num_queries(1):
+        cold = api_client.get(url)
+
+    assert cold.status_code == status.HTTP_200_OK
+    assert len(cold.data) == 5
+    assert cold["Cache-Control"] == "public, max-age=86400"
+    assert cold["ETag"]
+
+    with django_assert_num_queries(0):
+        warm = api_client.get(url)
+
+    assert warm.status_code == status.HTTP_200_OK
+    assert warm.data == cold.data
+    assert warm["ETag"] == cold["ETag"]
+
+    with django_assert_num_queries(0):
+        not_modified = api_client.get(url, HTTP_IF_NONE_MATCH=cold["ETag"])
+
+    assert not_modified.status_code == status.HTTP_304_NOT_MODIFIED
+    assert not_modified["ETag"] == cold["ETag"]
