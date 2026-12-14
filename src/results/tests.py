@@ -422,6 +422,81 @@ class TestCountyTotalResultsAPIView:
         assert response.status_code == 400
 
 
+class TestTotalPresResultsAPIView:
+    URL = "/api/results/total-votes/presidential/"
+
+    def _president(self, party, first_name):
+        return Aspirant.objects.create(
+            first_name=first_name,
+            last_name="Candidate",
+            party=party,
+            level="president",
+        )
+
+    def test_aggregates_votes_percentages_and_exclusions(
+        self, party, polling_center, polling_station
+    ):
+        cache.clear()
+        leader = self._president(party, "Leader")
+        runner_up = self._president(party, "Runner")
+        self._president(party, "Uncounted")
+        second_station = PollingStation.objects.create(
+            polling_center=polling_center,
+            code="989898903",
+            registered_voters=800,
+        )
+        PollingStationPresidentialResults.objects.create(
+            polling_station=polling_station, presidential_candidate=leader, votes=60
+        )
+        PollingStationPresidentialResults.objects.create(
+            polling_station=second_station, presidential_candidate=leader, votes=15
+        )
+        PollingStationPresidentialResults.objects.create(
+            polling_station=polling_station, presidential_candidate=runner_up, votes=25
+        )
+
+        response = APIClient().get(self.URL)
+
+        assert response.status_code == 200
+        rows = response.data["results"]
+        assert [row["name"] for row in rows] == [
+            "Leader Candidate",
+            "Runner Candidate",
+        ]
+        assert rows[0]["votes"] == 75
+        assert rows[0]["total_polling_stations_with_results"] == 2
+        assert rows[0]["nationwide_polling_stations_count"] == 2
+        assert rows[0]["percentage"] == 75.0
+        assert rows[1]["votes"] == 25
+        assert rows[1]["percentage"] == 25.0
+
+    def test_query_count_stays_constant_as_ballot_grows(
+        self, django_assert_num_queries, party, polling_station
+    ):
+        cache.clear()
+        counted = self._president(party, "Counted")
+        PollingStationPresidentialResults.objects.create(
+            polling_station=polling_station, presidential_candidate=counted, votes=10
+        )
+
+        with django_assert_num_queries(3):
+            APIClient().get(self.URL)
+
+        for index in range(10):
+            other = self._president(party, f"Extra{index}")
+            PollingStationPresidentialResults.objects.create(
+                polling_station=polling_station,
+                presidential_candidate=other,
+                votes=index + 1,
+            )
+        for index in range(10):
+            self._president(party, f"Uncounted{index}")
+
+        cache.clear()
+        with django_assert_num_queries(3):
+            APIClient().get(self.URL)
+
+
 class TestPollingStationCandidatesAPI:
     """The candidates a person types a tally for, per station and race."""
 

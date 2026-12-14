@@ -1,5 +1,4 @@
 from django.core.cache import cache
-from django.db.models import Count, Sum
 
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
@@ -8,9 +7,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
-from results.models import Aspirant
 from results.races import race_from
-from stations.models import PollingStation
+from results.tally import aggregate_race_tally
 
 
 class CountyTotalResultsAPIView(APIView):
@@ -70,58 +68,24 @@ class CountyTotalResultsAPIView(APIView):
                     )
                 }
 
-            county_polling_stations_count = PollingStation.objects.filter(
-                **station_filter
-            ).count()
-
-            # Group in the database rather than walking every aspirant at this
-            # level nationally. Only candidates with results appear, which is
-            # what the previous per-aspirant loop arrived at by skipping the
-            # rest after it had already queried for them.
-            totals = (
-                results_model.objects.filter(**results_filter)
-                .values(candidate_field)
-                .annotate(total_votes=Sum("votes"), counted_streams=Count("id"))
+            tallies, county_polling_stations_count = aggregate_race_tally(
+                results_model,
+                candidate_field,
+                station_filter=station_filter,
+                results_filter=results_filter,
             )
-
-            aspirants_by_id = {
-                aspirant.id: aspirant
-                for aspirant in Aspirant.objects.filter(
-                    id__in=[row[candidate_field] for row in totals]
-                ).select_related("party")
-            }
-
-            candidate_results = []
-            for row in totals:
-                aspirant = aspirants_by_id.get(row[candidate_field])
-                if aspirant is None:
-                    continue
-
-                candidate_results.append(
-                    {
-                        "fullName": f"{aspirant.first_name} {aspirant.last_name}",
-                        "party": aspirant.party.name,
-                        "party_color": aspirant.party.party_colour_hex,
-                        "totalVotes": row["total_votes"] or 0,
-                        "countedStreams": row["counted_streams"],
-                        "county_polling_stations_count": county_polling_stations_count,
-                    }
-                )
-
-            total_votes = sum(
-                candidate["totalVotes"] for candidate in candidate_results
-            )
-            for candidate in candidate_results:
-                if total_votes > 0:
-                    candidate["percentage"] = round(
-                        ((candidate["totalVotes"] / total_votes) * 100), 2
-                    )
-                else:
-                    candidate["percentage"] = 0
-
-            candidate_results = sorted(
-                candidate_results, key=lambda x: x["totalVotes"], reverse=True
-            )
+            candidate_results = [
+                {
+                    "fullName": tally.name,
+                    "party": tally.party,
+                    "party_color": tally.party_color,
+                    "totalVotes": tally.votes,
+                    "countedStreams": tally.counted_streams,
+                    "county_polling_stations_count": county_polling_stations_count,
+                    "percentage": tally.percentage,
+                }
+                for tally in tallies
+            ]
 
             cache.set(
                 cache_key,
