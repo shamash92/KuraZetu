@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState} from "react";
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 
 import {Button} from "@/src/@/components/ui/button";
 import {Shell} from "../review";
@@ -32,7 +32,7 @@ export default function AgentInvitation() {
         const response = await fetch(`${API}${invitation.id}/${accept ? "accept" : "decline"}/`, {
             method: "POST",
             credentials: "same-origin",
-            headers: {Accept: "application/json", "X-CSRFToken": cookie.load("csrftoken") ?? ""},
+            headers: {Accept: "application/json", "X-CSRFToken": getCsrfToken()},
         }).catch(() => null);
         setBusy(false);
         if (response?.ok) {

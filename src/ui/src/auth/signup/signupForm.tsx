@@ -5,7 +5,7 @@ import {Controller, useForm} from "react-hook-form";
 import {useEffect, useRef} from "react";
 import {useNavigate, useParams} from "react-router-dom";
 
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 import {useMutation} from "@tanstack/react-query";
 import {z} from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
@@ -61,7 +61,7 @@ export default function SignupForm() {
     const {clearVerificationTicket, verificationTicket} = useSignupVerificationSession();
     const hasRegistered = useRef(false);
 
-    const csrfToken = cookie.load("csrftoken");
+    const csrfToken = getCsrfToken();
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),

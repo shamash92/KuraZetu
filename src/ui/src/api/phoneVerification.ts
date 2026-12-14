@@ -1,4 +1,4 @@
-import cookie from "react-cookies";
+import {getCsrfToken} from "./csrf";
 
 import {
     PASSWORD_RESET_COMPLETION_URL,
@@ -70,7 +70,7 @@ async function post(url: string, body: Record<string, string>) {
             headers: {
                 Accept: "application/json",
                 "Content-Type": "application/json",
-                "X-CSRFToken": cookie.load("csrftoken"),
+                "X-CSRFToken": getCsrfToken(),
             },
             body: JSON.stringify(body),
         });
