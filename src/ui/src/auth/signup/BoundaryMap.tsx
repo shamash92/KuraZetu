@@ -1,3 +1,4 @@
+import "leaflet/dist/leaflet.css";
 import {Badge} from "@/src/@/components/ui/badge";
 import {MapContainer, TileLayer, useMap} from "react-leaflet";
 import React, {useEffect} from "react";
