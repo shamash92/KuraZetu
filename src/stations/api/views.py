@@ -1,15 +1,20 @@
+import hashlib
 import math
 import random
 
+from django.contrib.gis.db import models as gis_models
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point, Polygon
+from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Case, Count, F, Max, Min, Q, When
+from django.db.models import Case, Count, F, Func, Max, Min, Q, Value, When
+from django.http import HttpResponse, HttpResponseNotModified
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
@@ -37,24 +42,77 @@ from stations.models import (
 )
 from stations.verification import recompute_consensus
 
+BOUNDARY_CACHE_TTL = 60 * 60 * 24
+POLLING_CENTER_LIST_CACHE_TTL = 60 * 5
 
-class CountiesBoundariesListAPIView(ListAPIView):
+
+class SimplifyPreserveTopology(Func):
+    function = "ST_SimplifyPreserveTopology"
+    output_field = gis_models.PolygonField()
+
+
+class CachedBoundaryListAPIView(ListAPIView):
+    """Serve an unpaginated GeoJSON FeatureCollection with server cache and ETag."""
+
+    pagination_class = None
+    cache_prefix = ""
+    cache_ttl = BOUNDARY_CACHE_TTL
+    cache_control = "public, max-age=86400, stale-while-revalidate=604800"
+
+    def _cache_key(self):
+        parts = [f"{k}={self.kwargs[k]}" for k in sorted(self.kwargs)]
+        suffix = ":".join(parts) if parts else "all"
+        return f"stations:geojson:{self.cache_prefix}:{suffix}"
+
+    def get(self, request, *args, **kwargs):
+        cache_key = self._cache_key()
+        cached = cache.get(cache_key)
+        if cached is None:
+            serializer = self.get_serializer(self.get_queryset(), many=True)
+            payload_bytes = JSONRenderer().render(serializer.data)
+            etag = f'"{hashlib.sha256(payload_bytes).hexdigest()[:16]}"'
+            cache.set(cache_key, (payload_bytes, etag), timeout=self.cache_ttl)
+        else:
+            payload_bytes, etag = cached
+
+        if request.META.get("HTTP_IF_NONE_MATCH") == etag:
+            response = HttpResponseNotModified()
+            response["ETag"] = etag
+            response["Cache-Control"] = self.cache_control
+            return response
+
+        response = HttpResponse(payload_bytes, content_type="application/json")
+        response["ETag"] = etag
+        response["Cache-Control"] = self.cache_control
+        return response
+
+
+class CountiesBoundariesListAPIView(CachedBoundaryListAPIView):
     """
     List all County Boundaries
     """
 
+    cache_prefix = "counties"
     queryset = County.objects.all()
     serializer_class = CountySerializer
 
     def get_queryset(self):
-        return County.objects.all().order_by("name")
+        return (
+            County.objects.all()
+            .defer("boundary")
+            .annotate(
+                boundary_simplified=SimplifyPreserveTopology("boundary", Value(0.005))
+            )
+            .order_by("name")
+        )
 
 
-class ConstituenciesBoundariesListAPIView(ListAPIView):
+class ConstituenciesBoundariesListAPIView(CachedBoundaryListAPIView):
     """
     List all Constituencies Boundaries
     """
 
+    cache_prefix = "constituencies"
     queryset = Constituency.objects.all()
     serializer_class = ConstituencySerializer
 
@@ -62,31 +120,43 @@ class ConstituenciesBoundariesListAPIView(ListAPIView):
         county_number = self.kwargs.get("county_number")
         return (
             Constituency.objects.filter(county__number=int(county_number))
-            .select_related("county")
+            .defer("boundary")
+            .annotate(
+                boundary_simplified=SimplifyPreserveTopology("boundary", Value(0.001))
+            )
             .order_by("name")
         )
 
 
-class WardBoundariesListAPIView(ListAPIView):
+class WardBoundariesListAPIView(CachedBoundaryListAPIView):
     """
     List all Ward Boundaries
     """
 
+    cache_prefix = "wards"
     queryset = Ward.objects.all()
     serializer_class = WardSerializer
 
     def get_queryset(self, *args, **kwargs):
         constituency_number = self.kwargs.get("constituency_number")
-        return Ward.objects.filter(constituency__number=constituency_number).order_by(
-            "name"
+        return (
+            Ward.objects.filter(constituency__number=constituency_number)
+            .defer("boundary")
+            .annotate(
+                boundary_simplified=SimplifyPreserveTopology("boundary", Value(0.0005))
+            )
+            .order_by("name")
         )
 
 
-class WardPollingCenterListAPIView(ListAPIView):
+class WardPollingCenterListAPIView(CachedBoundaryListAPIView):
     """
     List all Ward Polling Centers
     """
 
+    cache_prefix = "ward_centers"
+    cache_ttl = POLLING_CENTER_LIST_CACHE_TTL
+    cache_control = "public, max-age=300, stale-while-revalidate=600"
     queryset = PollingCenter.objects.all()
     serializer_class = PollingCenterSerializer
 
