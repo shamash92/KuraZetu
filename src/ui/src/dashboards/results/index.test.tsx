@@ -143,4 +143,6 @@ test("a failed tally is not retried on its own and recovers on retry", async () 
 
     expect(await screen.findByText("Asha Wanjiru")).toBeInTheDocument();
     expect(countNationalRequests()).toBe(2);
+    expect(screen.queryByText(/May 6, 2025/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Last updated:/)).toBeInTheDocument();
 });

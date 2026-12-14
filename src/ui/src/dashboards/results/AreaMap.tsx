@@ -1,10 +1,11 @@
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 
+import {dashboardKeys} from "@/src/api/queryKeys";
+import {querySettings} from "@/src/api/querySettings";
 import {
     fetchDashboard,
     shapesUrl,
-    shortCache,
     type Area,
     type Geometry,
     type Results,
@@ -227,10 +228,11 @@ function Drawing({
 }
 
 export function AreaMap({data, onOpen}: {data: Results; onOpen: (area: Area) => void}) {
+    const {level, id} = data.area;
     const query = useQuery({
-        queryKey: ["dashboard-shapes", data.area],
-        queryFn: ({signal}) => fetchDashboard<Shapes>(shapesUrl(data.area), signal),
-        ...shortCache,
+        queryKey: dashboardKeys.shapes(level, id),
+        queryFn: ({signal}) => fetchDashboard<Shapes>(shapesUrl({level, id}), signal),
+        ...querySettings.boundaries,
     });
     if (query.isPending) {
         return (
