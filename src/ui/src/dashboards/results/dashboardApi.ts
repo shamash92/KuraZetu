@@ -1,3 +1,6 @@
+import {dashboardKeys} from "@/src/api/queryKeys";
+import {querySettings} from "@/src/api/querySettings";
+
 export const dashboardContextUrl = "/api/results/dashboard/";
 export const dashboardListUrl = "/api/results/dashboard/list/";
 
@@ -52,7 +55,6 @@ export async function fetchDashboard<T>(url: string, signal?: AbortSignal): Prom
     const response = await fetch(url, {
         credentials: "same-origin",
         signal,
-        cache: "no-store",
         headers: {Accept: "application/json"},
     });
     if (!response.ok) {
@@ -94,20 +96,17 @@ export function stationsUrl(area: Area) {
 }
 
 /**
- * Results change as uploads arrive. Each person's browser keeps them for 30
- * seconds, so the next level loaded in the background opens at once; Refresh
- * always fetches fresh figures.
+ * Results change as uploads arrive. Serve cached figures immediately while
+ * polling every 30 seconds in foreground tabs; Refresh fetches right away.
  */
 export const shortCache = {
-    staleTime: 30_000,
-    gcTime: 5 * 60_000,
+    ...querySettings.results,
     retry: false,
-    refetchOnWindowFocus: false,
 } as const;
 
 /** One cache entry per area, whichever row or link opened it. */
 export function resultsKey(dashboardId: number | undefined, area: Area | null) {
-    return ["dashboard-results", dashboardId, area?.level ?? null, area?.id ?? null];
+    return dashboardKeys.results(dashboardId, area?.level ?? null, area?.id ?? null);
 }
 
 export type Upload = {
@@ -142,7 +141,7 @@ export type Shapes = {
     shapes: Array<{id: number; geometry: Geometry | null}>;
 };
 
-export function shapesUrl(area: Area) {
+export function shapesUrl(area: Pick<Area, "level" | "id">) {
     const params = new URLSearchParams({area: area.level});
     if (area.id !== null) params.set("id", String(area.id));
     return `/api/results/dashboard/shapes/?${params}`;

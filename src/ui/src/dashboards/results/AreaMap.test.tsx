@@ -105,3 +105,37 @@ test("areas are shaded by the same figures as the list and open on click", async
     fireEvent.click(document.querySelector('[data-area="12"]')!);
     expect(onOpen).toHaveBeenCalledWith(data.children[1]);
 });
+
+test("boundary shapes stay cached for the session across remounts", async () => {
+    const fetchMock = jest.fn(() =>
+        Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+                Promise.resolve({
+                    area: data.area,
+                    outline: null,
+                    shapes: [{id: 11, geometry: square(0)}],
+                }),
+        }),
+    );
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const client = new QueryClient();
+    const {unmount} = render(
+        <QueryClientProvider client={client}>
+            <AreaMap data={data} onOpen={jest.fn()} />
+        </QueryClientProvider>,
+    );
+    await screen.findByText("Amina Otieno leading");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    unmount();
+    render(
+        <QueryClientProvider client={client}>
+            <AreaMap data={data} onOpen={jest.fn()} />
+        </QueryClientProvider>,
+    );
+    await screen.findByText("Amina Otieno leading");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+});
