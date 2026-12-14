@@ -69,4 +69,4 @@ def candidates_for(station, race: Race):
         "constituency": {"constituency": ward.constituency},
         "ward": {"ward": ward},
     }[race.scope]
-    return Aspirant.objects.filter(level=race.key, **area)
+    return Aspirant.objects.filter(level=race.key, **area).select_related("party")

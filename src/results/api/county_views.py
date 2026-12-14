@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
 from results.races import race_from
 from results.tally import aggregate_race_tally
+from stations.models import Constituency, PollingCenter, Ward
 
 
 class CountyTotalResultsAPIView(APIView):
@@ -33,9 +34,27 @@ class CountyTotalResultsAPIView(APIView):
         # A national race is counted across the user's county here.
         scope = "county" if race.scope == "national" else race.scope
 
-        if request.user.polling_center is None:
+        user = request.user
+        if user.polling_center_id is None:
             raise PermissionDenied("Register a polling centre to see area results.")
-        user_ward = request.user.polling_center.ward
+        center = None
+        if (
+            user._meta.get_field("polling_center").is_cached(user)
+            and user.polling_center is not None
+            and PollingCenter.ward.is_cached(user.polling_center)
+            and Ward.constituency.is_cached(user.polling_center.ward)
+            and Constituency.county.is_cached(user.polling_center.ward.constituency)
+        ):
+            center = user.polling_center
+        else:
+            center = (
+                PollingCenter.objects.select_related("ward__constituency__county")
+                .filter(pk=user.polling_center_id)
+                .first()
+            )
+        if center is None:
+            raise PermissionDenied("Register a polling centre to see area results.")
+        user_ward = center.ward
         user_constituency = user_ward.constituency
         user_county = user_constituency.county
 
