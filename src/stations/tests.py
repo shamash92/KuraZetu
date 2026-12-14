@@ -494,6 +494,9 @@ def test_round_and_station_views_stay_constant_queries(django_assert_num_queries
             is_upvote=False,
         )
 
+    from django.core.cache import cache
+
+    cache.clear()
     client = APIClient()
     with django_assert_num_queries(1):
         resp = client.get(
@@ -607,3 +610,35 @@ def test_random_unverified_center_avoids_order_by_random(django_assert_num_queri
     assert authed_resp.status_code == 200
     assert authed_resp.json()["data"]["properties"]["name"] == "Random Unverified"
     assert all("RANDOM()" not in q["sql"].upper() for q in authed_queries)
+
+
+@pytest.mark.django_db
+def test_boundary_geojson_caches_sets_etag_and_returns_304(django_assert_num_queries):
+    from django.core.cache import cache
+
+    cache.clear()
+    ward = _ward()
+    county = ward.constituency.county
+    url = reverse("constituencies_boundaries_api", args=[county.number])
+    client = APIClient()
+
+    with django_assert_num_queries(1):
+        first = client.get(url)
+    assert first.status_code == 200
+    payload = first.json()
+    assert payload["type"] == "FeatureCollection"
+    # County is an ID, not a duplicated nested GeoJSON polygon.
+    assert payload["features"][0]["properties"]["county"] == county.id
+    etag = first["ETag"]
+    assert etag
+    assert "max-age=86400" in first["Cache-Control"]
+
+    with django_assert_num_queries(0):
+        second = client.get(url)
+    assert second.status_code == 200
+    assert second["ETag"] == etag
+
+    with django_assert_num_queries(0):
+        not_modified = client.get(url, HTTP_IF_NONE_MATCH=etag)
+    assert not_modified.status_code == 304
+    assert not_modified.content == b""
