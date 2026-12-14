@@ -55,10 +55,11 @@ class ConstituenciesBoundariesListAPIView(ListAPIView):
 
     def get_queryset(self, *args, **kwargs):
         county_number = self.kwargs.get("county_number")
-
-        county_qs = County.objects.get(number=int(county_number))
-
-        return Constituency.objects.filter(county=county_qs).order_by("name")
+        return (
+            Constituency.objects.filter(county__number=int(county_number))
+            .select_related("county")
+            .order_by("name")
+        )
 
 
 class WardBoundariesListAPIView(ListAPIView):
@@ -71,10 +72,9 @@ class WardBoundariesListAPIView(ListAPIView):
 
     def get_queryset(self, *args, **kwargs):
         constituency_number = self.kwargs.get("constituency_number")
-
-        constituency = Constituency.objects.get(number=constituency_number)
-
-        return Ward.objects.filter(constituency=constituency).order_by("name")
+        return Ward.objects.filter(constituency__number=constituency_number).order_by(
+            "name"
+        )
 
 
 class WardPollingCenterListAPIView(ListAPIView):
@@ -87,10 +87,7 @@ class WardPollingCenterListAPIView(ListAPIView):
 
     def get_queryset(self, *args, **kwargs):
         ward_number = self.kwargs.get("ward_number")
-
-        ward = Ward.objects.get(number=ward_number)
-
-        return PollingCenter.objects.filter(ward=ward).order_by("name")
+        return PollingCenter.objects.filter(ward__number=ward_number).order_by("name")
 
 
 class WardPollingCenterFromLocationListAPIView(APIView):
@@ -136,12 +133,13 @@ class WardPollingCenterFromLocationListAPIView(APIView):
             )
         ).order_by("name")
 
-        if not qs.exists():
+        centers = list(qs)
+        if not centers:
             return Response(
                 {"error": f"No polling centers found within {distance_km} km."},
                 status=status.HTTP_200_OK,
             )
-        serializer = PollingCenterSerializer(qs, many=True)
+        serializer = PollingCenterSerializer(centers, many=True)
 
         return Response(
             serializer.data,
@@ -157,19 +155,19 @@ def _round_payload(polling_center, user):
     """
     verified_by_qs = PollingCenterVerification.objects.filter(
         polling_center=polling_center,
-    )
-    verified_by_user_qs = verified_by_qs.filter(verified_by=user)
+    ).select_related("polling_center", "verified_by")
+    user_verification = verified_by_qs.filter(verified_by=user).first()
 
     suggestions_qs = verified_by_qs.filter(is_upvote=False)
 
-    if verified_by_user_qs.exists():
+    if user_verification is not None:
         # Others' suggestions still come back, so the volunteer sees their
         # own pin among everyone else's.
         return {
             "error": "You have already verified this polling center",
             "data": PollingCenterBoundarySerializer(polling_center).data,
             "user_verification": PartiallyVerifiedPollingCenterBoundarySerializer(
-                verified_by_user_qs.first()
+                user_verification
             ).data,
             "partially_verified": PartiallyVerifiedPollingCenterBoundarySerializer(
                 suggestions_qs.exclude(verified_by=user), many=True
@@ -216,6 +214,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                         is_verified=False,
                         pin_location__isnull=False,
                     )
+                    .select_related("ward__constituency__county")
                     .order_by("?")
                     .first()
                 )
@@ -236,6 +235,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                         is_verified=False,
                         pin_location__isnull=False,
                     )
+                    .select_related("ward__constituency__county")
                     .order_by("?")
                     .first()
                 )
@@ -255,6 +255,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                         is_verified=False,
                         pin_location__isnull=False,
                     )
+                    .select_related("ward__constituency__county")
                     .order_by("?")
                     .first()
                 )
@@ -263,6 +264,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                     PollingCenter.objects.filter(
                         is_verified=False, pin_location__isnull=False
                     )
+                    .select_related("ward__constituency__county")
                     .order_by("?")
                     .first()
                 )
@@ -280,6 +282,7 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                 PollingCenter.objects.filter(
                     is_verified=False, pin_location__isnull=False
                 )
+                .select_related("ward__constituency__county")
                 .order_by("?")
                 .first()
             )
@@ -382,7 +385,10 @@ class PollingCenterRoundAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        polling_center = get_object_or_404(PollingCenter, pk=pk)
+        polling_center = get_object_or_404(
+            PollingCenter.objects.select_related("ward__constituency__county"),
+            pk=pk,
+        )
         return Response(
             _round_payload(polling_center, request.user),
             status=status.HTTP_200_OK,
@@ -413,7 +419,9 @@ class VerificationPollingCenterAPIView(APIView):
             )
 
         try:
-            polling_center = PollingCenter.objects.get(pk=pollingCenterDBId)
+            polling_center = PollingCenter.objects.select_related("ward").get(
+                pk=pollingCenterDBId
+            )
         except PollingCenter.DoesNotExist:
             return Response(
                 {"error": "Polling Center does not exist."},
@@ -635,12 +643,18 @@ class PartiallyVerifiedPollingCenterAPIView(APIView):
             )
 
         if not user.is_authenticated:
-            polling_center = PollingCenterVerification.objects.filter(
-                polling_center__pk=pollingCenterDBId,
-            ).last()
+            polling_center = (
+                PollingCenterVerification.objects.filter(
+                    polling_center__pk=pollingCenterDBId,
+                )
+                .select_related("polling_center", "verified_by")
+                .last()
+            )
         else:
             try:
-                polling_center = PollingCenterVerification.objects.get(
+                polling_center = PollingCenterVerification.objects.select_related(
+                    "polling_center", "verified_by"
+                ).get(
                     polling_center__pk=pollingCenterDBId,
                     verified_by=user,
                 )
@@ -669,7 +683,9 @@ class CommunityNotesPollingCenterDetailsAPIView(APIView):
         user = self.request.user
 
         try:
-            polling_center = PollingCenter.objects.get(pk=user.polling_center.pk)
+            polling_center = PollingCenter.objects.select_related(
+                "ward__constituency__county"
+            ).get(pk=getattr(user, "polling_center_id", None))
         except PollingCenter.DoesNotExist:
             return Response(
                 {"error": "Polling Center does not exist."},
@@ -703,7 +719,9 @@ class PollingStationInfoAPIView(APIView):
         polling_station_code = self.kwargs.get("polling_station_code")
 
         try:
-            polling_station = PollingStation.objects.get(code=polling_station_code)
+            polling_station = PollingStation.objects.select_related(
+                "polling_center__ward__constituency__county"
+            ).get(code=polling_station_code)
         except PollingStation.DoesNotExist:
             return Response(
                 {"error": "Polling Station does not exist."},
