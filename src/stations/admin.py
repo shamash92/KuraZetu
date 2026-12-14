@@ -26,6 +26,7 @@ class CountyAdmin(LeafletGeoAdmin):
 @admin.register(Constituency)
 class ConstituencyAdmin(LeafletGeoAdmin):
     list_display = ("name", "number", "county")
+    list_select_related = ("county",)
     search_fields = ("name",)
     list_filter = ("county",)
     ordering = ("number",)
@@ -34,6 +35,7 @@ class ConstituencyAdmin(LeafletGeoAdmin):
 @admin.register(Ward)
 class WardAdmin(LeafletGeoAdmin):
     readonly_fields = ("number",)
+    list_select_related = ("constituency__county",)
     list_display = (
         "name",
         "number",
@@ -48,6 +50,7 @@ class WardAdmin(LeafletGeoAdmin):
 @admin.register(PollingCenter)
 class PollingCenterAdmin(KeptContributionAdmin, LeafletGeoAdmin):
     readonly_fields = ("code",)
+    list_select_related = ("ward__constituency__county",)
     list_display = (
         "name",
         "code",
@@ -71,6 +74,7 @@ class PollingCenterAdmin(KeptContributionAdmin, LeafletGeoAdmin):
 
 @admin.register(PollingStation)
 class PollingStationAdmin(KeptContributionAdmin, LeafletGeoAdmin):
+    list_select_related = ("polling_center__ward__constituency__county",)
     list_display = (
         "polling_center",
         "code",
@@ -92,6 +96,7 @@ class PollingStationAdmin(KeptContributionAdmin, LeafletGeoAdmin):
 
 @admin.register(PollingCenterVerification)
 class PollingCenterVerificationAdmin(KeptContributionAdmin, LeafletGeoAdmin):
+    list_select_related = ("polling_center", "verified_by")
     list_display = (
         "polling_center",
         "account",

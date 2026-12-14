@@ -455,3 +455,67 @@ def test_nearby_search_reads_the_distance_in_metres():
     assert [center["properties"]["name"] for center in response.json()["features"]] == [
         "Near Centre"
     ]
+
+
+@pytest.mark.django_db
+def test_round_and_station_views_stay_constant_queries(django_assert_num_queries):
+    ward = _ward()
+    county = ward.constituency.county
+    for i in range(5):
+        Constituency.objects.create(
+            name=f"Extra Const {i}", county=county, number=900 + i
+        )
+    center = PollingCenter.objects.create(
+        name="Query Centre",
+        code="Q01",
+        ward=ward,
+        pin_location=Point(36.5, 0.5),
+    )
+    station = PollingStation.objects.create(
+        polling_center=center, code="Q0101", registered_voters=400
+    )
+    user = User.objects.create_user(phone_number="+254700000901", password="pw")
+    user.polling_center = center
+    user.save()
+    PollingCenterVerification.objects.create(
+        polling_center=center,
+        pin_location=Point(36.5, 0.5),
+        verified_by=user,
+        is_upvote=True,
+    )
+    for i in range(6):
+        other = User.objects.create_user(
+            phone_number=f"+2547000091{i:02d}", password="pw"
+        )
+        PollingCenterVerification.objects.create(
+            polling_center=center,
+            pin_location=Point(36.5 + i * 0.001, 0.5),
+            verified_by=other,
+            is_upvote=False,
+        )
+
+    client = APIClient()
+    with django_assert_num_queries(1):
+        resp = client.get(
+            reverse("constituencies_boundaries_api", args=[county.number])
+        )
+    assert resp.status_code == 200
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(3):
+        resp = client.get(reverse("polling_center_round_api", args=[center.pk]))
+    assert resp.status_code == 200
+    assert len(resp.json()["partially_verified"]["features"]) == 6
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(2):
+        resp = client.get(reverse("community_notes_polling_center_details_api"))
+    assert resp.status_code == 200
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(1):
+        resp = client.get(reverse("polling_station_info_api", args=[station.code]))
+    assert resp.status_code == 200
