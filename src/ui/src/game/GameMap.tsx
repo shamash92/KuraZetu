@@ -9,7 +9,7 @@ import {useEffect, useRef, useState} from "react";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {IConsensus, IPollingCenterFeature, ISuggestionFeature, TLevel} from "./types";
 
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 import {toast} from "sonner";
 import MapComponent from "./Map";
 import {isPinOutsideWard} from "./wardGeometry";
@@ -93,7 +93,7 @@ export default function GameMap({level, centerId = null, onCenterChange}: GameMa
     const [draftPosition, setDraftPosition] = useState<DraftPosition | null>(null);
     const [draftInsideWard, setDraftInsideWard] = useState(true);
 
-    const csrfToken = cookie.load("csrftoken");
+    const csrfToken = getCsrfToken();
 
     const isAuthenticated = useAuth();
     const queryClient = useQueryClient();
