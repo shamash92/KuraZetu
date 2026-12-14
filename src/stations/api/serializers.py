@@ -1,6 +1,9 @@
 from rest_framework.fields import SerializerMethodField
 from rest_framework.serializers import ModelSerializer
-from rest_framework_gis.serializers import GeoFeatureModelSerializer
+from rest_framework_gis.serializers import (
+    GeoFeatureModelSerializer,
+    GeometrySerializerMethodField,
+)
 
 from stations.models import (
     Constituency,
@@ -12,7 +15,16 @@ from stations.models import (
 )
 
 
-class CountySerializer(GeoFeatureModelSerializer):
+class _SimplifiedBoundaryMixin:
+    def get_boundary(self, obj):
+        if hasattr(obj, "boundary_simplified"):
+            return obj.boundary_simplified
+        return obj.boundary
+
+
+class CountySerializer(_SimplifiedBoundaryMixin, GeoFeatureModelSerializer):
+    boundary = GeometrySerializerMethodField()
+
     class Meta:
         model = County
         geo_field = "boundary"
@@ -24,8 +36,8 @@ class CountySerializer(GeoFeatureModelSerializer):
         )
 
 
-class ConstituencySerializer(GeoFeatureModelSerializer):
-    county = CountySerializer()
+class ConstituencySerializer(_SimplifiedBoundaryMixin, GeoFeatureModelSerializer):
+    boundary = GeometrySerializerMethodField()
 
     class Meta:
         model = Constituency
@@ -39,7 +51,9 @@ class ConstituencySerializer(GeoFeatureModelSerializer):
         )
 
 
-class WardSerializer(GeoFeatureModelSerializer):
+class WardSerializer(_SimplifiedBoundaryMixin, GeoFeatureModelSerializer):
+    boundary = GeometrySerializerMethodField()
+
     class Meta:
         model = Ward
         geo_field = "boundary"
