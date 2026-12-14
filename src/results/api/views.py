@@ -1,8 +1,6 @@
 from django.core.cache import cache
-from django.shortcuts import render
 
 from rest_framework import status
-from rest_framework.decorators import permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -22,17 +20,12 @@ from results.api.serializers import (
 )
 from results.models import (
     Aspirant,
-    PollingStationGovernorResults,
-    PollingStationMCAResults,
-    PollingStationMpResults,
     PollingStationPresidentialExtras,
     PollingStationPresidentialResults,
-    PollingStationSenatorResults,
-    PollingStationWomenRepResults,
     ResultState,
 )
 from results.races import candidates_for, race_from, station_results_cache_key
-from stations.models import PollingCenter, PollingStation, Ward
+from stations.models import PollingCenter, PollingStation
 
 
 class OwnPollingCenterView(APIView):
@@ -40,10 +33,25 @@ class OwnPollingCenterView(APIView):
 
     authentication_classes = WEB_AND_NATIVE_AUTHENTICATION
     permission_classes = [IsAuthenticated]
+    race_key = None
+    serializer_class = None
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        home = request.user.polling_center
+        user = request.user
+        if user.polling_center_id is None:
+            raise PermissionDenied(
+                "You can view results only for your own polling centre."
+            )
+        home = (
+            user.polling_center
+            if user._meta.get_field("polling_center").is_cached(user)
+            and user.polling_center is not None
+            and PollingCenter.ward.is_cached(user.polling_center)
+            else PollingCenter.objects.select_related("ward")
+            .filter(pk=user.polling_center_id)
+            .first()
+        )
         if (
             home is None
             or home.code != kwargs["polling_center_code"]
@@ -52,282 +60,52 @@ class OwnPollingCenterView(APIView):
             raise PermissionDenied(
                 "You can view results only for your own polling centre."
             )
+        self.polling_center = home
+
+    def get(self, request, ward_number, polling_center_code):
+        race = race_from(self.race_key)
+        polling_center = self.polling_center
+        streams = PollingStation.objects.filter(polling_center=polling_center).count()
+        results = race.results_model.objects.filter(
+            polling_station__polling_center=polling_center
+        ).select_related("polling_station", f"{race.candidate_field}__party")
+        serializer = self.serializer_class(results, many=True)
+        return Response(
+            {"data": serializer.data, "streams": streams},
+            status=status.HTTP_200_OK,
+        )
 
 
 class PollingCenterPresidentialResultsAPIView(OwnPollingCenterView):
-    """
-    API view to retrieve presidential results for a polling center.
-    """
+    """API view to retrieve presidential results for a polling center."""
 
-    def get(self, request, ward_number, polling_center_code):
-        """
-        Retrieve presidential results for a specific polling center.
-        """
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationPresidentialResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationPresidentialResultsSerializer(results, many=True)
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "president"
+    serializer_class = PollingStationPresidentialResultsSerializer
 
 
 class PollingCenterGovernorResultsAPIView(OwnPollingCenterView):
-
-    def get(self, request, ward_number, polling_center_code):
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationGovernorResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationGovernorResultsSerializer(results, many=True)
-
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "governor"
+    serializer_class = PollingStationGovernorResultsSerializer
 
 
 class PollingCenterSenatorResultsAPIView(OwnPollingCenterView):
-
-    def get(self, request, ward_number, polling_center_code):
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationSenatorResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationSenatorResultsSerializer(results, many=True)
-
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "senator"
+    serializer_class = PollingStationSenatorResultsSerializer
 
 
 class PollingCenterWomenRepResultsAPIView(OwnPollingCenterView):
-
-    def get(self, request, ward_number, polling_center_code):
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationWomenRepResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationWomenRepResultsSerializer(results, many=True)
-
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "women_rep"
+    serializer_class = PollingStationWomenRepResultsSerializer
 
 
 class PollingCenterMpResultsAPIView(OwnPollingCenterView):
-
-    def get(self, request, ward_number, polling_center_code):
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationMpResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationMpResultsSerializer(results, many=True)
-
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "mp"
+    serializer_class = PollingStationMpResultsSerializer
 
 
 class PollingCenterMCAResultsAPIView(OwnPollingCenterView):
-
-    def get(self, request, ward_number, polling_center_code):
-
-        try:
-            ward = Ward.objects.get(number=ward_number)
-        except Ward.DoesNotExist:
-            return Response(
-                {"error": "Ward not found."},
-                status=status.HTTP_200_OK,
-            )
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        try:
-            polling_center = PollingCenter.objects.get(
-                code=polling_center_code, ward=ward
-            )
-        except PollingCenter.DoesNotExist:
-            return Response(
-                {"error": "Polling center not found."},
-                status=status.HTTP_200_OK,
-            )
-
-        polling_stations_qs = PollingStation.objects.filter(
-            polling_center=polling_center
-        )
-
-        results = PollingStationMCAResults.objects.filter(
-            polling_station__polling_center=polling_center
-        )
-
-        serializer = PollingStationMCAResultsSerializer(results, many=True)
-
-        return Response(
-            {"data": serializer.data, "streams": polling_stations_qs.count()},
-            status=status.HTTP_200_OK,
-        )
+    race_key = "mca"
+    serializer_class = PollingStationMCAResultsSerializer
 
 
 class PollingStationLevelResultsAPIView(APIView):
@@ -375,15 +153,19 @@ class PollingStationLevelResultsAPIView(APIView):
         serializer_class = self.SERIALIZERS[race.key]
 
         try:
-            polling_station = PollingStation.objects.get(code=polling_station_code)
+            polling_station = PollingStation.objects.select_related(
+                "polling_center__ward__constituency__county"
+            ).get(code=polling_station_code)
         except PollingStation.DoesNotExist:
             return Response(
                 {"error": "Polling station not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        results_qs = model.objects.filter(polling_station=polling_station).order_by(
-            "votes"
+        results_qs = (
+            model.objects.filter(polling_station=polling_station)
+            .select_related("polling_station", f"{candidate_field}__party")
+            .order_by("votes")
         )
         serializer = serializer_class(
             results_qs, many=True, context={"request": request}
@@ -397,8 +179,10 @@ class PollingStationLevelResultsAPIView(APIView):
         extra_data = None
         if race.key == "president":
             try:
-                polling_station_extras = PollingStationPresidentialExtras.objects.get(
-                    polling_station=polling_station
+                polling_station_extras = (
+                    PollingStationPresidentialExtras.objects.select_related(
+                        "polling_station"
+                    ).get(polling_station=polling_station)
                 )
                 extra_data = PollingStationPresidentialExtrasSerializer(
                     polling_station_extras, context={"request": request}
@@ -408,6 +192,24 @@ class PollingStationLevelResultsAPIView(APIView):
 
         latest = confirmation.current(polling_station, race.key)
         confirmed = confirmation.confirmed_tallies(latest)
+        tagged_uploads = list(
+            agents.tagged_uploads(polling_station, race.key, confirmed)
+        )
+        candidate_ids = {
+            int(candidate_id) for tally in confirmed for candidate_id in tally["votes"]
+        }
+        candidate_ids.update(
+            int(candidate_id)
+            for upload in tagged_uploads
+            for candidate_id in upload.votes
+        )
+        aspirants_by_id = (
+            Aspirant.objects.filter(pk__in=candidate_ids, level=race.key)
+            .select_related("party")
+            .in_bulk()
+            if candidate_ids
+            else {}
+        )
         payload = {
             "data": data,
             "extra_data": extra_data,
@@ -418,7 +220,8 @@ class PollingStationLevelResultsAPIView(APIView):
             # Every confirmed tally, side by side when contested. None is
             # marked as the winner.
             "tallies": [
-                self.tally(request, race, polling_station, tally) for tally in confirmed
+                self.tally(request, race, polling_station, tally, aspirants_by_id)
+                for tally in confirmed
             ],
             # An approved agent's upload is shown at once, tagged, until a
             # second reading confirms it. Named neither party nor agent.
@@ -436,12 +239,11 @@ class PollingStationLevelResultsAPIView(APIView):
                                 {"kind": confirmation.PERSON, "id": str(upload.pk)}
                             ],
                         },
+                        aspirants_by_id,
                     ),
                     "supports": agents.TAG,
                 }
-                for upload in agents.tagged_uploads(
-                    polling_station, race.key, confirmed
-                )
+                for upload in tagged_uploads
             ],
             "status": status.HTTP_200_OK,
         }
@@ -449,16 +251,19 @@ class PollingStationLevelResultsAPIView(APIView):
 
         return Response(payload)
 
-    def tally(self, request, race, station, tally):
-        rows = [
-            race.results_model(
-                polling_station=station,
-                votes=votes,
-                **{race.candidate_field + "_id": int(candidate)},
+    def tally(self, request, race, station, tally, aspirants_by_id):
+        rows = []
+        for candidate, votes in tally["votes"].items():
+            aspirant = aspirants_by_id.get(int(candidate))
+            if aspirant is None:
+                continue
+            rows.append(
+                race.results_model(
+                    polling_station=station,
+                    votes=votes,
+                    **{race.candidate_field: aspirant},
+                )
             )
-            for candidate, votes in tally["votes"].items()
-            if Aspirant.objects.filter(pk=int(candidate), level=race.key).exists()
-        ]
         rows.sort(key=lambda row: row.votes)
         serialized = self.SERIALIZERS[race.key](
             rows, many=True, context={"request": request}
@@ -483,30 +288,40 @@ class PollingStationPresidentialResultsAPIView(APIView):
         polling_station_code = kwargs.get("polling_station_code")
 
         try:
-            polling_station = PollingStation.objects.get(code=polling_station_code)
+            polling_station = PollingStation.objects.select_related(
+                "polling_center__ward__constituency__county"
+            ).get(code=polling_station_code)
         except PollingStation.DoesNotExist:
             return Response(
                 {"error": "Polling station not found."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        pres_results_qs = PollingStationPresidentialResults.objects.filter(
-            polling_station=polling_station
-        ).order_by("votes")
+        pres_results_qs = (
+            PollingStationPresidentialResults.objects.filter(
+                polling_station=polling_station
+            )
+            .select_related("polling_station", "presidential_candidate__party")
+            .order_by("votes")
+        )
 
         serializer = PollingStationPresidentialResultsSerializer(
             pres_results_qs, many=True
         )
 
         try:
-            polling_station_extras = PollingStationPresidentialExtras.objects.get(
-                polling_station=polling_station
+            polling_station_extras = (
+                PollingStationPresidentialExtras.objects.select_related(
+                    "polling_station"
+                ).get(polling_station=polling_station)
             )
         except PollingStationPresidentialExtras.DoesNotExist:
             polling_station_extras = None
 
         extra_data = (
-            PollingStationPresidentialExtrasSerializer(polling_station_extras).data
+            PollingStationPresidentialExtrasSerializer(
+                polling_station_extras, context={"request": request}
+            ).data
             if polling_station_extras
             else None
         )
@@ -530,7 +345,9 @@ class PollingStationCandidatesListAPIView(APIView):
         level = kwargs.get("level")
 
         try:
-            polling_station = PollingStation.objects.get(code=polling_station_code)
+            polling_station = PollingStation.objects.select_related(
+                "polling_center__ward__constituency__county"
+            ).get(code=polling_station_code)
         except PollingStation.DoesNotExist:
             return Response(
                 {"error": "Polling station not found."},

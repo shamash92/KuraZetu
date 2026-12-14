@@ -20,6 +20,7 @@ from results.models import (
     PollingStationPresidentialResults,
     PollingStationSenatorResults,
     PollingStationWomenRepResults,
+    ResultState,
 )
 from stations.models import Constituency, County, PollingCenter, PollingStation, Ward
 
@@ -647,3 +648,132 @@ class TestWebResultsNeedTheirOwnArea:
             reverse("county-presidential-results", kwargs={"level": "governor"})
         )
         assert response.status_code == 403
+
+
+class TestResultsEndpointQueryCounts:
+    """Serialized result and candidate endpoints stay O(1) as the ballot grows."""
+
+    def test_polling_center_results_stay_constant_queries(
+        self,
+        django_assert_num_queries,
+        user,
+        party,
+        county,
+        ward,
+        polling_center,
+        polling_station,
+    ):
+        user.polling_center = polling_center
+        user.save()
+        for index in range(10):
+            candidate = Aspirant.objects.create(
+                first_name=f"Gov{index}",
+                last_name="Candidate",
+                party=party,
+                level="governor",
+                county=county,
+            )
+            PollingStationGovernorResults.objects.create(
+                polling_station=polling_station,
+                governor_candidate=candidate,
+                votes=index + 1,
+            )
+
+        fresh_user = User.objects.get(pk=user.pk)
+        client = APIClient()
+        client.force_authenticate(user=fresh_user)
+        url = reverse(
+            "governor-results",
+            kwargs={
+                "ward_number": ward.number,
+                "polling_center_code": polling_center.code,
+            },
+        )
+        with django_assert_num_queries(3):
+            response = client.get(url)
+
+        assert response.status_code == 200
+        assert len(response.data["data"]) == 10
+
+    def test_station_level_results_and_confirmed_tally_stay_constant_queries(
+        self,
+        django_assert_num_queries,
+        user,
+        party,
+        county,
+        polling_station,
+    ):
+        cache.clear()
+        aspirants = [
+            Aspirant.objects.create(
+                first_name=f"Gov{index}",
+                last_name="Candidate",
+                party=party,
+                level="governor",
+                county=county,
+            )
+            for index in range(10)
+        ]
+        for index, candidate in enumerate(aspirants):
+            PollingStationGovernorResults.objects.create(
+                polling_station=polling_station,
+                governor_candidate=candidate,
+                votes=(index + 1) * 10,
+            )
+        ResultState.objects.create(
+            polling_station=polling_station,
+            race="governor",
+            state=ResultState.CONFIRMED,
+            tallies=[
+                {
+                    "votes": {
+                        str(candidate.pk): (index + 1) * 10
+                        for index, candidate in enumerate(aspirants)
+                    },
+                    "rejected": 1,
+                    "disputed": 0,
+                    "supports": [
+                        {"kind": "person", "id": "1"},
+                        {"kind": "person", "id": "2"},
+                    ],
+                    "count": 2,
+                }
+            ],
+            published=0,
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=user)
+        url = f"/api/results/polling-station/{polling_station.code}/results/governor/"
+        with django_assert_num_queries(5):
+            response = client.get(url)
+
+        assert response.status_code == 200
+        assert len(response.data["data"]) == 10
+        assert len(response.data["tallies"][0]["data"]) == 10
+
+    def test_station_candidates_stay_constant_queries(
+        self,
+        django_assert_num_queries,
+        user,
+        party,
+        county,
+        polling_station,
+    ):
+        for index in range(10):
+            Aspirant.objects.create(
+                first_name=f"Gov{index}",
+                last_name="Candidate",
+                party=party,
+                level="governor",
+                county=county,
+            )
+
+        client = APIClient()
+        client.force_authenticate(user=user)
+        url = f"/api/results/polling-station/aspirants/{polling_station.code}/governor/"
+        with django_assert_num_queries(2):
+            response = client.get(url)
+
+        assert response.status_code == 200
+        assert len(response.data["data"]) == 10
