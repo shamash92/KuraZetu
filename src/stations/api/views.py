@@ -1,4 +1,7 @@
-from django.contrib.gis.geos import Point
+import math
+
+from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.geos import Point, Polygon
 from django.db import transaction
 from django.db.models import Case, Count, F, Q, When
 from django.shortcuts import get_object_or_404
@@ -7,6 +10,7 @@ from rest_framework import status
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
@@ -90,9 +94,18 @@ class WardPollingCenterListAPIView(ListAPIView):
         return PollingCenter.objects.filter(ward__number=ward_number).order_by("name")
 
 
+MAX_PROXIMITY_METERS = 20_000
+MAX_PROXIMITY_RESULTS = 200
+
+
+class ProximityAnonThrottle(AnonRateThrottle):
+    rate = "60/minute"
+
+
 class WardPollingCenterFromLocationListAPIView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [ProximityAnonThrottle]
 
     queryset = PollingCenter.objects.all()
     serializer_class = PollingCenterSerializer
@@ -101,7 +114,12 @@ class WardPollingCenterFromLocationListAPIView(APIView):
         data = self.request.data
 
         distance = kwargs.get("distance_meters", 5000)
-
+        if distance <= 0:
+            return Response(
+                {"error": "Distance must be greater than zero."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        distance = min(distance, MAX_PROXIMITY_METERS)
         distance_km = distance / 1000
 
         latitude = data.get("latitude")
@@ -122,16 +140,35 @@ class WardPollingCenterFromLocationListAPIView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        user_location = Point(
-            float(longitude), float(latitude)
-        )  # Note: (x, y) = (lon, lat)
-
-        qs = PollingCenter.objects.filter(
-            pin_location__distance_lte=(
-                user_location,
-                distance,
+        if (
+            not math.isfinite(latitude)
+            or not math.isfinite(longitude)
+            or not (-90.0 <= latitude <= 90.0)
+            or not (-180.0 <= longitude <= 180.0)
+        ):
+            return Response(
+                {"error": "Latitude and Longitude must be valid coordinates."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-        ).order_by("name")
+
+        user_location = Point(longitude, latitude, srid=4326)
+        # Bounding-box prefilter invokes the PostGIS GiST index before
+        # ST_DistanceSphere checks exact metres on the reduced candidate set.
+        dlat = (distance / 111_000.0) * 1.05
+        dlon = dlat / max(math.cos(math.radians(latitude)), 0.01)
+        bbox = Polygon.from_bbox(
+            (longitude - dlon, latitude - dlat, longitude + dlon, latitude + dlat)
+        )
+        bbox.srid = 4326
+
+        qs = (
+            PollingCenter.objects.filter(
+                pin_location__bboverlaps=bbox,
+                pin_location__distance_lte=(user_location, distance),
+            )
+            .annotate(distance_from_user=Distance("pin_location", user_location))
+            .order_by("distance_from_user", "name")[:MAX_PROXIMITY_RESULTS]
+        )
 
         centers = list(qs)
         if not centers:
