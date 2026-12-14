@@ -1,5 +1,3 @@
-from django.core.cache import cache
-
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -7,8 +5,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
-from results.races import race_from
-from results.tally import aggregate_race_tally
+from results.races import area_results_cache_key, race_from
+from results.tally import aggregate_race_tally, cached_tally
 from stations.models import Constituency, PollingCenter, Ward
 
 
@@ -58,13 +56,12 @@ class CountyTotalResultsAPIView(APIView):
         user_constituency = user_ward.constituency
         user_county = user_constituency.county
 
-        county_code = user_county.number
+        area = {"ward": user_ward, "constituency": user_constituency}.get(
+            scope, user_county
+        )
+        cache_key = area_results_cache_key(scope, area.pk, race.key)
 
-        cache_key = f"county_{county_code}_{race.key}_candidate_results"
-
-        candidate_results = cache.get(cache_key)
-
-        if candidate_results is None:
+        def build_results():
             if scope == "ward":
                 station_filter = {"polling_center__ward": user_ward}
                 results_filter = {"polling_station__polling_center__ward": user_ward}
@@ -93,7 +90,7 @@ class CountyTotalResultsAPIView(APIView):
                 station_filter=station_filter,
                 results_filter=results_filter,
             )
-            candidate_results = [
+            return [
                 {
                     "fullName": tally.name,
                     "party": tally.party,
@@ -106,11 +103,7 @@ class CountyTotalResultsAPIView(APIView):
                 for tally in tallies
             ]
 
-            cache.set(
-                cache_key,
-                candidate_results,
-                timeout=3,
-            )
+        candidate_results = cached_tally(cache_key, build_results)
 
         return Response(
             {

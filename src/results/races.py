@@ -55,9 +55,17 @@ def race_from(name: str) -> Race | None:
     return RACES.get(_ALIASES.get(name, name))
 
 
+NATIONAL_PRESIDENTIAL_CACHE_KEY = "presidential_candidate_results"
+
+
 def station_results_cache_key(race_key: str, station_code: str) -> str:
     """The cache key for one station's public results in one race."""
     return f"polling_station_results:{race_key}:{station_code}"
+
+
+def area_results_cache_key(scope: str, area_id: int, race_key: str) -> str:
+    """The cache key for an area's aggregated totals in one race."""
+    return f"{scope}_{area_id}_{race_key}_candidate_results"
 
 
 def candidates_for(station, race: Race):
