@@ -519,3 +519,47 @@ def test_round_and_station_views_stay_constant_queries(django_assert_num_queries
     with django_assert_num_queries(1):
         resp = client.get(reverse("polling_station_info_api", args=[station.code]))
     assert resp.status_code == 200
+
+
+@pytest.mark.django_db
+def test_nearby_search_clamps_distance_orders_nearest_and_rejects_bad_coords():
+    ward = _ward()
+    PollingCenter.objects.create(
+        code="CLOSER", name="Closer Centre", ward=ward, pin_location=Point(36.5, 0.505)
+    )
+    PollingCenter.objects.create(
+        code="FURTHER",
+        name="Further Centre",
+        ward=ward,
+        pin_location=Point(36.5, 0.55),
+    )
+    # ~50 km away — must stay excluded even when caller requests 500 km.
+    PollingCenter.objects.create(
+        code="WAYFAR", name="Way Far Centre", ward=ward, pin_location=Point(36.5, 0.95)
+    )
+
+    client = APIClient()
+    response = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[500_000]),
+        {"latitude": 0.5, "longitude": 36.5},
+        format="json",
+    )
+    assert response.status_code == 200
+    assert [c["properties"]["name"] for c in response.json()["features"]] == [
+        "Closer Centre",
+        "Further Centre",
+    ]
+
+    bad_coord = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[5000]),
+        {"latitude": 95.0, "longitude": 36.5},
+        format="json",
+    )
+    assert bad_coord.status_code == 400
+
+    zero_dist = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[0]),
+        {"latitude": 0.5, "longitude": 36.5},
+        format="json",
+    )
+    assert zero_dist.status_code == 400
