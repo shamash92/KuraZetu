@@ -18,13 +18,14 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.js|.jsx$/,
+        test: /\.(js|jsx|ts|tsx)$/,
         exclude: /node_modules/,
-        use: 'babel-loader'
-      },
-      {
-        test: /\.(ts|tsx)$/,
-        loader: 'ts-loader'
+        use: {
+          loader: 'babel-loader',
+          options: {
+            configFile: path.resolve(__dirname, '.babelrc')
+          }
+        }
       },
       {
         test: /\.css$/,
