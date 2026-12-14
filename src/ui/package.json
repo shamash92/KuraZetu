@@ -6,7 +6,8 @@
     "license": "MIT",
     "scripts": {
         "dev": "webpack --mode development --watch",
-        "build": "webpack --mode production",
+        "build": "tsc --noEmit && webpack --mode production",
+        "typecheck": "tsc --noEmit",
         "lint": "eslint src storybook",
         "test": "jest",
         "storybook": "storybook dev --config-dir storybook --port 3000 --no-open --disable-telemetry",
@@ -70,6 +71,7 @@
         "@vitest/browser-playwright": "^4.1.12",
         "babel-jest": "^30.4.1",
         "babel-loader": "^8.2.4",
+        "babel-plugin-react-compiler": "^1.0.0",
         "clean-webpack-plugin": "^4.0.0",
         "css-loader": "^6.7.1",
         "dotenv-webpack": "^8.1.0",
