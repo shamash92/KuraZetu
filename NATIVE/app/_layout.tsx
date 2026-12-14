@@ -37,7 +37,8 @@ import {
 import React, {useCallback, useEffect, useRef, useState} from "react";
 
 import {GestureHandlerRootView} from "react-native-gesture-handler";
-import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
+import {QueryClientProvider} from "@tanstack/react-query";
+import {queryClient, setupQueryManagers} from "./_utils/queryClient";
 import LottieView from "lottie-react-native";
 import {DarkTheme, DefaultTheme, Stack, ThemeProvider, router} from "expo-router";
 import {getFromSecureStore, saveToSecureStore} from "./_utils/device/secureStore";
@@ -53,6 +54,7 @@ import {useQuickActionRouting} from "expo-quick-actions/router";
 // flashes unstyled text.
 SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({duration: 320, fade: true});
+setupQueryManagers();
 
 /**
  * The crowd Lottie is 113 frames at 60fps. Hold the finished frame long enough
@@ -384,6 +386,12 @@ function RootLayoutNav() {
     useTermsCheck();
     const isCovered = isLocked || (isAway && isLoggedIn);
 
+    useEffect(() => {
+        if (!isLoggedIn) {
+            queryClient.clear();
+        }
+    }, [isLoggedIn]);
+
     return (
         <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
             <Stack>
@@ -411,8 +419,6 @@ function RootLayoutNav() {
         </ThemeProvider>
     );
 }
-
-const queryClient = new QueryClient();
 
 export default function AuthenticatedLayout() {
     // playing: the launch animation runs alone.
