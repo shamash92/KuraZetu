@@ -7,19 +7,25 @@ import {
     View,
 } from "react-native";
 import {GalleryVertical, ListOrdered} from "lucide-react-native";
-import React, {useEffect, useState} from "react";
+import React, {useState} from "react";
+import {useQuery} from "@tanstack/react-query";
 
 import {AddFormModal} from "./_components/AddFormModal";
-import {ConfirmedTallies, ConfirmedTally, ResultState} from "./_components/ConfirmedTallies";
+import {ConfirmedTallies, ResultState} from "./_components/ConfirmedTallies";
 import {EmptyResults} from "./_components/EmptyResults";
-import {IPollingStationResult, TLevelTabs} from "@/app/types";
+import {TLevelTabs} from "@/app/types";
 import {RESULTS_FORMS} from "@/components/resultsForm";
-import {StationUploadList, StationUploads} from "./_components/StationUploads";
+import {StationUploads} from "./_components/StationUploads";
 import {UploadFeed} from "./_components/UploadFeed";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {perk} from "@/app/_utils/colors";
 import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
+import {querySettings, stationQueryKeys} from "@/app/_utils/queryClient";
+import {
+    fetchStationResults,
+    fetchStationUploads,
+} from "@/app/_utils/stationResultsQueries";
 import {Redirect, Stack, useLocalSearchParams} from "expo-router";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 import {toTitleCase} from "@/app/_utils/toTitleCase";
@@ -34,9 +40,6 @@ const LEVEL_LABELS: Record<TLevelTabs, string> = {
     mca: "MCA",
 };
 
-/** A request with no answer by then is treated as failed, with Try again. */
-const LOAD_TIMEOUT_MS = 20_000;
-
 export default function LevelResultsScreen() {
     // Inside a tab screen this includes the tab bar, which floats over the content.
     const insets = useSafeAreaInsets();
@@ -46,22 +49,9 @@ export default function LevelResultsScreen() {
     // first opened, and kept so it can slide away when closed.
     const [addMounted, setAddMounted] = useState(false);
 
-    // Null until the station answers, so a slow request is not read as "none".
-    const [results, setResults] = useState<IPollingStationResult[] | null>(null);
-    // Every confirmed tally; more than one when contested.
-    const [tallies, setTallies] = useState<ConfirmedTally[]>([]);
-    const [tagged, setTagged] = useState<ConfirmedTally[]>([]);
-    const [resultState, setResultState] = useState<ResultState>("no_result");
-    // Someone's upload can count here but is not confirmed yet.
-    const [waiting, setWaiting] = useState(false);
-    // Every upload here the person may see: their own first, then others'.
-    const [uploads, setUploads] = useState<StationUploadList | null>(null);
     // The upload the person agrees with when the form opens; null to type.
     const [retakeOf, setRetakeOf] = useState<string | null>(null);
     const [agreeWith, setAgreeWith] = useState<string | null>(null);
-    // A request that did not come back is not the same as a station with no tally.
-    const [failed, setFailed] = useState(false);
-    const [attempt, setAttempt] = useState(0);
     // A confirmed tally shows by default; the uploaded forms are one tap away.
     const [showForms, setShowForms] = useState(false);
     // A tap on an uploaded form shows the photo alone.
@@ -76,67 +66,65 @@ export default function LevelResultsScreen() {
         level: string;
     }>();
     const level = levelParam in LEVEL_LABELS ? (levelParam as TLevelTabs) : null;
+    const stationId = id ?? "";
+    const queryEnabled = Boolean(level && stationId && userToken);
 
-    useEffect(() => {
-        if (!level) {
-            return;
-        }
+    const resultsQuery = useQuery({
+        ...querySettings.liveResults,
+        queryKey: stationQueryKeys.results(stationId, level ?? ""),
+        queryFn: ({signal}) =>
+            fetchStationResults({
+                apiBaseURL,
+                stationId,
+                level: level!,
+                token: userToken!,
+                signal,
+                onUnauthorized: handleUnauthorized,
+            }),
+        enabled: queryEnabled,
+    });
 
-        if (!id) {
-            return;
-        }
-
-        if (!userToken) {
-            return;
-        }
-
-        const fetchStationResults = async () => {
-            setFailed(false);
-            const abort = new AbortController();
-            const timer = setTimeout(() => abort.abort(), LOAD_TIMEOUT_MS);
-            try {
-                const request = {
-                    headers: {Authorization: `Bearer ${userToken}`},
-                    signal: abort.signal,
-                };
-                const station = encodeURIComponent(id);
-                const [response, uploadsResponse] = await Promise.all([
-                    fetch(
-                        `${apiBaseURL}/api/results/polling-station/${station}/results/${level}/`,
-                        request,
-                    ),
-                    fetch(
-                        `${apiBaseURL}/api/results/polling-station/${station}/uploads/${level}/`,
-                        request,
-                    ),
-                ]);
-                if (await handleUnauthorized(response)) return;
-                if (!response.ok || !uploadsResponse.ok) {
-                    setFailed(true);
-                    return;
-                }
-                const data = await response.json();
-
-                setUploads(await uploadsResponse.json());
-                setResults(data["data"] ?? []);
-                setTallies(data["tallies"] ?? []);
-                setTagged(data["tagged"] ?? []);
-                setResultState(data["state"] ?? "no_result");
-                setWaiting(data["waiting"] === true);
-            } catch (error) {
-                console.error("Error fetching polling station results:", error);
-                setFailed(true);
-            } finally {
-                clearTimeout(timer);
-            }
-        };
-
-        fetchStationResults();
-    }, [id, userToken, addModalVisible, level, attempt]);
+    const uploadsQuery = useQuery({
+        ...querySettings.liveResults,
+        queryKey: stationQueryKeys.uploads(stationId, level ?? ""),
+        queryFn: ({signal}) =>
+            fetchStationUploads({
+                apiBaseURL,
+                stationId,
+                level: level!,
+                token: userToken!,
+                signal,
+                onUnauthorized: handleUnauthorized,
+            }),
+        enabled: queryEnabled,
+    });
 
     if (!level) {
         return <Redirect href={`/communityNotes/${id}`} />;
     }
+
+    const resultsData = resultsQuery.data;
+    const tallies = resultsData?.tallies ?? [];
+    const tagged = resultsData?.tagged ?? [];
+    const resultState: ResultState = resultsData?.state ?? "no_result";
+    const waiting = resultsData?.waiting === true;
+    const uploads = uploadsQuery.data ?? null;
+
+    // Wait for both endpoints before deciding between uploads and empty state,
+    // and treat an initial failure as distinct from an empty station.
+    const ready = resultsData !== undefined && uploads !== null;
+    const retrying = !ready && (resultsQuery.isFetching || uploadsQuery.isFetching);
+    const failed = !ready && !retrying && (resultsQuery.isError || uploadsQuery.isError);
+    const results = ready ? resultsData.data : null;
+
+    const retryLoad = () => {
+        if (resultsQuery.isError || resultsData === undefined) {
+            void resultsQuery.refetch();
+        }
+        if (uploadsQuery.isError || uploads === null) {
+            void uploadsQuery.refetch();
+        }
+    };
 
     const levelLabel = LEVEL_LABELS[level];
     // A confirmed tally, or an approved agent's tagged upload, to show.
@@ -264,7 +252,7 @@ export default function LevelResultsScreen() {
                                 styles.retry,
                                 pressed && styles.retryPressed,
                             ]}
-                            onPress={() => setAttempt((count) => count + 1)}
+                            onPress={retryLoad}
                             accessibilityRole="button"
                         >
                             <Text style={styles.retryLabel}>Try again</Text>
