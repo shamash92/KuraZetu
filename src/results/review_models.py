@@ -42,6 +42,11 @@ class ReviewerGrant(models.Model):
         related_name="reviewer_decisions",
     )
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["status"], name="results_revgrant_status_idx"),
+        ]
+
     def __str__(self):
         return f"{self.account} - {self.status}"
 
@@ -95,6 +100,18 @@ class ReviewItem(models.Model):
                 condition=models.Q(closed_at__isnull=True),
                 name="one_open_review_item_per_reason",
             )
+        ]
+        indexes = [
+            models.Index(
+                fields=["-priority", "created_at"],
+                condition=models.Q(closed_at__isnull=True),
+                name="results_revitem_open_q_idx",
+            ),
+            models.Index(
+                fields=["held_until"],
+                condition=models.Q(closed_at__isnull=True, held_until__isnull=False),
+                name="results_revitem_held_idx",
+            ),
         ]
 
     def __str__(self):
