@@ -1,4 +1,4 @@
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 
 export type Kind = "aspirant" | "party" | "media";
 export type Option = {id: number; label: string};
@@ -29,7 +29,7 @@ function errorMessage(data: unknown): string {
 export async function accessRequest<T>(url: string, {signal, method = "GET", body}: {signal?: AbortSignal; method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown} = {}): Promise<T> {
     const response = await fetch(url, {
         method, signal, credentials: "same-origin", cache: "no-store",
-        headers: {Accept: "application/json", ...(body ? {"Content-Type": "application/json"} : {}), ...(method !== "GET" ? {"X-CSRFToken": cookie.load("csrftoken") ?? ""} : {})},
+        headers: {Accept: "application/json", ...(body ? {"Content-Type": "application/json"} : {}), ...(method !== "GET" ? {"X-CSRFToken": getCsrfToken()} : {})},
         ...(body ? {body: JSON.stringify(body)} : {}),
     });
     const data = await response.json().catch(() => null);

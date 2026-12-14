@@ -1,4 +1,4 @@
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 
 const REVIEW_API = "/api/results/review/";
 
@@ -139,7 +139,7 @@ export async function reviewRequest<T>(
         headers: {
             Accept: "application/json",
             ...(body ? {"Content-Type": "application/json"} : {}),
-            ...(method !== "GET" ? {"X-CSRFToken": cookie.load("csrftoken") ?? ""} : {}),
+            ...(method !== "GET" ? {"X-CSRFToken": getCsrfToken()} : {}),
         },
         ...(body ? {body: JSON.stringify(body)} : {}),
     });
