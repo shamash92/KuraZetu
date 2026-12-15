@@ -38,6 +38,7 @@ class CountiesBoundariesListAPIView(ListAPIView):
     List all County Boundaries
     """
 
+    pagination_class = None
     queryset = County.objects.all()
     serializer_class = CountySerializer
 
@@ -50,6 +51,7 @@ class ConstituenciesBoundariesListAPIView(ListAPIView):
     List all Constituencies Boundaries
     """
 
+    pagination_class = None
     queryset = Constituency.objects.all()
     serializer_class = ConstituencySerializer
 
@@ -66,6 +68,7 @@ class WardBoundariesListAPIView(ListAPIView):
     List all Ward Boundaries
     """
 
+    pagination_class = None
     queryset = Ward.objects.all()
     serializer_class = WardSerializer
 
@@ -82,6 +85,7 @@ class WardPollingCenterListAPIView(ListAPIView):
     List all Ward Polling Centers
     """
 
+    pagination_class = None
     queryset = PollingCenter.objects.all()
     serializer_class = PollingCenterSerializer
 

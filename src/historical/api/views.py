@@ -1,24 +1,26 @@
 from rest_framework.generics import ListAPIView
+
 from historical.api.serializers import (
-    PresidentialResultsSerializer,
     GovernorResultsSerializer,
+    MCAResultsSerializer,
+    MPResultsSerializer,
+    PresidentialResultsSerializer,
     SenatorResultsSerializer,
     WomenRepResultsSerializer,
-    MPResultsSerializer,
-    MCAResultsSerializer,
 )
 from historical.models import (
     GovernorResults,
+    MCAResults,
+    MPResults,
     PresidentialResults,
     SenatorResults,
     WomenRepResults,
-    MPResults,
-    MCAResults,
 )
-from stations.models import County, Constituency, Ward
+from stations.models import Constituency, County, Ward
 
 
 class PresidentialResultsByCountyAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = PresidentialResultsSerializer
 
     def get_queryset(self):
@@ -34,6 +36,7 @@ class PresidentialResultsByCountyAndYearView(ListAPIView):
 
 
 class GovernorResultsByCountyAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = GovernorResultsSerializer
 
     def get_queryset(self):
@@ -47,6 +50,7 @@ class GovernorResultsByCountyAndYearView(ListAPIView):
 
 
 class SenatorResultsByCountyAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = SenatorResultsSerializer
 
     def get_queryset(self):
@@ -60,6 +64,7 @@ class SenatorResultsByCountyAndYearView(ListAPIView):
 
 
 class WomenRepResultsByCountyAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = WomenRepResultsSerializer
 
     def get_queryset(self):
@@ -73,6 +78,7 @@ class WomenRepResultsByCountyAndYearView(ListAPIView):
 
 
 class MPResultsByConstituencyAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = MPResultsSerializer
 
     def get_queryset(self):
@@ -88,6 +94,7 @@ class MPResultsByConstituencyAndYearView(ListAPIView):
 
 
 class MCAResultsByWardAndYearView(ListAPIView):
+    pagination_class = None
     serializer_class = MCAResultsSerializer
 
     def get_queryset(self):

@@ -56,6 +56,7 @@ class SpecificationView:
 
 
 class LibraryView(SpecificationView, ListAPIView):
+    pagination_class = None
     serializer_class = LibraryEntrySerializer
 
     def get_queryset(self):
@@ -91,6 +92,7 @@ class AuthorView(SpecificationView):
 
 
 class AuthorLibraryView(AuthorView, ListCreateAPIView):
+    pagination_class = None
     serializer_class = AuthorLibraryEntrySerializer
 
     def get_queryset(self):
@@ -112,6 +114,7 @@ class AuthorSpecificationView(AuthorView, RetrieveUpdateDestroyAPIView):
 
 
 class AuthorDocumentSetsView(AuthorView, ListCreateAPIView):
+    pagination_class = None
     serializer_class = DocumentSetSerializer
 
     def get_queryset(self):
