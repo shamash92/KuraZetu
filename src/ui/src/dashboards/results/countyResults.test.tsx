@@ -45,17 +45,17 @@ test("shows the presidential race first, switches tabs, reuses cached races, and
     const user = userEvent.setup();
     renderCountyResults();
 
-    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(await screen.findByText("Asha Wanjiru")).toBeVisible();
     expect(screen.queryByText("Baraka Otieno")).not.toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", {name: /governor/i}));
-    expect((await screen.findAllByText("Baraka Otieno"))[0]).toBeVisible();
+    expect(await screen.findByText("Baraka Otieno")).toBeVisible();
     expect(screen.queryByText("Asha Wanjiru")).not.toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("button", {name: /president/i}));
-    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(await screen.findByText("Asha Wanjiru")).toBeVisible();
     expect(global.fetch).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("button", {name: /senator/i}));
