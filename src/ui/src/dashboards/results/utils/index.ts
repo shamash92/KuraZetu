@@ -49,18 +49,23 @@ export const OTHER_SLICE_COLOR = "#9ca3af";
  * One colour per candidate, in the order given. A candidate keeps their party
  * colour when nobody else on the list has it. The rest take a hue each, most
  * votes first until the hues run out, and by name among themselves so that a
- * change in the ranking does not repaint them.
+ * change in the ranking between them does not repaint them. Colours can still
+ * change as results come in: a candidate who gets a first result, or who moves
+ * in or out of the top eight, shifts the hues of the others.
  */
 export function getSliceColors(
     candidates: ReadonlyArray<
         Pick<IPollingCenterResultsProcessed, "fullName" | "party_color" | "totalVotes">
     >,
 ): Array<string> {
-    const colors = candidates.map(
-        (candidate) => candidate.party_color?.trim().toLowerCase() ?? "",
-    );
+    const colors = candidates.map((candidate) => {
+        const color = candidate.party_color?.trim().toLowerCase() ?? "";
+        return /^#[0-9a-f]{3}$/.test(color)
+            ? `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}`
+            : color;
+    });
     const kept = colors.map((color) =>
-        /^#(?:[0-9a-f]{3}){1,2}$/.test(color) &&
+        /^#[0-9a-f]{6}$/.test(color) &&
         colors.indexOf(color) === colors.lastIndexOf(color)
             ? color
             : null,

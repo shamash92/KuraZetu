@@ -17,3 +17,14 @@ test("tells apart candidates who share a party colour, whatever their rank", () 
     const [first, second] = getSliceColors([before[1], before[0], ...before.slice(2)]);
     expect([second, first]).toEqual(colors.slice(0, 2));
 });
+
+test("treats short and long forms of a colour as the same colour", () => {
+    const colors = getSliceColors([
+        candidate("A", "#000", 10),
+        candidate("B", "#000000", 5),
+    ]);
+
+    expect(colors[0]).not.toBe(colors[1]);
+    expect(colors).not.toContain("#000");
+    expect(colors).not.toContain("#000000");
+});
