@@ -106,9 +106,9 @@ test("aggregates presidential streams for the user's centre, switches tabs, reus
     const user = userEvent.setup();
     renderPollingCenterResults();
 
-    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
-    expect(screen.getByText("1,200 votes")).toBeInTheDocument();
-    expect(screen.getByText("2/5 streams")).toBeInTheDocument();
+    expect(await screen.findByText("Asha Wanjiru")).toBeVisible();
+    expect(screen.getByRole("cell", {name: "1,200"})).toBeInTheDocument();
+    expect(screen.getByRole("cell", {name: "2/5"})).toBeInTheDocument();
     expect(screen.queryByText("Baraka Otieno")).not.toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledWith(
         `/api/results/polling-center/${WARD_NUMBER}/${CENTER_CODE}/presidential/`,
@@ -117,12 +117,12 @@ test("aggregates presidential streams for the user's centre, switches tabs, reus
     expect(global.fetch).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", {name: /governor/i}));
-    expect((await screen.findAllByText("Baraka Otieno"))[0]).toBeVisible();
+    expect(await screen.findByText("Baraka Otieno")).toBeVisible();
     expect(screen.queryByText("Asha Wanjiru")).not.toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("button", {name: /president/i}));
-    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(await screen.findByText("Asha Wanjiru")).toBeVisible();
     expect(global.fetch).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole("button", {name: /senator/i}));
@@ -152,7 +152,7 @@ test("shows an error with a retry action when the request fails", async () => {
 
     await user.click(screen.getByRole("button", {name: /try again/i}));
 
-    expect((await screen.findAllByText("Asha Wanjiru"))[0]).toBeVisible();
+    expect(await screen.findByText("Asha Wanjiru")).toBeVisible();
 });
 
 test("treats a 200 carrying an error body as a failure", async () => {
