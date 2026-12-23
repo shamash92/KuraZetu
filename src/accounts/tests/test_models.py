@@ -4,6 +4,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from accounts.api.serializers import UserSerializer
+
 User = get_user_model()
 
 
@@ -58,3 +60,12 @@ class TestUserModel:
         assert user.is_admin is expected_admin
         assert user.has_perm("accounts.add_user") is expected_perm
         assert user.has_module_perms("accounts") is expected_perm
+
+
+def test_the_user_api_never_writes_a_role():
+    serializer = UserSerializer(
+        User(phone_number="+254700000000"), data={"role": "party_agent"}, partial=True
+    )
+
+    assert serializer.is_valid()
+    assert "role" not in serializer.validated_data

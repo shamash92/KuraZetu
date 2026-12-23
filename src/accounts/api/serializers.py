@@ -106,6 +106,7 @@ class UserSerializer(ModelSerializer):
         )
         # Authority and status are assigned by the server, never by clients.
         read_only_fields = (
+            "role",
             "is_verified",
             "is_phone_verified",
             "active",
