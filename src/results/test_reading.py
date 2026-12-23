@@ -543,6 +543,8 @@ def test_the_model_is_not_told_the_station_or_the_account(
     assert station.code not in text
     assert account.phone_number.as_e164 not in text
     check = MachineCheck.objects.get()
+    photo = check.input["photograph"]
+    assert f"{photo['width']} wide by {photo['height']} high pixels" in text
     assert "station" not in check.input
     assert check.input["form_number"] == "36A"
     assert check.input["photograph"]["width"] <= reading.MAX_LONG_SIDE_PX

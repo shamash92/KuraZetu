@@ -13,11 +13,11 @@ from PIL import Image, ImageDraw
 
 from results import reading
 
-VERSION = "compare-v1"
+VERSION = "compare-v2"
 
 _FILES = Path(__file__).parent / "readings"
 SYSTEM = (_FILES / f"{VERSION}.txt").read_text()
-REPLY_FORMAT = json.loads((_FILES / f"{VERSION}.schema.json").read_text())
+REPLY_FORMAT = json.loads((_FILES / "compare-v1.schema.json").read_text())
 
 SAME_FORM = "same_form"
 SAME_FORM_WITH_ADDITIONS = "same_form_with_additions"
@@ -41,7 +41,10 @@ def request(model, earlier, later):
         REPLY_FORMAT,
         [
             reading.image(earlier),
-            {"type": "text", "text": "Photograph A, taken earlier."},
+            {
+                "type": "text",
+                "text": f"Photograph A, taken earlier, {_size(earlier)} pixels.",
+            },
             reading.image(later),
             {
                 "type": "text",
