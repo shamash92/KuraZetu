@@ -30,6 +30,7 @@ import LocationItem from "./_components/PollingCenterItem";
 import LocationPin from "./_components/LocationPin";
 import Slider from "@react-native-community/slider";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
+import {perk} from "@/app/_utils/colors";
 import {updateLocation} from "./_utils/LocationService";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 
@@ -302,7 +303,7 @@ export default function LocationsScreen() {
     if (loading && !refreshing) {
         return (
             <View style={styles.loadingContainer}>
-                <ActivityIndicator size="large" color="#3B82F6" />
+                <ActivityIndicator size="large" color={perk.ink} />
                 <Text style={styles.loadingText}>Loading locations...</Text>
             </View>
         );
@@ -325,11 +326,11 @@ export default function LocationsScreen() {
                 >
                     <View
                         style={{
-                            backgroundColor: "#fff",
+                            backgroundColor: perk.card,
                             borderRadius: 16,
                             paddingHorizontal: 20,
                             paddingVertical: 12,
-                            shadowColor: "#000",
+                            shadowColor: perk.ink,
                             shadowOffset: {width: 0, height: 2},
                             shadowOpacity: 0.12,
                             shadowRadius: 8,
@@ -342,7 +343,7 @@ export default function LocationsScreen() {
                         <Text
                             style={{
                                 fontWeight: "600",
-                                color: "#1E293B",
+                                color: perk.ink,
                                 marginRight: 12,
                             }}
                         >
@@ -351,7 +352,7 @@ export default function LocationsScreen() {
                         <Text
                             style={{
                                 fontWeight: "500",
-                                color: "#3B82F6",
+                                color: perk.ink,
                                 marginRight: 8,
                             }}
                         >
@@ -362,14 +363,14 @@ export default function LocationsScreen() {
                         style={{
                             width: 240,
                             marginTop: 8,
-                            backgroundColor: "#F1F5F9",
+                            backgroundColor: perk.surface,
                             borderRadius: 8,
                             paddingHorizontal: 12,
                             paddingVertical: 8,
                         }}
                     >
                         <View style={{flexDirection: "row", alignItems: "center"}}>
-                            <Text style={{color: "#64748B", fontSize: 12, width: 32}}>
+                            <Text style={{color: perk.mute, fontSize: 12, width: 32}}>
                                 0.5
                             </Text>
                             <Slider
@@ -378,9 +379,9 @@ export default function LocationsScreen() {
                                 maximumValue={10000}
                                 step={100}
                                 value={searchDistance}
-                                minimumTrackTintColor="#3B82F6"
-                                maximumTrackTintColor="#CBD5E1"
-                                thumbTintColor="#3B82F6"
+                                minimumTrackTintColor={perk.ink}
+                                maximumTrackTintColor={perk.mute2}
+                                thumbTintColor={perk.ink}
                                 onValueChange={setSearchDistance}
                                 onSlidingComplete={() => {
                                     setRefreshing(true);
@@ -388,7 +389,7 @@ export default function LocationsScreen() {
                             />
                             <Text
                                 style={{
-                                    color: "#64748B",
+                                    color: perk.mute,
                                     fontSize: 12,
                                     width: 32,
                                     textAlign: "right",
@@ -399,7 +400,7 @@ export default function LocationsScreen() {
                         </View>
                         <Text
                             style={{
-                                color: "#94A3B8",
+                                color: perk.mute,
                                 fontSize: 11,
                                 textAlign: "center",
                                 marginTop: 2,
@@ -446,20 +447,20 @@ export default function LocationsScreen() {
                         style={styles.mapControlButton}
                         onPress={goToUserLocation}
                     >
-                        <Navigation size={20} color="#3B82F6" />
+                        <Navigation size={20} color={perk.ink} />
                     </TouchableOpacity>
 
                     <TouchableOpacity
                         style={styles.mapControlButton}
                         onPress={handleRefresh}
                     >
-                        <RefreshCw size={20} color="#3B82F6" />
+                        <RefreshCw size={20} color={perk.ink} />
                     </TouchableOpacity>
                 </View>
 
                 {/* Search Bar
                 <TouchableOpacity style={styles.searchBar}>
-                    <Search size={20} color="#64748B" />
+                    <Search size={20} color={perk.mute} />
                     <Text style={styles.searchPlaceholder}>Search locations...</Text>
                 </TouchableOpacity> */}
             </View>
@@ -533,19 +534,19 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         width: windowWidth,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
     },
     loadingContainer: {
         flex: 1,
         width: windowWidth,
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
     },
     loadingText: {
         marginTop: 16,
         fontSize: 16,
-        color: "#64748B",
+        color: perk.mute,
     },
     mapContainer: {
         flex: 1,
@@ -560,14 +561,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
     },
     mapControlButton: {
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
         width: 44,
         height: 44,
         borderRadius: 22,
         justifyContent: "center",
         alignItems: "center",
         marginBottom: 12,
-        shadowColor: "#000",
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: 2},
         shadowOpacity: 0.1,
         shadowRadius: 4,
@@ -578,13 +579,13 @@ const styles = StyleSheet.create({
         top: 60,
         left: 16,
         right: 16,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
         borderRadius: 8,
         paddingHorizontal: 16,
         paddingVertical: 12,
         flexDirection: "row",
         alignItems: "center",
-        shadowColor: "#000",
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: 2},
         shadowOpacity: 0.1,
         shadowRadius: 4,
@@ -593,13 +594,13 @@ const styles = StyleSheet.create({
     searchPlaceholder: {
         marginLeft: 12,
         fontSize: 16,
-        color: "#94A3B8",
+        color: perk.mute,
     },
     listContainer: {
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
-        shadowColor: "#000",
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: -4},
         shadowOpacity: 0.1,
         shadowRadius: 5,
@@ -614,13 +615,13 @@ const styles = StyleSheet.create({
     dragHandle: {
         width: 40,
         height: 5,
-        backgroundColor: "#CBD5E1",
+        backgroundColor: perk.mute2,
         borderRadius: 2.5,
     },
     listTitle: {
         fontSize: 18,
         fontWeight: "600",
-        color: "#1E293B",
+        color: perk.ink,
         marginHorizontal: 16,
         marginVertical: 12,
     },

@@ -4,6 +4,7 @@ import React, {useEffect} from "react";
 import {IPollingCenterFeature, Location} from "../_types/Location";
 import {MapPin} from "lucide-react-native";
 import {getStatusColor} from "../_utils/LocationService";
+import {perk} from "@/app/_utils/colors";
 
 interface LocationPinProps {
     location: IPollingCenterFeature;
@@ -61,8 +62,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 1,
-        borderColor: "#FFFFFF",
-        shadowColor: "#000",
+        borderColor: perk.card,
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: 2},
         shadowOpacity: 0.1,
         shadowRadius: 3,
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
         height: 8,
         borderRadius: 4,
         borderWidth: 1,
-        borderColor: "#FFFFFF",
+        borderColor: perk.card,
     },
 });
 

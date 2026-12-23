@@ -3,6 +3,7 @@ import {StyleSheet, Text, TouchableOpacity, View} from "react-native";
 import {getStatusColor, getStatusText} from "../_utils/LocationService";
 
 import {IPollingCenterFeature} from "../_types/Location";
+import {perk} from "@/app/_utils/colors";
 import React from "react";
 
 interface LocationItemProps {
@@ -62,7 +63,7 @@ const PollingCenterItem: React.FC<LocationItemProps> = ({
 
             <TouchableOpacity style={styles.editButton} onPress={onEdit}>
                 <Text style={styles.editText}>Edit</Text>
-                <ChevronRight size={16} color="#3B82F6" />
+                <ChevronRight size={16} color={perk.ink} />
             </TouchableOpacity>
         </TouchableOpacity>
     );
@@ -71,18 +72,18 @@ const PollingCenterItem: React.FC<LocationItemProps> = ({
 const styles = StyleSheet.create({
     container: {
         flexDirection: "row",
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
         borderRadius: 12,
         marginHorizontal: 16,
         marginVertical: 8,
         padding: 16,
-        shadowColor: "#000",
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: 1},
         shadowOpacity: 0.05,
         shadowRadius: 2,
         elevation: 2,
         borderWidth: 1,
-        borderColor: "#F1F5F9",
+        borderColor: perk.surface,
     },
     leftContent: {
         marginRight: 12,
@@ -101,12 +102,12 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 16,
         fontWeight: "600",
-        color: "#1E293B",
+        color: perk.ink,
         marginBottom: 4,
     },
     address: {
         fontSize: 12,
-        color: "red",
+        color: perk.red,
         marginTop: 8,
     },
     detailsRow: {
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     },
     category: {
         fontSize: 12,
-        color: "#94A3B8",
+        color: perk.mute,
     },
     editButton: {
         flexDirection: "row",
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
     editText: {
         fontSize: 14,
         fontWeight: "500",
-        color: "#3B82F6",
+        color: perk.ink,
         marginRight: 4,
     },
 });
