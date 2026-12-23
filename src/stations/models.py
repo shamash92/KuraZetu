@@ -78,6 +78,18 @@ class PollingCenter(gis_models.Model):
         verbose_name_plural = "Polling Centers"
 
         unique_together = ("code", "ward", "name")
+        indexes = [
+            models.Index(
+                fields=["id"],
+                condition=models.Q(is_verified=False, pin_location__isnull=False),
+                name="pc_unverified_pinned_id_idx",
+            ),
+            models.Index(
+                fields=["ward", "id"],
+                condition=models.Q(is_verified=False, pin_location__isnull=False),
+                name="pc_unverified_ward_id_idx",
+            ),
+        ]
 
     code = models.CharField(max_length=8, editable=False)
     name = models.CharField(max_length=255)
@@ -212,6 +224,20 @@ class PollingCenterVerification(gis_models.Model):
 
         verbose_name = "Polling Center Verification"
         verbose_name_plural = "Polling Center Verifications"
+        indexes = [
+            models.Index(
+                fields=["polling_center", "is_upvote"],
+                name="pcv_center_upvote_idx",
+            ),
+            models.Index(
+                fields=["polling_center", "verified_by"],
+                name="pcv_center_user_idx",
+            ),
+            models.Index(
+                fields=["verified_by", "polling_center"],
+                name="pcv_user_center_idx",
+            ),
+        ]
 
     polling_center = models.ForeignKey(
         PollingCenter, on_delete=models.CASCADE, related_name="verifications"
