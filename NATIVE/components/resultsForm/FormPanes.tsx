@@ -4,7 +4,6 @@ import {VoteEntryPane} from "./entry/VoteEntryPane";
 import type {useVoteEntry} from "./entry/useVoteEntry";
 import {AgreementPane} from "./reading/AgreementPane";
 import {ChangedFormPane} from "./reading/ChangedFormPane";
-import {PhotoStepPane} from "./reading/PhotoStepPane";
 import {ReadingPane} from "./reading/ReadingPane";
 import {SameResultsPane} from "./reading/SameResultsPane";
 import type {useReadingFlow} from "./reading/useReadingFlow";
@@ -101,17 +100,8 @@ export function FormPanes({
             />
         );
     }
-    if (capture.tipStep !== null) {
-        return (
-            <CaptureTips
-                step={capture.tipStep}
-                onStepChange={capture.setTipStep}
-                onFinish={capture.finishTips}
-            />
-        );
-    }
-    if (readsPhoto && !capturedImage) {
-        return <PhotoStepPane formName={formName} onCapture={capture.showTips} />;
+    if (capture.tipsVisible || (readsPhoto && !capturedImage)) {
+        return <CaptureTips formName={formName} onStart={capture.openCamera} />;
     }
     if (readsPhoto && capturedImage) {
         if (reading.agreeing && step?.kind === "reading") {
