@@ -483,12 +483,13 @@ def test_a_photo_already_compared_is_not_compared_again(
 
 
 def test_the_model_gets_both_photos_and_no_figures():
-    body = comparing.request(reading.MODEL, jpeg(30, 40), jpeg(60, 80))
+    body = comparing.request(reading.MODEL, jpeg(40, 30), jpeg(60, 80))
 
     content = body["messages"][0]["content"]
     assert [part["type"] for part in content] == ["image", "text", "image", "text"]
-    assert content[1]["text"] == "Photograph A, taken earlier."
-    # The only numbers are the size of photograph B, for placing arrows.
+    assert (
+        content[1]["text"] == "Photograph A, taken earlier, 40 wide by 30 high pixels."
+    )
     assert content[3]["text"] == (
         "Photograph B, taken later, 60 wide by 80 high pixels.\n\n"
         "Compare the two photographs and fill in the reply."

@@ -199,7 +199,10 @@ def _read(check, client=None, clock=time.monotonic):
     started = clock()
     candidates = check.input["candidates"]
     text = reading.user_text(
-        check.input["form_number"], RACE_LABELS[check.race], candidates
+        check.input["form_number"],
+        RACE_LABELS[check.race],
+        candidates,
+        check.input["photograph"],
     )
     with check.model_copy.open("rb") as stored:
         copy = stored.read()

@@ -19,7 +19,7 @@ from django.conf import settings
 import anthropic
 from PIL import Image, ImageOps
 
-VERSION = "read-v1"
+VERSION = "read-v2"
 MODEL = settings.READING_MODEL
 FALLBACK_MODEL = settings.READING_FALLBACK_MODEL
 EFFORT = "medium"
@@ -27,7 +27,7 @@ MAX_TOKENS = 16000
 
 _FILES = Path(__file__).parent / "readings"
 SYSTEM = (_FILES / f"{VERSION}.txt").read_text()
-REPLY_FORMAT = json.loads((_FILES / f"{VERSION}.schema.json").read_text())
+REPLY_FORMAT = json.loads((_FILES / "read-v1.schema.json").read_text())
 
 # The largest image the model reads at full detail: 2576 px on the long
 # side and 4784 patches of 28 px. A larger image is shrunk by the provider.
@@ -195,7 +195,7 @@ def model_copy(photo):
     return buffer.getvalue(), size[0], size[1]
 
 
-def user_text(form_number, race_label, candidates):
+def user_text(form_number, race_label, candidates, photograph):
     listing = json.dumps(
         [
             {
@@ -208,6 +208,7 @@ def user_text(form_number, race_label, candidates):
         ensure_ascii=False,
     )
     return (
+        f"Photograph: {photograph['width']} wide by {photograph['height']} high pixels.\n"
         f"Form: {form_number} ({race_label} election).\n"
         f"Candidates on the ballot, in order:\n{listing}\n"
         "Read the photograph and fill in the reply."
