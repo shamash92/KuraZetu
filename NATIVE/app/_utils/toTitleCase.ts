@@ -17,3 +17,9 @@ export const toTitleCase = (text: string) =>
                 : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
         )
         .join("");
+
+/** A ward's name ending in "Ward", which some register names already do. */
+export const wardLabel = (ward: string) => {
+    const name = toTitleCase(ward.trim());
+    return name.endsWith(" Ward") ? name : `${name} Ward`;
+};
