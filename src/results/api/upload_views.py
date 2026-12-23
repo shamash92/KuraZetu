@@ -14,7 +14,16 @@ from results.location import MESSAGES, Fix
 from results.models import Aspirant, ResultUpload
 from results.qr import MESSAGES as QR_MESSAGES
 from results.races import race_from
-from results.uploads import UploadRefused, retake_request, submit_upload
+from results.review_models import STRIKE_LIMIT
+from results.uploads import (
+    UploadRefused,
+    move_to_printed_stream,
+    printed_stream,
+    retake_request,
+    retire_contradicted,
+    strikes_of,
+    submit_upload,
+)
 
 REFUSAL_STATUS = {
     "station_not_found": status.HTTP_404_NOT_FOUND,
@@ -23,7 +32,28 @@ REFUSAL_STATUS = {
     "key_used": status.HTTP_409_CONFLICT,
     "already_uploaded": status.HTTP_409_CONFLICT,
     "check_running": status.HTTP_409_CONFLICT,
+    "suspended": status.HTTP_403_FORBIDDEN,
 }
+
+CONTRADICTED_MESSAGE = (
+    "Your photograph shows the same form as the result already recorded, but "
+    "the figures you typed are different. Check your entry."
+)
+
+
+def strike_warning(strikes):
+    """What the uploader is told with each strike. Never names fraud."""
+    if strikes >= STRIKE_LIMIT:
+        return (
+            f"Warning {strikes} of {STRIKE_LIMIT}. You cannot upload until our "
+            "team has reviewed your account."
+        )
+    left = STRIKE_LIMIT - strikes
+    return (
+        f"Warning {strikes} of {STRIKE_LIMIT}. You have {left} "
+        f"attempt{'s' if left != 1 else ''} left. After a third, you will not be "
+        "able to upload until our team has reviewed your account."
+    )
 
 
 class UploadRequestSerializer(serializers.Serializer):
@@ -104,6 +134,16 @@ class ResultUploadView(APIView):
                 "countable": upload.countable,
                 "location_message": MESSAGES.get(upload.location_grade),
                 "qr_message": QR_MESSAGES.get(upload.server_qr_result),
+                "move_to": _move_to(upload),
+                "contradicted": upload.contradicted,
+                "contradicted_message": (
+                    CONTRADICTED_MESSAGE if upload.contradicted else None
+                ),
+                "strike_warning": (
+                    strike_warning(strikes_of(request.user))
+                    if upload.contradicted
+                    else None
+                ),
             },
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
@@ -127,6 +167,51 @@ class ResultUploadView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
         return Response(own_upload(request, current))
+
+
+def _move_to(upload):
+    """The printed stream the uploader may file the form under, if any."""
+    station = printed_stream(upload)
+    if station is None:
+        return None
+    return {"station": station.code, "stream": station.stream_number}
+
+
+class MoveView(APIView):
+    """File an upload under the stream its QR code names, once the uploader
+    agrees."""
+
+    authentication_classes = NATIVE_AUTHENTICATION
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, upload_id):
+        try:
+            moved = move_to_printed_stream(request.user, upload_id)
+        except UploadRefused as refused:
+            return Response(
+                {"code": refused.code, "error": refused.message},
+                status=REFUSAL_STATUS.get(refused.code, status.HTTP_400_BAD_REQUEST),
+            )
+        return Response(
+            {"id": str(moved.id), "station": moved.polling_station.code},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class EnterAgainView(APIView):
+    """Withdraw a contradicted entry so its uploader can enter the figures
+    again. Left alone, it waits for a reviewer."""
+
+    authentication_classes = NATIVE_AUTHENTICATION
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, upload_id):
+        if not retire_contradicted(request.user, upload_id):
+            return Response(
+                {"code": "not_found", "error": "No such upload."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def own_upload(request, upload):

@@ -12,6 +12,8 @@ import {
     UploadOutcome,
     newUploadKey,
     submitAgreement,
+    enterAgain,
+    moveToPrintedStream,
     uploadResultsForm,
 } from "@/components/resultsForm/upload/uploadResultsForm";
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
@@ -84,10 +86,54 @@ export function AddFormModal({
     };
 
     const tell = (outcome: UploadOutcome) => {
-        if (outcome.kind === "stored") {
-            if (stationId) {
-                void invalidateStationLevelResults(queryClient, stationId, level);
-            }
+        if (outcome.kind === "stored" && stationId) {
+            void invalidateStationLevelResults(queryClient, stationId, level);
+        }
+        if (outcome.kind === "stored" && outcome.contradicted && userToken) {
+            const {uploadId, message, warning} = outcome.contradicted;
+            const startAgain = async () => {
+                const withdrawn = await enterAgain(userToken, uploadId);
+                if (withdrawn && stationId) {
+                    void invalidateStationLevelResults(queryClient, stationId, level);
+                }
+                Alert.alert(
+                    withdrawn ? "Ready to enter again" : "Not sent",
+                    withdrawn
+                        ? "Take the photo again and type the figures."
+                        : "Check your connection and try again.",
+                );
+            };
+            Alert.alert(
+                "Check your entry",
+                `${message} It will not count unless a reviewer reads the same figures.\n\n${warning}`,
+                [
+                    {text: "Enter again", onPress: () => void startAgain()},
+                    {text: "Leave it for a reviewer", style: "cancel"},
+                ],
+            );
+            onClose();
+        } else if (outcome.kind === "stored" && outcome.moveTo && userToken) {
+            const {uploadId, stream} = outcome.moveTo;
+            const move = async () => {
+                const error = await moveToPrintedStream(userToken, uploadId);
+                if (!error && stationId) {
+                    void invalidateStationLevelResults(queryClient, stationId, level);
+                }
+                Alert.alert(
+                    error ? "Not moved" : "Moved",
+                    error ?? `Your form is filed under Stream ${stream}.`,
+                );
+            };
+            Alert.alert(
+                "Uploaded, but it cannot count",
+                `The QR code on this form is for Stream ${stream} at this centre, so it cannot count here.`,
+                [
+                    {text: "Not now", style: "cancel"},
+                    {text: `File under Stream ${stream}`, onPress: () => void move()},
+                ],
+            );
+            onClose();
+        } else if (outcome.kind === "stored") {
             Alert.alert(
                 outcome.countable ? "Uploaded" : "Uploaded, but it cannot count",
                 outcome.message ?? "Your results form was uploaded.",

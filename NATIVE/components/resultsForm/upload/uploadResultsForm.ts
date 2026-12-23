@@ -27,10 +27,56 @@ interface ResultsFormUpload {
 
 export type UploadOutcome =
     /** `message` says why the upload cannot support a result, when it cannot. */
-    | {kind: "stored"; countable: boolean; message: string | null}
+    | {
+          kind: "stored";
+          countable: boolean;
+          message: string | null;
+          contradicted?: Contradicted;
+          /** The stream the form's QR code names, at the same centre. */
+          moveTo?: {uploadId: string; stream: number};
+      }
     | {kind: "refused"; message: string}
     | {kind: "signed_out"}
     | {kind: "failed"};
+
+/** The photo shows the same sheet as an earlier upload, but the figures typed differ. */
+export interface Contradicted {
+    uploadId: string;
+    message: string;
+    /** How many attempts are left before the account cannot upload. */
+    warning: string;
+}
+
+/** File an upload under the stream its QR code names. */
+export async function moveToPrintedStream(token: string, uploadId: string): Promise<string | null> {
+    try {
+        const response = await fetch(`${apiBaseURL}/api/results/uploads/${uploadId}/move/`, {
+            method: "POST",
+            headers: {Accept: "application/json", Authorization: `Bearer ${token}`},
+        });
+        if (response.ok) return null;
+        const data = await response.json().catch(() => null);
+        return data?.error ?? "The form could not be moved.";
+    } catch {
+        return "Check your connection and try again.";
+    }
+}
+
+/** Withdraw a contradicted upload so its figures can be entered again. */
+export async function enterAgain(token: string, uploadId: string): Promise<boolean> {
+    try {
+        const response = await fetch(
+            `${apiBaseURL}/api/results/uploads/${uploadId}/enter-again/`,
+            {
+                method: "POST",
+                headers: {Accept: "application/json", Authorization: `Bearer ${token}`},
+            },
+        );
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
 
 export async function uploadResultsForm(upload: ResultsFormUpload): Promise<UploadOutcome> {
     const photo = upload.checkId ? null : await fitPhoto(upload.image);
@@ -67,6 +113,10 @@ export async function uploadResultsForm(upload: ResultsFormUpload): Promise<Uplo
                 kind: "stored",
                 countable: data?.countable === true,
                 message: data?.location_message ?? null,
+                moveTo: data?.move_to ? {uploadId: data.id, stream: data.move_to.stream} : undefined,
+                contradicted: data?.contradicted
+                    ? {uploadId: data.id, message: data.contradicted_message, warning: data.strike_warning}
+                    : undefined,
             };
         }
         return {kind: "refused", message: data?.error ?? "The upload was refused."};

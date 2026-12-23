@@ -18,6 +18,7 @@ from results.models import (
     Review,
     ReviewerGrant,
     ReviewItem,
+    Strike,
 )
 from results.qr import COUNTS as QR_COUNTS
 from results.qr import FORM_SERIES
@@ -280,8 +281,26 @@ def store_reading(reviewer, item, votes, rejected, disputed, checklist):
         disputed_votes=disputed,
         checklist=checklist,
     )
+    if (review.votes, rejected, disputed) == (
+        upload.votes,
+        upload.rejected_votes,
+        upload.disputed_votes,
+    ):
+        _release_contradicted(upload, reviewer)
     confirmation.refresh(upload.polling_station, upload.race)
     return review
+
+
+def _release_contradicted(upload, reviewer):
+    """A reviewer read the figures its uploader typed: a held upload counts
+    again and its strike is removed."""
+    released = ResultUpload.objects.filter(
+        pk=upload.pk, contradicted=True, is_current=True
+    ).update(contradicted=False)
+    if released:
+        Strike.objects.filter(upload=upload, removed_at__isnull=True).update(
+            removed_at=timezone.now(), removed_by=reviewer
+        )
 
 
 def mark_unreadable(reviewer, item, part):

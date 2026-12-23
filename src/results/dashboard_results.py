@@ -112,6 +112,7 @@ def countable_uploads(stations, race):
         location_grade__in=COUNTABLE,
         server_qr_result__in=QR_COUNTS,
         review_excluded=False,
+        contradicted=False,
     )
 
 
