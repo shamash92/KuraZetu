@@ -37,26 +37,26 @@ export default function TabLayout() {
             >
                 <NativeTabs.Trigger name="index">
                     <NativeTabs.Trigger.Icon
-                        sf={{default: "chart.bar.xaxis", selected: "chart.bar.xaxis"}}
-                        md="bar_chart"
+                        sf={{default: "house", selected: "house.fill"}}
+                        md="home"
                     />
-                    <NativeTabs.Trigger.Label>Dashboard</NativeTabs.Trigger.Label>
-                </NativeTabs.Trigger>
-
-                <NativeTabs.Trigger name="pollingCentersEdit">
-                    <NativeTabs.Trigger.Icon
-                        sf={{default: "person", selected: "person.fill"}}
-                        md="person"
-                    />
-                    <NativeTabs.Trigger.Label>Verify</NativeTabs.Trigger.Label>
+                    <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
 
                 <NativeTabs.Trigger name="communityNotes">
                     <NativeTabs.Trigger.Icon
-                        sf={{default: "chart.xyaxis.line", selected: "chart.xyaxis.line"}}
-                        md="query_stats"
+                        sf={{default: "person.2", selected: "person.2.fill"}}
+                        md="groups"
                     />
-                    <NativeTabs.Trigger.Label>Stations</NativeTabs.Trigger.Label>
+                    <NativeTabs.Trigger.Label>Agents</NativeTabs.Trigger.Label>
+                </NativeTabs.Trigger>
+
+                <NativeTabs.Trigger name="pollingCentersEdit">
+                    <NativeTabs.Trigger.Icon
+                        sf={{default: "checkmark.circle", selected: "checkmark.circle.fill"}}
+                        md="check_circle"
+                    />
+                    <NativeTabs.Trigger.Label>Verify</NativeTabs.Trigger.Label>
                 </NativeTabs.Trigger>
 
                 <NativeTabs.Trigger name="settings/index">
