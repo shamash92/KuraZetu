@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
+from django.test import Client
 from django.urls import reverse
 
 import pytest
@@ -92,6 +93,36 @@ class TestBrandAssets:
 
         assert 'rel="icon"' in content
         assert "static/images/logo/apple-touch-icon.png" in content
+
+
+def test_a_second_login_post_lands_where_the_first_one_did():
+    user = User.objects.create_user(
+        phone_number="+254700000001", password="test-password-only"
+    )
+    user.is_phone_verified = True
+    user.save(update_fields=("is_phone_verified",))
+    client = Client(enforce_csrf_checks=True)
+    client.get(reverse("login"))
+    form = {
+        "phone_number": "+254700000001",
+        "password": "test-password-only",
+        "csrfmiddlewaretoken": client.cookies["csrftoken"].value,
+    }
+
+    first = client.post(reverse("login"), form)
+    second = client.post(reverse("login"), form)
+
+    assert first.status_code == second.status_code == 302
+    assert second["Location"] == first["Location"]
+
+
+def test_a_stale_form_links_back_to_itself():
+    response = Client(enforce_csrf_checks=True).post(reverse("delete_account_confirm"))
+
+    assert response.status_code == 403
+    assert f'<a href="{reverse("delete_account_confirm")}">Try again</a>' in (
+        response.content.decode()
+    )
 
 
 def test_an_unknown_address_shows_our_page_with_a_way_home(client):

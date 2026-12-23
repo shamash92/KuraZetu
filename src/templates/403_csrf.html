@@ -1,0 +1,6 @@
+{% extends "errors/base.html" %}
+
+{% block error_title %}This page is out of date{% endblock %}
+{% block error_heading %}This page is out of date{% endblock %}
+{% block error_message %}The form was not sent. This happens when the page has been open for a long time, or when you log in or out in another tab. If it keeps happening, allow cookies for this site.{% endblock %}
+{% block error_action %}<a href="{{ form_url }}">Try again</a>{% endblock %}
