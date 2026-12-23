@@ -1,169 +1,194 @@
-import {
-    TriangleAlert as AlertTriangle,
-    File as FileEdit,
-    Map,
-    MapPin,
-} from "lucide-react-native";
-import {ScrollView, StyleSheet, Text, TouchableOpacity, View} from "react-native";
+import {ArrowRight} from "lucide-react-native";
+import {Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
+import {SafeAreaView} from "react-native-safe-area-context";
+import Svg, {Circle, Path} from "react-native-svg";
 
 import {useRouter} from "expo-router";
+
+import {perk} from "@/app/_utils/colors";
+
+const UNAVAILABLE_TASKS = [
+    {
+        title: "Map missing centres",
+        description: "Centres in your ward with no pin.",
+    },
+    {
+        title: "Update centre info",
+        description: "Stream counts and registered voter figures.",
+    },
+    {
+        title: "Report a missing station",
+        description: "A station that exists on the ground but is not listed.",
+    },
+];
 
 export default function PollingCentersLanding() {
     const router = useRouter();
 
     return (
-        <View style={styles.container}>
-            <View style={styles.header}>
-                <Text style={styles.title}>Verify Polling Centers </Text>
-                <Text style={styles.subtitle}>Help improve election data accuracy</Text>
-            </View>
+        <SafeAreaView style={styles.screen} edges={["top"]}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+            >
+                <Text accessibilityRole="header" style={styles.title}>
+                    Verify polling centres
+                </Text>
 
-            <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-                <TouchableOpacity
-                    style={[styles.card, {backgroundColor: "#EFF6FF"}]}
+                <Pressable
+                    style={({pressed}) => [styles.lead, pressed && styles.leadPressed]}
                     onPress={() =>
                         router.navigate(
                             "/(tabs)/pollingCentersEdit/PollingCentersNearMe",
                         )
                     }
+                    accessibilityRole="button"
+                    accessibilityLabel="Start checking centres near me"
                 >
-                    <View style={[styles.iconContainer, {backgroundColor: "#DBEAFE"}]}>
-                        <MapPin size={24} color="#3B82F6" />
-                    </View>
-                    <Text style={styles.cardTitle}>Update Centers Near Me</Text>
-                    <Text style={styles.cardDescription}>
-                        Verify and update polling center locations around your current
-                        position
+                    <MapDrawing />
+                    <Text style={styles.leadTitle}>Centres near me</Text>
+                    <Text style={styles.leadDescription}>
+                        Check that the pins around you are in the right place.
                     </Text>
-                    <View style={[styles.badge, {backgroundColor: "#BFDBFE"}]}>
-                        <Text style={[styles.badgeText, {color: "#1D4ED8"}]}>
-                            High Priority
-                        </Text>
+                    <View style={styles.start}>
+                        <Text style={styles.startText}>Start</Text>
+                        <ArrowRight size={17} color={perk.limeInk} strokeWidth={2.6} />
                     </View>
-                </TouchableOpacity>
+                </Pressable>
 
-                <TouchableOpacity
-                    style={[styles.card, {backgroundColor: "#F0FDF4"}]}
-                    onPress={() => router.push("/locations")}
-                >
-                    <View style={[styles.iconContainer, {backgroundColor: "#DCFCE7"}]}>
-                        <Map size={24} color="#22C55E" />
+                <Text accessibilityRole="header" style={styles.groupTitle}>
+                    Not available in the app
+                </Text>
+                {UNAVAILABLE_TASKS.map((task) => (
+                    <View key={task.title} style={styles.task}>
+                        <Text style={styles.taskTitle}>{task.title}</Text>
+                        <Text style={styles.taskDescription}>{task.description}</Text>
                     </View>
-                    <Text style={styles.cardTitle}>Map Missing Centers</Text>
-                    <Text style={styles.cardDescription}>
-                        Add locations for polling centers without pins in your ward
-                    </Text>
-                    <View style={[styles.badge, {backgroundColor: "#BBF7D0"}]}>
-                        <Text style={[styles.badgeText, {color: "#15803D"}]}>
-                            Ward Focus
-                        </Text>
-                    </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={[styles.card, {backgroundColor: "#FEF3C7"}]}
-                    onPress={() => router.push("/locations")}
-                >
-                    <View style={[styles.iconContainer, {backgroundColor: "#FDE68A"}]}>
-                        <FileEdit size={24} color="#D97706" />
-                    </View>
-                    <Text style={styles.cardTitle}>Update Center Info</Text>
-                    <Text style={styles.cardDescription}>
-                        Edit details like number of streams and registered voters
-                    </Text>
-                    <View style={[styles.badge, {backgroundColor: "#FCD34D"}]}>
-                        <Text style={[styles.badgeText, {color: "#92400E"}]}>
-                            Data Update
-                        </Text>
-                    </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                    style={[styles.card, {backgroundColor: "#FEE2E2"}]}
-                    onPress={() => router.push("/locations")}
-                >
-                    <View style={[styles.iconContainer, {backgroundColor: "#FECACA"}]}>
-                        <AlertTriangle size={24} color="#DC2626" />
-                    </View>
-                    <Text style={styles.cardTitle}>Report Missing Station</Text>
-                    <Text style={styles.cardDescription}>
-                        Report polling stations that are missing from the system
-                    </Text>
-                    <View style={[styles.badge, {backgroundColor: "#FCA5A5"}]}>
-                        <Text style={[styles.badgeText, {color: "#991B1B"}]}>
-                            Report Issue
-                        </Text>
-                    </View>
-                </TouchableOpacity>
+                ))}
             </ScrollView>
-        </View>
+        </SafeAreaView>
+    );
+}
+
+/** A pin standing on a folded map, drawn behind the lead task. */
+function MapDrawing() {
+    return (
+        <Svg
+            style={styles.drawing}
+            width={190}
+            height={142}
+            viewBox="0 0 120 90"
+            fill="none"
+            stroke={perk.lime}
+            strokeWidth={1.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            accessible={false}
+        >
+            <Path d="M8 74 L36 62 L64 74 L92 60 L116 70" />
+            <Path d="M8 74 L8 46 L36 34 L36 62" />
+            <Path d="M36 34 L64 46 L64 74" />
+            <Path d="M64 46 L92 32 L92 60" />
+            <Circle cx={52} cy={26} r={8} />
+            <Path d="M52 34 L52 48" />
+            <Circle cx={52} cy={26} r={2.6} fill={perk.lime} />
+        </Svg>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
-        backgroundColor: "#FFFFFF",
-    },
-    header: {
-        paddingTop: 60,
-        paddingHorizontal: 24,
-        paddingBottom: 24,
-        backgroundColor: "#FFFFFF",
-    },
-    title: {
-        fontSize: 28,
-        fontWeight: "700",
-        color: "#1E293B",
-        marginBottom: 8,
-    },
-    subtitle: {
-        fontSize: 16,
-        color: "#64748B",
-        fontWeight: "500",
+        backgroundColor: perk.card,
     },
     content: {
-        flex: 1,
-        padding: 16,
+        paddingTop: 20,
+        // Clears the floating tab bar.
+        paddingBottom: 132,
     },
-    card: {
-        padding: 20,
-        borderRadius: 16,
-        marginBottom: 16,
-        shadowColor: "#000",
-        shadowOffset: {width: 0, height: 2},
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-        elevation: 2,
+    title: {
+        fontFamily: "PublicSans-ExtraBold",
+        fontSize: 34,
+        lineHeight: 38,
+        letterSpacing: -1,
+        color: perk.ink,
+        paddingHorizontal: 20,
+        paddingBottom: 20,
     },
-    iconContainer: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
+    lead: {
+        backgroundColor: perk.ink,
+        paddingHorizontal: 20,
+        paddingTop: 150,
+        paddingBottom: 24,
+        overflow: "hidden",
+    },
+    leadPressed: {
+        backgroundColor: perk.inkSoft,
+    },
+    drawing: {
+        position: "absolute",
+        top: 20,
+        right: 12,
+        opacity: 0.7,
+    },
+    leadTitle: {
+        fontFamily: "PublicSans-ExtraBold",
+        fontSize: 28,
+        lineHeight: 33,
+        letterSpacing: -0.8,
+        color: perk.paper,
+    },
+    leadDescription: {
+        marginTop: 6,
+        maxWidth: 280,
+        fontSize: 16,
+        lineHeight: 22,
+        color: perk.mute2,
+    },
+    start: {
+        flexDirection: "row",
         alignItems: "center",
-        justifyContent: "center",
-        marginBottom: 16,
-    },
-    cardTitle: {
-        fontSize: 18,
-        fontWeight: "600",
-        color: "#1E293B",
-        marginBottom: 8,
-    },
-    cardDescription: {
-        fontSize: 14,
-        color: "#64748B",
-        lineHeight: 20,
-        marginBottom: 16,
-    },
-    badge: {
         alignSelf: "flex-start",
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderRadius: 20,
+        gap: 8,
+        minHeight: 48,
+        marginTop: 20,
+        paddingHorizontal: 22,
+        borderRadius: 24,
+        backgroundColor: perk.lime,
     },
-    badgeText: {
-        fontSize: 12,
-        fontWeight: "600",
+    startText: {
+        fontSize: 16,
+        fontWeight: "800",
+        letterSpacing: -0.2,
+        color: perk.limeInk,
+    },
+    groupTitle: {
+        fontFamily: "PublicSans-ExtraBold",
+        fontSize: 20,
+        lineHeight: 26,
+        letterSpacing: -0.4,
+        color: perk.ink,
+        paddingHorizontal: 20,
+        paddingTop: 28,
+        paddingBottom: 10,
+    },
+    task: {
+        paddingHorizontal: 20,
+        paddingVertical: 14,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: perk.rule16,
+    },
+    taskTitle: {
+        fontSize: 16,
+        lineHeight: 21,
+        fontWeight: "700",
+        letterSpacing: -0.15,
+        color: perk.mute,
+    },
+    taskDescription: {
+        marginTop: 2,
+        fontSize: 14,
+        lineHeight: 19,
+        color: perk.mute,
     },
 });
