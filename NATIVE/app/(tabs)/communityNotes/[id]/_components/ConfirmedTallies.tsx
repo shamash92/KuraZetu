@@ -1,8 +1,9 @@
 import {StyleSheet, Text, View} from "react-native";
+import {Check} from "lucide-react-native";
 import React from "react";
 
+import {CandidateVotes} from "./CandidateVotes";
 import {IPollingStationResult} from "@/app/types";
-import {ResultsTable} from "./ResultsTable";
 import {VoteSummary} from "./VoteSummary";
 import {perk} from "@/app/_utils/colors";
 
@@ -51,15 +52,23 @@ export function ConfirmedTallies({
             ) : null}
             {[...tallies, ...tagged].map((tally, index) => (
                 <View key={index} style={styles.tally}>
-                    <ResultsTable
-                        results={tally.data}
-                        title={
-                            index < tallies.length
-                                ? `Supported by ${tally.supports}`
-                                : tally.supports
-                        }
-                        confirmed={index < tallies.length}
-                    />
+                    {index < tallies.length ? (
+                        <View style={styles.confirmed}>
+                            <View style={styles.badge}>
+                                <Check size={14} color={perk.limeInk} strokeWidth={3} />
+                            </View>
+                            <Text style={styles.confirmedText}>
+                                Supported by {tally.supports}
+                            </Text>
+                        </View>
+                    ) : (
+                        <View style={styles.caution}>
+                            <Text style={styles.cautionText}>
+                                {tally.supports.replace(". ", ".\n")}
+                            </Text>
+                        </View>
+                    )}
+                    <CandidateVotes results={tally.data} />
                     <VoteSummary
                         totalValidVotes={tally.data.reduce(
                             (sum, row) => sum + row.votes,
@@ -67,7 +76,6 @@ export function ConfirmedTallies({
                         )}
                         rejectedVotes={tally.rejected_votes}
                         disputedVotes={tally.disputed_votes}
-                        rejectedObjectedTo={0}
                         registeredVoters={registeredVoters}
                     />
                 </View>
@@ -78,17 +86,51 @@ export function ConfirmedTallies({
 
 const styles = StyleSheet.create({
     wrapper: {
-        paddingHorizontal: 8,
-        paddingTop: 8,
+        paddingHorizontal: 20,
+        paddingTop: 10,
     },
     note: {
-        marginHorizontal: 12,
-        marginBottom: 8,
+        marginBottom: 16,
         fontSize: 15,
         lineHeight: 21,
         color: perk.ink,
     },
     tally: {
-        marginBottom: 24,
+        gap: 20,
+        marginBottom: 40,
+    },
+    confirmed: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+    },
+    badge: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: perk.lime,
+    },
+    confirmedText: {
+        flexShrink: 1,
+        fontSize: 16,
+        lineHeight: 22,
+        fontWeight: "700",
+        color: perk.ink,
+    },
+    caution: {
+        borderRadius: 14,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+        backgroundColor: `${perk.yellow}66`,
+    },
+    cautionText: {
+        textAlign: "center",
+        fontSize: 14,
+        lineHeight: 19,
+        fontWeight: "600",
+        color: perk.ink,
     },
 });

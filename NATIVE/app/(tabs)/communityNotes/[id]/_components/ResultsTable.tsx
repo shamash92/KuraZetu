@@ -1,6 +1,5 @@
 import {StyleSheet, Text, View} from "react-native";
 
-import {Check} from "lucide-react-native";
 import {IPollingStationResult} from "@/app/types";
 import React from "react";
 import {perk} from "@/app/_utils/colors";
@@ -8,12 +7,9 @@ import {perk} from "@/app/_utils/colors";
 export function ResultsTable({
     results,
     title = "Election Results",
-    confirmed = false,
 }: {
     results: IPollingStationResult[];
     title?: string;
-    /** Marks the title with a check, for a tally that is confirmed. */
-    confirmed?: boolean;
 }) {
     const sortedCandidates = [...results].sort((a, b) => b.votes - a.votes);
     const totalVotes = results.reduce((sum, candidate) => sum + candidate.votes, 0);
@@ -21,11 +17,6 @@ export function ResultsTable({
     return (
         <View style={styles.wrapper}>
             <View style={styles.titleRow}>
-                {confirmed ? (
-                    <View style={styles.badge}>
-                        <Check size={14} color={perk.limeInk} strokeWidth={3} />
-                    </View>
-                ) : null}
                 <Text style={styles.title} accessibilityRole="header">
                     {title}
                 </Text>
@@ -114,14 +105,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingTop: 12,
         paddingBottom: 10,
-    },
-    badge: {
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: perk.lime,
     },
     title: {
         flexShrink: 1,
