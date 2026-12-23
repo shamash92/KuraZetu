@@ -591,3 +591,25 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True
 CELERY_TASK_TRACK_STARTED = True
+
+# Shared cache across web and Celery workers. Separate from the Celery Redis
+# instance so cache entries can evict under memory pressure without dropping
+# queued jobs. Blank falls back to per-process LocMemCache for local dev.
+REDIS_CACHE_URL = config("REDIS_CACHE_URL", default="")
+if REDIS_CACHE_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_CACHE_URL,
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
+
+RESULTS_TALLY_CACHE_TIMEOUT = config(
+    "RESULTS_TALLY_CACHE_TIMEOUT", default=30, cast=int
+)

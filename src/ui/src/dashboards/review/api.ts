@@ -1,4 +1,4 @@
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 
 const REVIEW_API = "/api/results/review/";
 
@@ -105,6 +105,22 @@ export const RACE_NAMES: Record<string, string> = {
     mca: "Member of the County Assembly",
 };
 
+export type Alert = {
+    id: number;
+    kind: string;
+    level: "soft" | "confirmed" | "";
+    text: string;
+    at: string;
+    withdrawn: boolean;
+};
+
+/** The alerts this account can read, newest first, confirmed above soft. */
+export async function fetchAlerts(): Promise<Alert[]> {
+    const response = await fetch("/api/results/notifications/", {credentials: "same-origin", cache: "no-store"});
+    if (!response.ok) throw new Error("Alerts could not be loaded.");
+    return response.json();
+}
+
 export class RequestError extends Error {
     constructor(message: string, readonly status: number) {
         super(message);
@@ -123,7 +139,7 @@ export async function reviewRequest<T>(
         headers: {
             Accept: "application/json",
             ...(body ? {"Content-Type": "application/json"} : {}),
-            ...(method !== "GET" ? {"X-CSRFToken": cookie.load("csrftoken") ?? ""} : {}),
+            ...(method !== "GET" ? {"X-CSRFToken": getCsrfToken()} : {}),
         },
         ...(body ? {body: JSON.stringify(body)} : {}),
     });

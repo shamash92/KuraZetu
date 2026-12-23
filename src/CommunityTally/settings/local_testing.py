@@ -38,3 +38,10 @@ IS_TESTING = True
 
 # Tests never send real SMS, even if a developer has opted into it locally.
 OTP_SMS_BACKEND = "fake"
+
+# Keep unit tests offline and isolated from any local Redis cache.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+    }
+}

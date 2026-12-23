@@ -1,4 +1,3 @@
-import {Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip} from "recharts";
 import {
     ICountyPresResults,
     IPollingCenterCandidateResults,
@@ -10,7 +9,7 @@ import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 
 import NoResultsComponent from "./components/noResults";
-import PollingCandidateResults from "./components/pollingCandidateResults";
+import CandidateResultsTable from "./components/candidateResultsTable";
 import PollingStationCandidatePieChart from "./components/pollingStationCandidatePieChart";
 import {useUser} from "../../authContext";
 import {countyResultsUrl} from "../../api/apiUrls";
@@ -111,9 +110,9 @@ function CountyResults() {
             </div>
             {/* Tab Content */}
             <div className="mb-6">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    {/* Left side: List of candidates */}
-                    <div>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[3fr_2fr]">
+                    {/* Left side: Table of candidates */}
+                    <div className="min-w-0">
                         <h3 className="mb-3 font-semibold">Candidates</h3>
 
                         <div className="space-y-3">
@@ -133,15 +132,13 @@ function CountyResults() {
                                     </button>
                                 </div>
                             ) : hasResults ? (
-                                results.map((candidate) => (
-                                    <PollingCandidateResults
-                                        key={candidate.fullName}
-                                        candidate={candidate}
-                                        streamsNumber={
-                                            candidate.county_polling_stations_count
-                                        }
-                                    />
-                                ))
+                                <CandidateResultsTable
+                                    candidates={results.map((candidate) => ({
+                                        ...candidate,
+                                        allStreams:
+                                            candidate.county_polling_stations_count,
+                                    }))}
+                                />
                             ) : (
                                 <NoResultsComponent />
                             )}

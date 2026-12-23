@@ -16,10 +16,7 @@ jest.mock("./Map", () => ({
 let mockSignedIn = true;
 jest.mock("../authContext", () => ({useAuth: () => mockSignedIn}));
 
-jest.mock("react-cookies", () => ({
-    __esModule: true,
-    default: {load: () => "test-csrf-token"},
-}));
+document.cookie = "csrftoken=test-csrf-token";
 
 const mockToastError = jest.fn();
 jest.mock("sonner", () => ({

@@ -71,6 +71,15 @@ class Aspirant(models.Model):
     class Meta:
         verbose_name = "Aspirant"
         verbose_name_plural = "Aspirants"
+        indexes = [
+            models.Index(
+                fields=["level", "county"], name="results_asp_level_county_idx"
+            ),
+            models.Index(
+                fields=["level", "constituency"], name="results_asp_level_const_idx"
+            ),
+            models.Index(fields=["level", "ward"], name="results_asp_level_ward_idx"),
+        ]
 
     LEVEL_CHOICES = [
         ("president", _("President")),
@@ -443,6 +452,13 @@ class ResultUpload(models.Model):
                 name="one_current_upload_per_account_station_race",
             ),
         ]
+        indexes = [
+            models.Index(
+                fields=["polling_station", "race", "created_at"],
+                condition=models.Q(is_current=True),
+                name="results_upload_curr_st_idx",
+            ),
+        ]
 
     RACE_CHOICES = Aspirant.LEVEL_CHOICES
 
@@ -717,6 +733,9 @@ from results.dashboard_models import (  # noqa: E402, F401
 from results.review_models import (  # noqa: E402, F401
     AgentInvitation,
     ApprovedAgent,
+    Notification,
+    NotificationPreference,
+    NotificationSwitch,
     PartyRepresentative,
     RefusedAgentNumber,
     Review,

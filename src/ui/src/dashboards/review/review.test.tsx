@@ -32,11 +32,8 @@ function serve(routes: Record<string, unknown>) {
             return Promise.resolve({ok: true, status: 204, json: () => Promise.resolve(null)});
         }
         const path = url.replace("/api/results/review/", "");
-        return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: () => Promise.resolve(routes[path]),
-        });
+        const body = url === "/api/results/notifications/" ? [] : routes[path];
+        return Promise.resolve({ok: true, status: 200, json: () => Promise.resolve(body)});
     }) as unknown as typeof fetch;
 }
 
@@ -98,7 +95,14 @@ test("reviewers see queue figures and their own count, but no reasons", async ()
 
 test("a reviewer reads a photo blind and submits only once every answer is given", async () => {
     serve({
-        "": {grant: "approved", party: null, may_review: true, staff: false, counts: {priority: 1, other: 0}, holding: null},
+        "": {
+            grant: "approved",
+            party: null,
+            may_review: true,
+            staff: false,
+            counts: {priority: 1, other: 0},
+            holding: null,
+        },
         "next/": ITEM,
     });
     render(<ReviewDashboard />);

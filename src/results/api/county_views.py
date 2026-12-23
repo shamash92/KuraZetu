@@ -1,6 +1,3 @@
-from django.core.cache import cache
-from django.db.models import Count, Sum
-
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -8,9 +5,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.authentication import WEB_AND_NATIVE_AUTHENTICATION
-from results.models import Aspirant
-from results.races import race_from
-from stations.models import PollingStation
+from results.races import area_results_cache_key, race_from
+from results.tally import aggregate_race_tally, cached_tally
+from stations.models import Constituency, PollingCenter, Ward
 
 
 class CountyTotalResultsAPIView(APIView):
@@ -35,19 +32,36 @@ class CountyTotalResultsAPIView(APIView):
         # A national race is counted across the user's county here.
         scope = "county" if race.scope == "national" else race.scope
 
-        if request.user.polling_center is None:
+        user = request.user
+        if user.polling_center_id is None:
             raise PermissionDenied("Register a polling centre to see area results.")
-        user_ward = request.user.polling_center.ward
+        center = None
+        if (
+            user._meta.get_field("polling_center").is_cached(user)
+            and user.polling_center is not None
+            and PollingCenter.ward.is_cached(user.polling_center)
+            and Ward.constituency.is_cached(user.polling_center.ward)
+            and Constituency.county.is_cached(user.polling_center.ward.constituency)
+        ):
+            center = user.polling_center
+        else:
+            center = (
+                PollingCenter.objects.select_related("ward__constituency__county")
+                .filter(pk=user.polling_center_id)
+                .first()
+            )
+        if center is None:
+            raise PermissionDenied("Register a polling centre to see area results.")
+        user_ward = center.ward
         user_constituency = user_ward.constituency
         user_county = user_constituency.county
 
-        county_code = user_county.number
+        area = {"ward": user_ward, "constituency": user_constituency}.get(
+            scope, user_county
+        )
+        cache_key = area_results_cache_key(scope, area.pk, race.key)
 
-        cache_key = f"county_{county_code}_{race.key}_candidate_results"
-
-        candidate_results = cache.get(cache_key)
-
-        if candidate_results is None:
+        def build_results():
             if scope == "ward":
                 station_filter = {"polling_center__ward": user_ward}
                 results_filter = {"polling_station__polling_center__ward": user_ward}
@@ -70,64 +84,26 @@ class CountyTotalResultsAPIView(APIView):
                     )
                 }
 
-            county_polling_stations_count = PollingStation.objects.filter(
-                **station_filter
-            ).count()
-
-            # Group in the database rather than walking every aspirant at this
-            # level nationally. Only candidates with results appear, which is
-            # what the previous per-aspirant loop arrived at by skipping the
-            # rest after it had already queried for them.
-            totals = (
-                results_model.objects.filter(**results_filter)
-                .values(candidate_field)
-                .annotate(total_votes=Sum("votes"), counted_streams=Count("id"))
+            tallies, county_polling_stations_count = aggregate_race_tally(
+                results_model,
+                candidate_field,
+                station_filter=station_filter,
+                results_filter=results_filter,
             )
+            return [
+                {
+                    "fullName": tally.name,
+                    "party": tally.party,
+                    "party_color": tally.party_color,
+                    "totalVotes": tally.votes,
+                    "countedStreams": tally.counted_streams,
+                    "county_polling_stations_count": county_polling_stations_count,
+                    "percentage": tally.percentage,
+                }
+                for tally in tallies
+            ]
 
-            aspirants_by_id = {
-                aspirant.id: aspirant
-                for aspirant in Aspirant.objects.filter(
-                    id__in=[row[candidate_field] for row in totals]
-                ).select_related("party")
-            }
-
-            candidate_results = []
-            for row in totals:
-                aspirant = aspirants_by_id.get(row[candidate_field])
-                if aspirant is None:
-                    continue
-
-                candidate_results.append(
-                    {
-                        "fullName": f"{aspirant.first_name} {aspirant.last_name}",
-                        "party": aspirant.party.name,
-                        "party_color": aspirant.party.party_colour_hex,
-                        "totalVotes": row["total_votes"] or 0,
-                        "countedStreams": row["counted_streams"],
-                        "county_polling_stations_count": county_polling_stations_count,
-                    }
-                )
-
-            total_votes = sum(
-                candidate["totalVotes"] for candidate in candidate_results
-            )
-            for candidate in candidate_results:
-                if total_votes > 0:
-                    candidate["percentage"] = round(
-                        ((candidate["totalVotes"] / total_votes) * 100), 2
-                    )
-                else:
-                    candidate["percentage"] = 0
-
-            candidate_results = sorted(
-                candidate_results, key=lambda x: x["totalVotes"], reverse=True
-            )
-
-            cache.set(
-                cache_key,
-                candidate_results,
-                timeout=3,
-            )
+        candidate_results = cached_tally(cache_key, build_results)
 
         return Response(
             {

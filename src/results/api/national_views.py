@@ -1,69 +1,36 @@
-from django.core.cache import cache
-from django.db.models import Sum
-
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from results.models import Aspirant, PollingStationPresidentialResults
-from stations.models import PollingCenter, PollingStation, Ward
+from results.models import PollingStationPresidentialResults
+from results.races import NATIONAL_PRESIDENTIAL_CACHE_KEY
+from results.tally import aggregate_race_tally, cached_tally
 
 
 class TotalPresResultsAPIView(APIView):
 
     def get(self, request):
-
-        candidate_results = cache.get("presidential_candidate_results")
-
-        if candidate_results is None:
-            polling_stations = PollingStation.objects.all()
-            nationwide_polling_stations_count = polling_stations.count()
-
-            aspirants = Aspirant.objects.filter(level="president")
-
-            candidate_results = []
-            for aspirant in aspirants:
-                total_polling_stations_with_results = (
-                    PollingStationPresidentialResults.objects.filter(
-                        presidential_candidate=aspirant
-                    )
-                )
-                total_polling_stations_count = (
-                    total_polling_stations_with_results.count()
-                )
-
-                if total_polling_stations_count == 0:
-                    continue
-
-                total_votes = total_polling_stations_with_results.aggregate(
-                    Sum("votes")
-                ).get("votes__sum", 0)
-
-                full_name = aspirant.first_name + " " + aspirant.last_name
-                candidate_results.append(
-                    {
-                        "name": full_name,
-                        "party": aspirant.party.name,
-                        "party_color": aspirant.party.party_colour_hex,
-                        "votes": total_votes,
-                        "total_polling_stations_with_results": total_polling_stations_count,
-                        "nationwide_polling_stations_count": nationwide_polling_stations_count,
-                    }
-                )
-
-            for candidate in candidate_results:
-                total_votes = sum(candidate["votes"] for candidate in candidate_results)
-                if total_votes > 0:
-                    candidate["percentage"] = round(
-                        ((candidate["votes"] / total_votes) * 100), 2
-                    )
-
-                else:
-                    candidate["percentage"] = 0
-            candidate_results = sorted(
-                candidate_results, key=lambda x: x["votes"], reverse=True
+        def build_results():
+            tallies, nationwide_polling_stations_count = aggregate_race_tally(
+                PollingStationPresidentialResults,
+                "presidential_candidate",
             )
-            cache.set("presidential_candidate_results", candidate_results, timeout=3)
+            return [
+                {
+                    "name": tally.name,
+                    "party": tally.party,
+                    "party_color": tally.party_color,
+                    "votes": tally.votes,
+                    "total_polling_stations_with_results": tally.counted_streams,
+                    "nationwide_polling_stations_count": (
+                        nationwide_polling_stations_count
+                    ),
+                    "percentage": tally.percentage,
+                }
+                for tally in tallies
+            ]
+
+        candidate_results = cached_tally(NATIONAL_PRESIDENTIAL_CACHE_KEY, build_results)
 
         return Response(
             {"results": candidate_results},

@@ -455,3 +455,190 @@ def test_nearby_search_reads_the_distance_in_metres():
     assert [center["properties"]["name"] for center in response.json()["features"]] == [
         "Near Centre"
     ]
+
+
+@pytest.mark.django_db
+def test_round_and_station_views_stay_constant_queries(django_assert_num_queries):
+    ward = _ward()
+    county = ward.constituency.county
+    for i in range(5):
+        Constituency.objects.create(
+            name=f"Extra Const {i}", county=county, number=900 + i
+        )
+    center = PollingCenter.objects.create(
+        name="Query Centre",
+        code="Q01",
+        ward=ward,
+        pin_location=Point(36.5, 0.5),
+    )
+    station = PollingStation.objects.create(
+        polling_center=center, code="Q0101", registered_voters=400
+    )
+    user = User.objects.create_user(phone_number="+254700000901", password="pw")
+    user.polling_center = center
+    user.save()
+    PollingCenterVerification.objects.create(
+        polling_center=center,
+        pin_location=Point(36.5, 0.5),
+        verified_by=user,
+        is_upvote=True,
+    )
+    for i in range(6):
+        other = User.objects.create_user(
+            phone_number=f"+2547000091{i:02d}", password="pw"
+        )
+        PollingCenterVerification.objects.create(
+            polling_center=center,
+            pin_location=Point(36.5 + i * 0.001, 0.5),
+            verified_by=other,
+            is_upvote=False,
+        )
+
+    from django.core.cache import cache
+
+    cache.clear()
+    client = APIClient()
+    with django_assert_num_queries(1):
+        resp = client.get(
+            reverse("constituencies_boundaries_api", args=[county.number])
+        )
+    assert resp.status_code == 200
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(3):
+        resp = client.get(reverse("polling_center_round_api", args=[center.pk]))
+    assert resp.status_code == 200
+    assert len(resp.json()["partially_verified"]["features"]) == 6
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(2):
+        resp = client.get(reverse("community_notes_polling_center_details_api"))
+    assert resp.status_code == 200
+
+    fresh_user = User.objects.get(pk=user.pk)
+    client.force_authenticate(user=fresh_user)
+    with django_assert_num_queries(1):
+        resp = client.get(reverse("polling_station_info_api", args=[station.code]))
+    assert resp.status_code == 200
+
+
+@pytest.mark.django_db
+def test_nearby_search_clamps_distance_orders_nearest_and_rejects_bad_coords():
+    ward = _ward()
+    PollingCenter.objects.create(
+        code="CLOSER", name="Closer Centre", ward=ward, pin_location=Point(36.5, 0.505)
+    )
+    PollingCenter.objects.create(
+        code="FURTHER",
+        name="Further Centre",
+        ward=ward,
+        pin_location=Point(36.5, 0.55),
+    )
+    # ~50 km away — must stay excluded even when caller requests 500 km.
+    PollingCenter.objects.create(
+        code="WAYFAR", name="Way Far Centre", ward=ward, pin_location=Point(36.5, 0.95)
+    )
+
+    client = APIClient()
+    response = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[500_000]),
+        {"latitude": 0.5, "longitude": 36.5},
+        format="json",
+    )
+    assert response.status_code == 200
+    assert [c["properties"]["name"] for c in response.json()["features"]] == [
+        "Closer Centre",
+        "Further Centre",
+    ]
+
+    bad_coord = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[5000]),
+        {"latitude": 95.0, "longitude": 36.5},
+        format="json",
+    )
+    assert bad_coord.status_code == 400
+
+    zero_dist = client.post(
+        reverse("polling_centers_from_user_location_pins_api", args=[0]),
+        {"latitude": 0.5, "longitude": 36.5},
+        format="json",
+    )
+    assert zero_dist.status_code == 400
+
+
+@pytest.mark.django_db
+def test_random_unverified_center_avoids_order_by_random(django_assert_num_queries):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    ward = _ward()
+    center = PollingCenter.objects.create(
+        code="RND1",
+        name="Random Unverified",
+        ward=ward,
+        pin_location=Point(36.5, 0.5),
+        is_verified=False,
+    )
+    PollingCenter.objects.create(
+        code="VER1",
+        name="Already Verified",
+        ward=ward,
+        pin_location=Point(36.6, 0.5),
+        is_verified=True,
+    )
+
+    client = APIClient()
+    with CaptureQueriesContext(connection) as queries:
+        response = client.get(
+            reverse("random_unverified_polling_centers_api", args=["all"])
+        )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["properties"]["name"] == "Random Unverified"
+    assert all("RANDOM()" not in q["sql"].upper() for q in queries)
+
+    user = User.objects.create_user(phone_number="+254700000950", password="pw")
+    user.polling_center = center
+    user.save()
+    client.force_authenticate(user=user)
+    with CaptureQueriesContext(connection) as authed_queries:
+        authed_resp = client.get(
+            reverse("random_unverified_polling_centers_api", args=["ward"])
+        )
+    assert authed_resp.status_code == 200
+    assert authed_resp.json()["data"]["properties"]["name"] == "Random Unverified"
+    assert all("RANDOM()" not in q["sql"].upper() for q in authed_queries)
+
+
+@pytest.mark.django_db
+def test_boundary_geojson_caches_sets_etag_and_returns_304(django_assert_num_queries):
+    from django.core.cache import cache
+
+    cache.clear()
+    ward = _ward()
+    county = ward.constituency.county
+    url = reverse("constituencies_boundaries_api", args=[county.number])
+    client = APIClient()
+
+    with django_assert_num_queries(1):
+        first = client.get(url)
+    assert first.status_code == 200
+    payload = first.json()
+    assert payload["type"] == "FeatureCollection"
+    # County is an ID, not a duplicated nested GeoJSON polygon.
+    assert payload["features"][0]["properties"]["county"] == county.id
+    etag = first["ETag"]
+    assert etag
+    assert "max-age=86400" in first["Cache-Control"]
+
+    with django_assert_num_queries(0):
+        second = client.get(url)
+    assert second.status_code == 200
+    assert second["ETag"] == etag
+
+    with django_assert_num_queries(0):
+        not_modified = client.get(url, HTTP_IF_NONE_MATCH=etag)
+    assert not_modified.status_code == 304
+    assert not_modified.content == b""
