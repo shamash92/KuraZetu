@@ -1,4 +1,5 @@
 import {IPollingCenterFeature, Location} from "../_types/Location";
+import {perk} from "@/app/_utils/colors";
 
 export const updateLocation = (location: Location): Promise<Location> => {
     return new Promise((resolve) => {
@@ -13,19 +14,19 @@ export const updateLocation = (location: Location): Promise<Location> => {
 
 export const getStatusColor = (pollingCenter: IPollingCenterFeature): string => {
     if (pollingCenter.properties.is_verified === true) {
-        return "#10B981";
+        return perk.greenDeep;
     }
     if (pollingCenter.properties.pin_location_error) {
-        return "#EF4444";
+        return perk.red;
     }
     if (
         pollingCenter.properties.pin_location_error === null &&
         !pollingCenter.properties.is_verified
     ) {
-        return "#F59E0B";
+        return perk.copperDeep;
     }
 
-    return "#9CA3AF";
+    return perk.mute;
 };
 
 export const getStatusText = (location: IPollingCenterFeature): string => {

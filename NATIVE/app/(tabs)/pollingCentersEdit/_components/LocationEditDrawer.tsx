@@ -14,6 +14,7 @@ import React, {useEffect, useState} from "react";
 import {getStatusColor, getStatusText} from "../_utils/LocationService";
 
 import {IPollingCenterFeature} from "../_types/Location";
+import {perk} from "@/app/_utils/colors";
 
 interface LocationEditDrawerProps {
     location: IPollingCenterFeature | null;
@@ -105,14 +106,14 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                     alignItems: "center",
                     justifyContent: "space-between",
                     borderBottomWidth: 1,
-                    borderBottomColor: "#F1F5F9",
+                    borderBottomColor: perk.surface,
                     paddingHorizontal: 20,
                     paddingVertical: 12,
                 }}
             >
                 <Text style={styles.title}>Edit {location.properties.name}</Text>
                 <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-                    <X size={24} color="#64748B" />
+                    <X size={24} color={perk.mute} />
                 </TouchableOpacity>
             </View>
 
@@ -121,7 +122,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                 style={{
                     flex: 7,
                     paddingHorizontal: 20,
-                    backgroundColor: "#Fefe",
+                    backgroundColor: perk.card,
                 }}
             >
                 <View
@@ -134,7 +135,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                 >
                     <View
                         style={{
-                            backgroundColor: "#F1F5F9",
+                            backgroundColor: perk.surface,
                             borderRadius: 8,
                             paddingHorizontal: 8,
                             paddingVertical: 4,
@@ -146,7 +147,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                         <Text
                             style={{
                                 fontSize: 15,
-                                color: "#64748B",
+                                color: perk.mute,
                                 fontStyle: "italic",
                             }}
                         >
@@ -195,11 +196,11 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                             <TextInput
                                 placeholder="Search for a place or address"
                                 style={{
-                                    backgroundColor: "#fff",
+                                    backgroundColor: perk.card,
                                     borderRadius: 8,
                                     padding: 10,
                                     borderWidth: 1,
-                                    borderColor: "#E2E8F0",
+                                    borderColor: perk.rule16,
                                     fontSize: 16,
                                 }}
                                 value={searchQuery ? searchQuery : ""}
@@ -232,10 +233,10 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                             {suggestions && suggestions.length > 0 && (
                                 <View
                                     style={{
-                                        backgroundColor: "#fff",
+                                        backgroundColor: perk.card,
                                         borderRadius: 8,
                                         borderWidth: 1,
-                                        borderColor: "#E2E8F0",
+                                        borderColor: perk.rule16,
                                         marginTop: 4,
                                         maxHeight: 180,
                                     }}
@@ -249,7 +250,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                                                     idx === suggestions.length - 1
                                                         ? 0
                                                         : 1,
-                                                borderBottomColor: "#E2E8F0",
+                                                borderBottomColor: perk.rule16,
                                             }}
                                             onPress={async () => {
                                                 setSearchQuery(item.description);
@@ -276,7 +277,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                                             }}
                                         >
                                             <Text
-                                                style={{fontSize: 16, color: "#1E293B"}}
+                                                style={{fontSize: 16, color: perk.ink}}
                                             >
                                                 {item.description}
                                             </Text>
@@ -315,7 +316,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                                 style={{
                                     width: 24,
                                     height: 8,
-                                    backgroundColor: "#000",
+                                    backgroundColor: perk.ink,
                                     opacity: 0.15,
                                     borderRadius: 12,
                                     marginTop: -8,
@@ -352,7 +353,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                     alignItems: "center",
                     paddingHorizontal: 20,
                     borderTopWidth: 1,
-                    borderTopColor: "#F1F5F9",
+                    borderTopColor: perk.surface,
                 }}
             >
                 <TouchableOpacity
@@ -362,7 +363,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                         justifyContent: "center",
                         paddingVertical: 12,
                         borderWidth: 1,
-                        borderColor: "#E2E8F0",
+                        borderColor: perk.rule16,
                         borderRadius: 8,
                     }}
                     onPress={onClose}
@@ -376,7 +377,7 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "center",
-                        backgroundColor: "#3B82F6",
+                        backgroundColor: perk.ink,
                         paddingVertical: 12,
                         marginLeft: 8,
                         borderRadius: 8,
@@ -385,10 +386,10 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
                     disabled={isSaving}
                 >
                     {isSaving ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
+                        <ActivityIndicator size="small" color={perk.card} />
                     ) : (
                         <>
-                            <Save size={20} color="#FFFFFF" />
+                            <Save size={20} color={perk.card} />
                             <Text style={styles.saveButtonText}>Save Changes</Text>
                         </>
                     )}
@@ -407,10 +408,10 @@ const LocationEditDrawer: React.FC<LocationEditDrawerProps> = ({
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: perk.card,
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
-        shadowColor: "#000",
+        shadowColor: perk.ink,
         shadowOffset: {width: 0, height: -3},
         shadowOpacity: 0.1,
         shadowRadius: 5,
@@ -422,14 +423,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         borderBottomWidth: 1,
-        borderBottomColor: "#F1F5F9",
+        borderBottomColor: perk.surface,
         paddingHorizontal: 20,
         paddingVertical: 16,
     },
     title: {
         fontSize: 18,
         fontWeight: "600",
-        color: "#1E293B",
+        color: perk.ink,
     },
     closeButton: {
         padding: 4,
@@ -437,7 +438,7 @@ const styles = StyleSheet.create({
     content: {
         flex: 6,
         paddingHorizontal: 20,
-        backgroundColor: "#Fefe",
+        backgroundColor: perk.card,
     },
     statusContainer: {
         flexDirection: "row",
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
     },
     lastUpdated: {
         fontSize: 14,
-        color: "#94A3B8",
+        color: perk.mute,
     },
     formGroup: {
         marginBottom: 16,
@@ -467,17 +468,17 @@ const styles = StyleSheet.create({
     label: {
         fontSize: 14,
         fontWeight: "500",
-        color: "#64748B",
+        color: perk.mute,
         marginBottom: 8,
     },
     input: {
-        backgroundColor: "#F8FAFC",
+        backgroundColor: perk.paper,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: perk.rule16,
         borderRadius: 8,
         padding: 12,
         fontSize: 16,
-        color: "#1E293B",
+        color: perk.ink,
     },
     textArea: {
         minHeight: 100,
@@ -489,7 +490,7 @@ const styles = StyleSheet.create({
     },
     dragInstructions: {
         fontSize: 14,
-        color: "#64748B",
+        color: perk.mute,
         fontStyle: "italic",
         textAlign: "center",
         marginTop: 8,
@@ -500,7 +501,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         padding: 20,
         borderTopWidth: 1,
-        borderTopColor: "#F1F5F9",
+        borderTopColor: perk.surface,
     },
     cancelButton: {
         flex: 1,
@@ -509,20 +510,20 @@ const styles = StyleSheet.create({
         paddingVertical: 12,
         marginRight: 8,
         borderWidth: 1,
-        borderColor: "#E2E8F0",
+        borderColor: perk.rule16,
         borderRadius: 8,
     },
     cancelButtonText: {
         fontSize: 16,
         fontWeight: "500",
-        color: "#64748B",
+        color: perk.mute,
     },
     saveButton: {
         flex: 2,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#3B82F6",
+        backgroundColor: perk.ink,
         paddingVertical: 12,
         marginLeft: 8,
         borderRadius: 8,
@@ -530,7 +531,7 @@ const styles = StyleSheet.create({
     saveButtonText: {
         fontSize: 16,
         fontWeight: "500",
-        color: "#FFFFFF",
+        color: perk.card,
         marginLeft: 8,
     },
 });
