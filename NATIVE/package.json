@@ -14,6 +14,7 @@
         "test:auth": "node --test tests/auth/*.test.cjs"
     },
     "dependencies": {
+        "@expo/ui": "~57.0.26",
         "@expo/vector-icons": "^15.0.3",
         "@react-native-community/netinfo": "12.0.1",
         "@react-native-community/slider": "5.2.0",

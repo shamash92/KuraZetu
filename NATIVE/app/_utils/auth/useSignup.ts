@@ -4,6 +4,7 @@ import {router, useLocalSearchParams} from "expo-router";
 import {afterPasswordSignIn} from "./biometricUnlock";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {useAuthStore} from "./authStore";
+import {signupAges} from "./signupAges";
 import {useSignupVerificationStore} from "./signupVerificationStore";
 
 type SignupData = {
@@ -146,8 +147,8 @@ export function useSignup() {
             Alert.alert("Select your gender", "Please choose an option to continue.");
             return false;
         }
-        if (!age || Number.parseInt(age, 10) < 18 || Number.parseInt(age, 10) > 80) {
-            Alert.alert("Check your age", "Please enter an age between 18 and 80.");
+        if (!signupAges.includes(age)) {
+            Alert.alert("Check your age", "Please select an age between 18 and 80.");
             return false;
         }
         return true;
