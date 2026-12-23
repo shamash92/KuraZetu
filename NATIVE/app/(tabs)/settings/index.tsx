@@ -81,30 +81,24 @@ type RowProps = {
     title: string;
     description?: string;
     trailing?: "chevron" | "external" | "signOut";
-    danger?: boolean;
     onPress: () => void;
 };
 
 /** A row that opens something. */
-function Row({title, description, trailing = "chevron", danger, onPress}: RowProps) {
-    const color = danger ? perk.coralDeep : perk.ink;
+function Row({title, description, trailing = "chevron", onPress}: RowProps) {
     return (
         <Pressable
             style={({pressed}) => [styles.row, pressed && styles.rowPressed]}
             onPress={onPress}
             accessibilityRole={trailing === "external" ? "link" : "button"}
         >
-            <RowText title={title} description={description} color={color} />
+            <RowText title={title} description={description} color={perk.ink} />
             {trailing === "external" ? (
                 <ArrowUpRight size={18} color={perk.mute} strokeWidth={2.2} />
             ) : trailing === "signOut" ? (
-                <LogOut size={18} color={color} strokeWidth={2.2} />
+                <LogOut size={18} color={perk.ink} strokeWidth={2.2} />
             ) : (
-                <ChevronRight
-                    size={18}
-                    color={danger ? color : perk.mute}
-                    strokeWidth={2.2}
-                />
+                <ChevronRight size={18} color={perk.mute} strokeWidth={2.2} />
             )}
         </Pressable>
     );
@@ -355,16 +349,22 @@ export default function ProfileScreen() {
                         trailing="signOut"
                         onPress={() => void handleLogout()}
                     />
-                    <Row
-                        title="Delete account"
-                        danger
-                        onPress={() => void openDeleteAccount()}
-                    />
                 </View>
 
                 <Text style={styles.version}>
                     Kura Zetu 0.1.0 · Citizen tally, not an IEBC system
                 </Text>
+
+                <Pressable
+                    style={({pressed}) => [
+                        styles.deleteAccount,
+                        pressed && styles.rowPressed,
+                    ]}
+                    onPress={() => void openDeleteAccount()}
+                    accessibilityRole="button"
+                >
+                    <Text style={styles.deleteAccountText}>Delete account</Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -463,5 +463,18 @@ const styles = StyleSheet.create({
         fontSize: 13,
         lineHeight: 18,
         color: perk.mute,
+    },
+    // Only as wide as its words, so a stray tap beside it does nothing.
+    deleteAccount: {
+        alignSelf: "flex-start",
+        marginTop: 48,
+        marginLeft: 20,
+        paddingVertical: 6,
+    },
+    deleteAccountText: {
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: "600",
+        color: perk.coralDeep,
     },
 });
