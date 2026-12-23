@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
 from django.urls import reverse
 
 import pytest
@@ -41,7 +42,12 @@ def stored(client, station, mca_candidates):
 
 @pytest.fixture
 def staff():
-    user = User.objects.create_superuser(phone_number="+254700000009", password="pw")
+    return admin_client(
+        User.objects.create_superuser(phone_number="+254700000009", password="pw")
+    )
+
+
+def admin_client(user):
     staff_client = APIClient()
     # The first backend only checks lockouts and cannot hold a session.
     staff_client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
@@ -53,15 +59,27 @@ def staff():
     return staff_client
 
 
-def test_staff_see_an_upload_without_where_the_uploader_stood(staff, stored):
-    page = staff.get(
-        reverse("admin:results_resultupload_change", args=[stored.id])
-    ).content.decode()
+def test_only_staff_with_permission_see_where_the_uploader_stood(stored):
+    user = User.objects.create_user(phone_number="+254700000009", password="pw")
+    user.staff = True
+    user.save()
+    group = Group.objects.create(name="Staff")
+    user.groups.add(group)
+    url = reverse("admin:results_resultupload_change", args=[stored.id])
 
+    def page_with(codename):
+        group.permissions.add(Permission.objects.get(codename=codename))
+        return admin_client(user).get(url).content.decode()
+
+    page = page_with("view_resultupload")
     assert stored.polling_station.code in page
     assert "Ann X: 10" in page
-    # Neither the position nor the account is shown.
     assert "0.5001" not in page
+    assert "+254700000002" not in page
+
+    page = page_with("view_uploaddevicefix")
+    # Latitude first, as maps read it.
+    assert "0.500180, 36.500000" in page
     assert "+254700000002" not in page
 
 
