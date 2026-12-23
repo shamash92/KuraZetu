@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from "react";
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 import {createColumnHelper, useTable} from "@tanstack/react-table";
 import {History, Mail, SlidersHorizontal, UserPlus} from "lucide-react";
 
@@ -33,7 +33,7 @@ async function send<T>(url: string, body?: unknown): Promise<T | null> {
         headers: {
             Accept: "application/json",
             ...(body !== undefined
-                ? {"Content-Type": "application/json", "X-CSRFToken": cookie.load("csrftoken") ?? ""}
+                ? {"Content-Type": "application/json", "X-CSRFToken": getCsrfToken()}
                 : {}),
         },
         ...(body !== undefined ? {body: JSON.stringify(body)} : {}),

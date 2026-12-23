@@ -1,4 +1,4 @@
-import cookie from "react-cookies";
+import {getCsrfToken} from "@/src/api/csrf";
 
 import {
     SPECS_AUTHOR_SETS_URL,
@@ -85,7 +85,7 @@ async function send<T>(
         headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-CSRFToken": cookie.load("csrftoken"),
+            "X-CSRFToken": getCsrfToken(),
         },
         body: JSON.stringify(body),
     });
