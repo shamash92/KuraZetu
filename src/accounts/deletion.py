@@ -51,12 +51,20 @@ def can_delete_self(user):
     return not (user.is_staff or user.is_admin or is_author(user))
 
 
-def delete_account(user, channel):
+def delete_account(user, channel, *, by=None):
     """Delete the account and its personal data; keep its contributions.
 
-    ``channel`` is ``"app"`` or ``"web"``, for the log line only.
+    ``channel`` is ``"app"``, ``"web"``, or ``"admin"``, for the log line
+    only. Pass ``by`` (an active superuser) when an administrator deletes an
+    account, including staff, administrator, and author accounts; a superuser
+    cannot delete their own account this way.
     """
-    if not can_delete_self(user):
+    if by is None:
+        if not can_delete_self(user):
+            raise DeletionRefused
+    elif not (
+        by.is_authenticated and by.is_active and by.is_admin and by.pk != user.pk
+    ):
         raise DeletionRefused
 
     deletion_id = uuid.uuid4()

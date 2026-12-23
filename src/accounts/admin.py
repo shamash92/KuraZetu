@@ -1,8 +1,10 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.exceptions import PermissionDenied
 
 from knox.models import AuthToken
 
+from .deletion import delete_account
 from .forms import MyAdminPasswordChangeForm, UserAdminChangeForm, UserAdminCreationForm
 from .models import (
     NativeToken,
@@ -102,10 +104,41 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ("phone_number",)
     ordering = ("phone_number",)
     filter_horizontal = ()
+    actions = ["delete_selected_accounts"]
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if not (request.user.is_active and request.user.is_admin):
+            actions.pop("delete_selected_accounts", None)
+        return actions
+
+    @admin.action(description="Delete selected accounts")
+    def delete_selected_accounts(self, request, queryset):
+        if not (request.user.is_active and request.user.is_admin):
+            raise PermissionDenied
+        deleted = 0
+        skipped_self = False
+        for account in queryset:
+            if account.pk == request.user.pk:
+                skipped_self = True
+                continue
+            delete_account(account, channel="admin", by=request.user)
+            deleted += 1
+        if deleted:
+            self.message_user(
+                request,
+                f"Deleted {deleted} account{'' if deleted == 1 else 's'}.",
+            )
+        if skipped_self:
+            self.message_user(
+                request,
+                "Your own account cannot be deleted here.",
+                level=messages.WARNING,
+            )
 
     def has_delete_permission(self, request, obj=None):
-        # A person deletes their own account, so their uploads are marked
-        # and the deletion is logged. See accounts.deletion.
+        # Built-in admin deletion skips accounts.deletion (marking uploads and
+        # logging). Superusers delete accounts via delete_selected_accounts.
         return False
 
 
