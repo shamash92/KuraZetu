@@ -1,9 +1,46 @@
 const assert = require("node:assert/strict");
+const {execFileSync} = require("node:child_process");
+const {mkdtempSync, rmSync} = require("node:fs");
+const {registerHooks} = require("node:module");
+const {tmpdir} = require("node:os");
+const path = require("node:path");
 const test = require("node:test");
 
+const buildFolder = mkdtempSync(path.join(tmpdir(), "page-detection-"));
+const program = path.join(buildFolder, "detectPage");
+
+execFileSync("c++", [
+    "-std=c++17",
+    "-O2",
+    require.resolve("./detectPage.cpp"),
+    require.resolve("../../modules/page-detection/cpp/PageDetection.cpp"),
+    "-o",
+    program,
+]);
+test.after(() => rmSync(buildFolder, {recursive: true}));
+
+/** The native module the app loads, backed here by the same C++ code. */
+const PageDetection = {
+    detect: (data, width, height) =>
+        execFileSync(program, [width, height], {input: data, encoding: "utf8"})
+            .trim()
+            .split("\n")
+            .map(Number),
+};
+globalThis.PageDetection = PageDetection;
+const hooks = registerHooks({
+    resolve: (specifier, context, next) =>
+        specifier === "@/modules/page-detection"
+            ? {
+                  url: "data:text/javascript,export const {PageDetection} = globalThis",
+                  shortCircuit: true,
+              }
+            : next(specifier, context),
+});
 const {
     detectDocument,
 } = require("../../components/resultsForm/camera/documentDetection.ts");
+hooks.deregister();
 
 const WIDTH = 240;
 const HEIGHT = 180;
@@ -99,4 +136,19 @@ test("finds nothing on an empty desk or a small scrap", () => {
     assert.equal(scrap.bounds, null);
     assert.equal(scrap.areaFraction, 0);
     assert.ok(scrap.largestAreaFraction > 0);
+});
+
+test("reports a failed detection as null, not as no page", (context) => {
+    context.mock.method(console, "warn", () => {});
+    context.mock.method(PageDetection, "detect", () => {
+        throw new Error("broken");
+    });
+
+    assert.equal(detectDocument(frame(centredPage(100, 140))), null);
+});
+
+test("finds nothing in an image too small to hold a page", () => {
+    const tiny = {data: new Uint8Array(9), width: 3, height: 3, rotated: false};
+
+    assert.equal(detectDocument(tiny).bounds, null);
 });
