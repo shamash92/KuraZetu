@@ -75,6 +75,7 @@ urlpatterns = [
     path("api/results/", include("results.api.urls")),
     path("api/historical/", include("historical.api.urls")),
     path("api/specs/", include("specs.api.urls")),
+    path("api/live/", include("live.api.urls")),
     path("blog/", include("blog.urls")),
     path(
         "legal/terms/",
