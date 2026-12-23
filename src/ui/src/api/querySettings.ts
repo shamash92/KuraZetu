@@ -17,33 +17,28 @@ export const querySettings = {
     },
 
     /**
-     * Election results. Deliberately not polled: the migration plan gates live
-     * refresh behind a measured performance run, and refetching on window focus
-     * would let every open tab stampede the origin the moment people look back
-     * at it. Until that gate passes, results refresh when the component asks.
+     * Election results. Serve cached data immediately on tab switches and poll
+     * every 30 seconds while the tab is visible, aligned with the backend's
+     * shared tally cache TTL. Polling pauses in background tabs.
      */
     results: {
-        staleTime: 60_000,
+        staleTime: 15_000,
         gcTime: 10 * 60_000,
-        refetchInterval: false,
+        refetchInterval: 30_000,
+        refetchIntervalInBackground: false,
         refetchOnWindowFocus: false,
     },
 
     /**
-     * The national presidential tally. This is the default destination for
-     * every visitor at once, so it is the one resource where a client-side
-     * refresh rule is a capacity decision rather than a UX one: a quarter of a
-     * million clients on a fixed interval is thousands of origin requests per
-     * second before anyone has polled deliberately.
-     *
-     * Until the load-test gate in the migration plan passes, the read is
-     * one-shot. `retry: false` overrides the client's global single retry for
-     * the same reason — a national outage must not be met with every client
-     * asking again.
+     * The national presidential tally. Polls every 30 seconds while the tab is
+     * visible and pauses when hidden, aligned with the shared Redis tally
+     * cache. `retry: false` stays off so an origin outage is never amplified.
      */
     national: {
-        staleTime: Infinity,
-        refetchInterval: false,
+        staleTime: 15_000,
+        gcTime: 10 * 60_000,
+        refetchInterval: 30_000,
+        refetchIntervalInBackground: false,
         refetchOnWindowFocus: false,
         retry: false,
     },

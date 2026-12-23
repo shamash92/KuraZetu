@@ -245,7 +245,13 @@ export default function ResultsDashboard() {
             <PollingCenterResults />
             {/* Footer */}
             <footer className="mt-4 text-sm text-center text-gray-500">
-                Last updated: May 6, 2025 9:00 pm | Data source: Community members
+                {nationalQuery.dataUpdatedAt > 0
+                    ? `Last updated: ${new Date(nationalQuery.dataUpdatedAt).toLocaleString()}`
+                    : "Last updated: —"}
+                {nationalQuery.isFetching && nationalQuery.dataUpdatedAt > 0
+                    ? " (updating…)"
+                    : ""}
+                {" | Data source: Community members"}
             </footer>
         </div>
     );

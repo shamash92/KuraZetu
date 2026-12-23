@@ -95,6 +95,22 @@ export const resultKeys = {
     },
 };
 
+export const dashboardKeys = {
+    all: ["dashboard"] as const,
+
+    results(
+        dashboardId: number | undefined,
+        level: string | null,
+        id: number | null,
+    ) {
+        return [...dashboardKeys.all, "results", dashboardId, level, id] as const;
+    },
+
+    shapes(level: string, id: number | null) {
+        return [...boundaryKeys.all, "dashboard-shapes", level, id] as const;
+    },
+};
+
 export const specKeys = {
     all: ["specs"] as const,
 
