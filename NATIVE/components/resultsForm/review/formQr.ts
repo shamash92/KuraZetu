@@ -10,6 +10,7 @@
  * sliding window over the whole photo.
  */
 
+import {toStoredPage, type PageTurn} from "./pageTurn";
 import {Images, type Image} from "react-native-nitro-image";
 import type {BarcodeScanner} from "react-native-vision-camera-barcode-scanner";
 
@@ -74,18 +75,9 @@ interface Point {
  */
 type Quad = [Point, Point, Point, Point];
 
-/**
- * How the stored pixels must be turned to stand the page upright.
- *
- * Cameras store the sensor's layout plus an orientation flag. iPhones store a
- * portrait photo as `clockwise`; Android varies by device.
- */
-type PageTurn = "upright" | "upsideDown" | "clockwise" | "anticlockwise";
-
 interface FormQrReading {
     value: string | null;
-    /** Which search found it, for debugging: a page turn or a window. */
-    source: string;
+    turn?: PageTurn;
 }
 
 /**
@@ -132,24 +124,6 @@ function onPage(
 }
 
 /**
- * An upright-page position, re-expressed in the stored page's own axes.
- * `clockwise` storage, for example, puts the upright top-right corner at the
- * stored top-left.
- */
-function toStoredPage(turn: PageTurn, u: number, v: number): [number, number] {
-    switch (turn) {
-        case "upright":
-            return [u, v];
-        case "upsideDown":
-            return [1 - u, 1 - v];
-        case "clockwise":
-            return [v, 1 - u];
-        case "anticlockwise":
-            return [1 - v, u];
-    }
-}
-
-/**
  * The box around the QR's region in stored pixels, for a page stored at the
  * given turn.
  */
@@ -174,9 +148,7 @@ function qrRegion(page: Quad, turn: PageTurn): Rect {
  */
 function likelyTurns(page: Quad): PageTurn[] {
     const {width, height} = pageSize(page);
-    return width <= height
-        ? ["upright", "upsideDown"]
-        : ["clockwise", "anticlockwise"];
+    return width <= height ? [0, 180] : [90, 270];
 }
 
 /**
@@ -317,18 +289,17 @@ async function readFormQr(
     const image = await loadScanCopy(filePath);
     try {
         const page = await findPage(image);
-        const searches: [string, Rect][] = page
-            ? likelyTurns(page).map((turn) => [`page ${turn}`, qrRegion(page, turn)])
-            : [];
-        slidingWindows(image.width, image.height).forEach((window, index) =>
-            searches.push([`window ${index + 1}/9`, window]),
-        );
-
-        for (const [source, region] of searches) {
-            const value = await scanRegion(scanner, image, region);
-            if (value) return {value, source};
+        if (page) {
+            for (const turn of likelyTurns(page)) {
+                const value = await scanRegion(scanner, image, qrRegion(page, turn));
+                if (value) return {value, turn};
+            }
         }
-        return {value: null, source: page ? "page and windows" : "windows only"};
+        for (const region of slidingWindows(image.width, image.height)) {
+            const value = await scanRegion(scanner, image, region);
+            if (value) return {value};
+        }
+        return {value: null};
     } finally {
         image.dispose();
     }
@@ -346,7 +317,7 @@ export async function checkCapturedStream(
     filePath: string,
     stationCode: string,
     level: TLevelTabs,
-): Promise<StreamCheck> {
+): Promise<{check: StreamCheck; degrees: number}> {
     try {
         const timeout = new Promise<null>((resolve) =>
             setTimeout(() => resolve(null), QR_CHECK_TIMEOUT_MS),
@@ -355,13 +326,12 @@ export async function checkCapturedStream(
             readFormQr(scanner, filePath),
             timeout,
         ]);
-        console.log(
-            `[form34a] captured QR=${reading?.value ?? "none"} ` +
-                `via=${reading?.source ?? "timeout"} station=${stationCode}`,
-        );
-        return checkStream(reading?.value ?? null, stationCode, level);
+        const check = checkStream(reading?.value ?? null, stationCode, level);
+        // A sliding window identifies a stream but cannot locate the page top.
+        const degrees = check.kind === "match" ? reading?.turn ?? 0 : 0;
+        return {check, degrees};
     } catch (error) {
         console.warn("[form34a] QR scan failed", error);
-        return {kind: "unread"};
+        return {check: {kind: "unread"}, degrees: 0};
     }
 }
