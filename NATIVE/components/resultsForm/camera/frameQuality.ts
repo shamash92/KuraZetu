@@ -50,7 +50,7 @@ export interface LumaThumbnail {
  *
  * Three things make this necessary rather than passing the plane along:
  * the frame's memory is freed the moment it is disposed, the plane is padded
- * to a hardware stride that OpenCV would misread as image content, and the
+ * to a hardware stride that would be misread as image content, and the
  * full-size buffer is far larger than edge detection needs.
  */
 export function extractLumaThumbnail(

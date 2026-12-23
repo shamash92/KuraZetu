@@ -63,7 +63,7 @@ interface UseFrameAnalysisOptions {
  * Own the complete live-analysis pipeline behind one camera-facing interface.
  *
  * The form only consumes the gate's view, a reset operation, and the
- * configured frame output. Worklet scheduling, OpenCV, smoothing and
+ * configured frame output. Worklet scheduling, page detection, smoothing and
  * native-frame disposal remain private to this module; what the screen shows
  * is decided by the capture gate.
  */
