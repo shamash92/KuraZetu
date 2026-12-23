@@ -13,6 +13,7 @@ import {
     newUploadKey,
     submitAgreement,
     enterAgain,
+    moveToPrintedStream,
     uploadResultsForm,
 } from "@/components/resultsForm/upload/uploadResultsForm";
 import type {DeviceFix} from "@/components/resultsForm/upload/deviceFix";
@@ -108,6 +109,27 @@ export function AddFormModal({
                 [
                     {text: "Enter again", onPress: () => void startAgain()},
                     {text: "Leave it for a reviewer", style: "cancel"},
+                ],
+            );
+            onClose();
+        } else if (outcome.kind === "stored" && outcome.moveTo && userToken) {
+            const {uploadId, stream} = outcome.moveTo;
+            const move = async () => {
+                const error = await moveToPrintedStream(userToken, uploadId);
+                if (!error && stationId) {
+                    void invalidateStationLevelResults(queryClient, stationId, level);
+                }
+                Alert.alert(
+                    error ? "Not moved" : "Moved",
+                    error ?? `Your form is filed under Stream ${stream}.`,
+                );
+            };
+            Alert.alert(
+                "Uploaded, but it cannot count",
+                `The QR code on this form is for Stream ${stream} at this centre, so it cannot count here.`,
+                [
+                    {text: "Not now", style: "cancel"},
+                    {text: `File under Stream ${stream}`, onPress: () => void move()},
                 ],
             );
             onClose();
