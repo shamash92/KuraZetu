@@ -1,11 +1,14 @@
 from datetime import timedelta
+from importlib import import_module
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 import pytest
 from rest_framework.test import APIClient
 
+from accounts.deletion import delete_account
 from accounts.phone_verification import fake_sms_gateway
 from results import agents, tasks
 from results.agents import TAG
@@ -254,6 +257,76 @@ def test_revoking_an_agent_hides_their_unconfirmed_upload(
     representative.post(f"/api/results/agents/{approved.pk}/revoke/")
 
     assert public(station)["tagged"] == []
+
+
+def test_the_account_role_follows_the_approval(representative):
+    person = verified("+254700800020")
+    make_agent(representative, person)
+    person.refresh_from_db()
+    assert person.role == "party_agent"
+
+    approved = ApprovedAgent.objects.get(account=person)
+    representative.post(f"/api/results/agents/{approved.pk}/revoke/")
+    person.refresh_from_db()
+    assert person.role == "voter"
+
+    AgentInvitation.objects.all().delete()
+    make_agent(representative, person)
+    ApprovedAgent.objects.filter(account=person, revoked_at=None).first().delete()
+    person.refresh_from_db()
+    assert person.role == "voter"
+
+
+def test_saving_the_account_after_approval_keeps_the_agent_role(mca_candidates):
+    person = verified("+254700800021")
+    ApprovedAgent.objects.create(account=person, party=mca_candidates[0].party)
+
+    person.save()
+
+    person.refresh_from_db()
+    assert person.role == "party_agent"
+
+
+def test_an_old_revoked_approval_does_not_change_another_role(mca_candidates):
+    person = verified("+254700800022")
+    approval = ApprovedAgent.objects.create(
+        account=person, party=mca_candidates[0].party
+    )
+    approval.revoked_at = timezone.now()
+    approval.save()
+    User.objects.filter(pk=person.pk).update(role="observer")
+
+    ApprovedAgent.objects.get(pk=approval.pk).save()
+
+    person.refresh_from_db()
+    assert person.role == "observer"
+
+
+def test_an_agent_account_can_be_deleted(mca_candidates):
+    person = verified("+254700800023")
+    ApprovedAgent.objects.create(account=person, party=mca_candidates[0].party)
+
+    delete_account(person, "app")
+
+    assert not ApprovedAgent.objects.exists()
+
+
+def test_the_migration_gives_the_role_only_to_approved_agents(mca_candidates):
+    approved, self_picked, observer = (
+        verified(f"+25470080003{digit}") for digit in range(3)
+    )
+    ApprovedAgent.objects.create(account=approved, party=mca_candidates[0].party)
+    User.objects.filter(pk=approved.pk).update(role="voter")
+    User.objects.filter(pk=self_picked.pk).update(role="party_agent")
+    User.objects.filter(pk=observer.pk).update(role="observer")
+
+    migration = import_module("results.migrations.0033_agent_roles_from_approvals")
+    migration.sync_agent_roles(apps, None)
+
+    roles = dict(User.objects.values_list("pk", "role"))
+    assert roles[approved.pk] == "party_agent"
+    assert roles[self_picked.pk] == "voter"
+    assert roles[observer.pk] == "observer"
 
 
 def test_only_a_representative_gets_the_agents_link(representative):
