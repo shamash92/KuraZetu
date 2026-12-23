@@ -13,6 +13,10 @@ def home_view(request):
     return redirect("/ui/")
 
 
+def post_login_url(user):
+    return "/ui/dashboards/user/" if active_dashboard(user) else "/"
+
+
 class LoginView(generic.FormView):
     form_class = LoginForm
     template_name = "accounts/login.html"
@@ -35,7 +39,17 @@ class LoginView(generic.FormView):
         return super().form_valid(form)
 
     def get_success_url(self):
-        return "/ui/dashboards/user/" if active_dashboard(self.request.user) else "/"
+        return post_login_url(self.request.user)
+
+
+def csrf_failure(request, reason=""):
+    """Replace Django's CSRF error page (CSRF_FAILURE_VIEW)."""
+    # Login rotates the token, so a second login POST fails after the first worked.
+    if request.resolver_match.view_name == "login" and request.user.is_authenticated:
+        return redirect(post_login_url(request.user))
+    return render(
+        request, "403_csrf.html", {"form_url": request.get_full_path()}, status=403
+    )
 
 
 def logout_view(request):
