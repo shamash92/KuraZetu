@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
 
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
-import useAuthStore from "@/app/_utils/auth/authStore";
+import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 
 // Everyone signed in may watch; only streamers (agents, observers, staff)
