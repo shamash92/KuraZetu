@@ -31,7 +31,11 @@ from results.api.reading_views import (
     ReadPhotoView,
     ReadResultView,
 )
-from results.api.upload_views import ResultUploadPhotoView, ResultUploadView
+from results.api.upload_views import (
+    EnterAgainView,
+    ResultUploadPhotoView,
+    ResultUploadView,
+)
 from results.api.views import (
     PollingCenterGovernorResultsAPIView,
     PollingCenterMCAResultsAPIView,
@@ -232,6 +236,11 @@ urlpatterns = [
         name="polling-station-candidates-list",
     ),
     path("uploads/", ResultUploadView.as_view(), name="result-uploads"),
+    path(
+        "uploads/<uuid:upload_id>/enter-again/",
+        EnterAgainView.as_view(),
+        name="result-upload-enter-again",
+    ),
     path(
         "read/",
         ReadPhotoView.as_view(),

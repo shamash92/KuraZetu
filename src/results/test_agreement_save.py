@@ -10,10 +10,23 @@ import pytest
 from PIL import Image
 from rest_framework.test import APIClient
 
-from results import comparing, machine_checks, reading
+from results import (
+    comparing,
+    confirmation,
+    dashboard_results,
+    machine_checks,
+    reading,
+)
 from results.location import CENTRE_MATCH, LOCATION_MISMATCH
-from results.models import MachineCheck, ResultUpload
+from results.models import (
+    MachineCheck,
+    ResultUpload,
+    Review,
+    ReviewItem,
+    Strike,
+)
 from results.qr import UNREAD
+from results.races import RACES
 from results.test_agreement import (  # noqa: F401 (pytest fixtures)
     agree,
     compare_at_once,
@@ -29,17 +42,25 @@ from results.test_reading import (  # noqa: F401 (pytest fixtures)
     read_at_once,
     reply,
 )
+from results.test_review import (  # noqa: F401 (pytest fixtures)
+    other_centre,
+    read,
+    reviewer,
+)
 from results.test_upload_check import send
 from results.test_uploads import (  # noqa: F401 (pytest fixtures)
     account,
     client,
     jpeg,
+    located,
     mca_candidates,
+    north_of_centre,
     private_uploads,
     station,
     upload,
     ward,
 )
+from results.uploads import retake_request
 from stations.models import PollingStation
 
 pytestmark = pytest.mark.django_db
@@ -224,10 +245,10 @@ def disagree(api_client, at, provider, compared):
     return read_only(api_client, at)
 
 
-def submit(api_client, at, candidates, check_id):
+def submit(api_client, at, candidates, check_id, **fields):
     ann, ben = candidates
     votes = json.dumps({str(ann.id): 10, str(ben.id): 41})
-    return send(api_client, at, candidates, check_id=check_id, votes=votes)
+    return send(api_client, at, candidates, check_id=check_id, votes=votes, **fields)
 
 
 def test_a_changed_form_keeps_both_photos_for_review(
@@ -444,3 +465,103 @@ def test_a_photo_that_does_not_count_is_not_shown(client, earlier):
     response = client.get(reverse("result-upload-shared-photo", args=[earlier.id]))
 
     assert response.status_code == 404
+
+
+@pytest.fixture
+def held(client, located, mca_candidates, earlier, provider):
+    """An upload sent from the centre whose photo shows the earlier upload's
+    unchanged sheet, typed with Ben 41 instead of 11."""
+    data = disagree(client, located, provider, comparison())
+    response = submit(
+        client,
+        located,
+        mca_candidates,
+        data["check_id"],
+        accuracy=10,
+        **north_of_centre(20),
+    )
+    assert response.status_code == 201, response.json()
+    upload = ResultUpload.objects.get(pk=response.json()["id"])
+    upload.response = response.json()
+    return upload
+
+
+def test_a_contradicted_entry_is_held_back_and_queued_for_reviewers(
+    account, station, held, earlier
+):
+    assert held.response["contradicted"] is True
+    assert held.response["contradicted_message"].startswith("Your photograph shows")
+    assert held.response["strike_warning"].startswith("Warning 1 of 3. You have 2")
+    assert not held.countable
+    counted = confirmation.readings(station, "mca")
+    assert [r["id"] for r in counted] == [str(earlier.pk)]
+    listed = dashboard_results.typed_uploads([station], RACES["mca"])
+    assert [u.pk for u in listed] == [earlier.pk]
+    item = ReviewItem.objects.get(upload=held)
+    assert (item.reason, item.closed_at) == (ReviewItem.CONTRADICTED, None)
+    assert Strike.objects.filter(account=account, removed_at=None).count() == 1
+
+
+@pytest.mark.parametrize("ben, counts", [(41, True), (11, False)])
+def test_only_a_reviewer_reading_the_typed_figures_releases_it(
+    reviewer, station, mca_candidates, held, ben, counts
+):
+    item = reviewer.post("/api/results/review/next/").data
+    assert item["id"] == ReviewItem.objects.get(upload=held).pk
+
+    assert read(reviewer, item, mca_candidates, (10, ben)).status_code == 201
+
+    held.refresh_from_db()
+    assert held.countable is counts
+    in_tally = {r["id"] for r in confirmation.person_readings(station, "mca")}
+    assert (str(held.pk) in in_tally) is counts
+    assert Strike.objects.get(upload=held).removed_at is not None or not counts
+
+
+def test_entering_again_withdraws_a_held_upload_and_keeps_the_strike(client, held):
+    url = reverse("result-upload-enter-again", args=[held.pk])
+
+    assert client.post(url).status_code == 204
+    assert client.post(url).status_code == 404
+
+    held.refresh_from_db()
+    assert not held.is_current
+    assert ReviewItem.objects.get(upload=held).closed_at is not None
+    assert Strike.objects.get(upload=held).removed_at is None
+
+
+def test_a_held_upload_cannot_be_swapped_for_a_photo_nobody_compared(held):
+    Review.objects.create(
+        item=ReviewItem.objects.get(upload=held),
+        kind=Review.UNREADABLE,
+        unreadable_part="whole",
+    )
+
+    assert retake_request(held)["blocked"]
+
+
+def test_an_upload_that_cannot_count_anyway_gets_no_strike(
+    client, station, mca_candidates, earlier, provider
+):
+    data = disagree(client, station, provider, comparison())
+
+    body = submit(client, station, mca_candidates, data["check_id"]).json()
+
+    assert (body["countable"], body["contradicted"]) == (False, False)
+    assert not Strike.objects.exists()
+
+
+def test_an_account_at_the_strike_limit_cannot_upload(
+    client, account, station, mca_candidates, earlier
+):
+    for _ in range(3):
+        struck = ResultUpload.objects.get(pk=earlier.pk)
+        struck.pk, struck.key, struck.is_current = uuid.uuid4(), uuid.uuid4(), False
+        struck.added_by = account
+        struck.save(force_insert=True)
+        Strike.objects.create(account=account, upload=struck)
+
+    response = upload(client, station, mca_candidates)
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "suspended"

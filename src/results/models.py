@@ -524,6 +524,9 @@ class ResultUpload(models.Model):
     review_excluded = models.BooleanField(default=False)
     # On the newer upload, which photograph reviewers chose for this pair.
     resolved_photo = models.CharField(max_length=6, blank=True)
+    # The photo shows the same sheet as an earlier upload, but the figures
+    # typed differ from it. Never counts until a reviewer reads those figures.
+    contradicted = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     # Set by accounts.deletion when the linked account is deleted.
@@ -539,6 +542,7 @@ class ResultUpload(models.Model):
             self.location_grade in COUNTABLE
             and self.server_qr_result in QR_COUNTS
             and not self.review_excluded
+            and not self.contradicted
         )
 
 
@@ -742,4 +746,5 @@ from results.review_models import (  # noqa: E402, F401
     Review,
     ReviewerGrant,
     ReviewItem,
+    Strike,
 )

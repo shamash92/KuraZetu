@@ -68,7 +68,7 @@ class ReviewItem(models.Model):
         (DIFFERENT_READING, "Different reading"),
         (ARITHMETIC, "Arithmetic"),
         (CHANGED_FORM, "Changed form"),
-        (CONTRADICTED, "Contradicted entry disputed"),
+        (CONTRADICTED, "Contradicted entry"),
         (STREAM_OUTLIER, "Stream outlier"),
         (SCREEN_PHOTO, "Photograph of a screen"),
     ]
@@ -332,6 +332,31 @@ class NotificationPreference(models.Model):
     stations = models.BooleanField(default=True)
     milestones = models.BooleanField(default=True)
     alerts = models.BooleanField(default=True)
+
+
+class Strike(models.Model):
+    """A contradicted entry against an account. At STRIKE_LIMIT strikes the
+    account cannot upload until staff remove one. Shown only to its owner
+    and to staff."""
+
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="strikes"
+    )
+    upload = models.OneToOneField(
+        "results.ResultUpload", on_delete=models.CASCADE, related_name="strike"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    removed_at = models.DateTimeField(null=True, blank=True)
+    removed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+
+STRIKE_LIMIT = 3
 
 
 class ReadingSwitch(models.Model):
