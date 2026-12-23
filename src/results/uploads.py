@@ -2,6 +2,7 @@
 
 import io
 import logging
+import uuid
 
 from django.conf import settings
 from django.core.files.base import ContentFile
@@ -21,7 +22,7 @@ from results.models import (
     Strike,
     UploadDeviceFix,
 )
-from results.qr import NOT_CHECKED, classify, read_qr
+from results.qr import MATCH, NOT_CHECKED, OTHER_STREAM, classify, read_qr
 from results.races import candidates_for, race_from
 from results.review_models import STRIKE_LIMIT
 from stations.models import PollingStation
@@ -267,6 +268,61 @@ def retire_contradicted(account, upload_id):
                 upload_id=upload_id, closed_at__isnull=True
             ).update(closed_at=timezone.now(), held_by=None, held_until=None)
     return bool(updated)
+
+
+def printed_stream(upload):
+    """The stream at the same centre whose code the form's QR code holds,
+    for an upload filed under another stream; else None."""
+    if upload.server_qr_result != OTHER_STREAM:
+        return None
+    return PollingStation.objects.filter(
+        code=upload.server_qr_value[:15],
+        polling_center_id=upload.polling_station.polling_center_id,
+    ).first()
+
+
+def move_to_printed_stream(account, upload_id):
+    """File the uploader's form under the stream its QR code names, with the
+    same photo and tally. The first upload is kept and is not current.
+    Returns the new upload, or raises UploadRefused."""
+    upload = ResultUpload.objects.filter(
+        pk=upload_id, added_by=account, is_current=True
+    ).first()
+    station = printed_stream(upload) if upload is not None else None
+    if station is None:
+        raise UploadRefused("not_movable", "This upload cannot be moved.")
+    _check_account(account, station)
+    _check_not_uploaded(account, station, upload.race)
+    votes, rejected, disputed = (
+        upload.votes,
+        upload.rejected_votes,
+        upload.disputed_votes,
+    )
+    _check_total(votes, rejected, disputed, station)
+    _check_not_same_as_earlier(account, station, upload.race, votes, rejected, disputed)
+    moved = ResultUpload(
+        key=uuid.uuid4(),
+        added_by=account,
+        polling_station=station,
+        race=upload.race,
+        votes=votes,
+        rejected_votes=rejected,
+        disputed_votes=disputed,
+        quality_checked=upload.quality_checked,
+        location_grade=upload.location_grade,
+        fix_accuracy_m=upload.fix_accuracy_m,
+        distance_to_centre_m=upload.distance_to_centre_m,
+        server_qr_result=MATCH,
+        server_qr_value=upload.server_qr_value,
+        captured_at=upload.captured_at,
+    )
+    with transaction.atomic():
+        ResultUpload.objects.filter(pk=upload.pk).update(is_current=False)
+        with upload.photo.open("rb") as stored:
+            photo = ContentFile(stored.read(), name="photo.jpg")
+        moved, _ = _store(moved, photo, None, None)
+    confirmation.refresh(upload.polling_station, upload.race)
+    return moved
 
 
 def submit_agreement(

@@ -33,6 +33,7 @@ from results.api.reading_views import (
 )
 from results.api.upload_views import (
     EnterAgainView,
+    MoveView,
     ResultUploadPhotoView,
     ResultUploadView,
 )
@@ -240,6 +241,11 @@ urlpatterns = [
         "uploads/<uuid:upload_id>/enter-again/",
         EnterAgainView.as_view(),
         name="result-upload-enter-again",
+    ),
+    path(
+        "uploads/<uuid:upload_id>/move/",
+        MoveView.as_view(),
+        name="result-upload-move",
     ),
     path(
         "read/",
