@@ -548,8 +548,8 @@ class ResultUpload(models.Model):
 
 class UploadDeviceFix(gis_models.Model):
     """Where the device was, kept apart from the upload so it can be deleted
-    on its own (6 months after election day) and never reaches a response
-    that reads uploads."""
+    on its own (6 months after election day) and never reaches an API
+    response. In the admin, only staff allowed to view it see it."""
 
     upload = models.OneToOneField(
         ResultUpload, on_delete=models.CASCADE, related_name="device_fix"

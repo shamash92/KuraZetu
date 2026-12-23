@@ -16,7 +16,7 @@ export interface ResultsFormSubmission {
     rejectedVotes: number;
     disputedVotes: number;
     total: number;
-    /** The most accurate fix seen while the screen was open, if any. */
+    /** Where the photo was taken, or the latest fix when that was not precise. */
     fix: DeviceFix | null;
     /** When the photo was taken, by the device clock. */
     capturedAt: string | null;

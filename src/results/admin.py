@@ -33,6 +33,7 @@ from results.models import (
     ReviewerGrant,
     ReviewItem,
     Strike,
+    UploadDeviceFix,
 )
 
 
@@ -230,7 +231,9 @@ admin.site.register(
 
 @admin.register(ResultUpload)
 class ResultUploadAdmin(admin.ModelAdmin):
-    """Uploads, read-only. The uploader's account and position are not shown."""
+    """Uploads, read-only. The uploader's account is not shown, and where they
+    stood only to staff allowed to view upload device fixes: an upload made
+    away from the centre can show someone's home."""
 
     list_display = (
         "created_at",
@@ -276,7 +279,18 @@ class ResultUploadAdmin(admin.ModelAdmin):
         "station_flags",
         "photo_links",
     )
-    readonly_fields = fields
+    readonly_fields = (*fields, "device_position")
+
+    def get_fields(self, request, obj=None):
+        if request.user.has_perm("results.view_uploaddevicefix"):
+            return (*self.fields, "device_position")
+        return self.fields
+
+    @admin.display(description="Device position (latitude, longitude)")
+    def device_position(self, upload):
+        fix = UploadDeviceFix.objects.filter(upload=upload).first()
+        # A PostGIS point holds longitude as x and latitude as y.
+        return f"{fix.point.y:.6f}, {fix.point.x:.6f}" if fix else None
 
     def has_add_permission(self, request):
         return False

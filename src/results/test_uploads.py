@@ -611,6 +611,31 @@ def viewer(account):
     return viewer_client
 
 
+def test_no_response_says_where_the_uploader_stood(
+    client, viewer, located, mca_candidates
+):
+    sent = upload(client, located, mca_candidates, accuracy=12, **north_of_centre(80))
+    stored = ResultUpload.objects.get()
+    point = stored.device_fix.point
+    assert (point.x, point.y) == pytest.approx(tuple(north_of_centre(80).values()))
+
+    station_uploads = f"/api/results/polling-station/{located.code}/uploads/mca/"
+    replies = [
+        sent,
+        client.get(URL, {"station": located.code, "race": "mca"}),
+        client.get(station_uploads),
+        viewer.get(station_uploads),
+        viewer.get(f"/api/results/polling-station/{located.code}/results/mca/"),
+    ]
+    for reply in replies:
+        assert reply.status_code in (200, 201)
+        body = reply.content.decode()
+        assert str(point.y)[:6] not in body
+        assert str(stored.distance_to_centre_m)[:5] not in body
+        for name in ("latitude", "longitude", "point", "distance", "accuracy"):
+            assert name not in body
+
+
 def public_results(viewer_client, at):
     response = viewer_client.get(f"/api/results/polling-station/{at.code}/results/mca/")
     assert response.status_code == 200

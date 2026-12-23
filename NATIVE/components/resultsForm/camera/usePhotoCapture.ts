@@ -14,6 +14,7 @@ import type {TLevelTabs} from "@/app/types";
 
 import {checkCapturedStream} from "../review/formQr";
 import type {StreamCheck} from "../review/streamCheck";
+import type {DeviceFix} from "../upload/deviceFix";
 import type {LightSetting} from "./captureGate";
 import {CaptureAspect, useFrameAnalysis} from "./useFrameAnalysis";
 
@@ -75,11 +76,14 @@ export function usePhotoCapture({
     visible,
     stationCode,
     level,
+    getFix,
 }: {
     visible: boolean;
     /** When set, each photo's QR is checked against this stream. */
     stationCode?: string;
     level: TLevelTabs;
+    /** Where the phone is now; must keep the same identity between renders. */
+    getFix: () => DeviceFix | null;
 }) {
     const [showCamera, setShowCamera] = useState(false);
     /** The capture tip on screen; null when the tips are not showing. */
@@ -127,6 +131,8 @@ export function usePhotoCapture({
     const capturedQualityCheckedRef = React.useRef(true);
     const pendingCapturedAtRef = React.useRef<string | null>(null);
     const capturedAtRef = React.useRef<string | null>(null);
+    const pendingFixRef = React.useRef<DeviceFix | null>(null);
+    const capturedFixRef = React.useRef<DeviceFix | null>(null);
 
     // A Nitro Image owns native memory. Release the previous preview only
     // after React commits the replacement, so the native view never receives
@@ -160,6 +166,7 @@ export function usePhotoCapture({
         capturingRef.current = true;
         setCaptureError(null);
         const captureGeneration = captureGenerationRef.current;
+        const fix = getFix();
         const preview = {current: null as NitroImageHandle | null};
         try {
             // VisionCamera returns a bare filesystem path; the rest of the app
@@ -207,6 +214,7 @@ export function usePhotoCapture({
             pendingImageRef.current = uri;
             pendingQualityCheckedRef.current = qualityChecked;
             pendingCapturedAtRef.current = new Date().toISOString();
+            pendingFixRef.current = fix;
             setPendingImage(uri);
             setPendingPreview(preview.current);
             preview.current = null;
@@ -218,7 +226,7 @@ export function usePhotoCapture({
             preview.current?.dispose();
             capturingRef.current = false;
         }
-    }, [level, photoOutput, qrScanner, stationCode]);
+    }, [getFix, level, photoOutput, qrScanner, stationCode]);
 
     // Portrait: a 4:3 sensor frame shown upright is 3 wide by 4 tall.
     const previewAspect = aspect === "4:3" ? 3 / 4 : 9 / 16;
@@ -304,6 +312,7 @@ export function usePhotoCapture({
         capturedImageRef.current = uri;
         capturedQualityCheckedRef.current = pendingQualityCheckedRef.current;
         capturedAtRef.current = pendingCapturedAtRef.current;
+        capturedFixRef.current = pendingFixRef.current;
         pendingImageRef.current = null;
         setCapturedImage(uri);
         setPendingImage(null);
@@ -320,6 +329,9 @@ export function usePhotoCapture({
         qualityChecked: capturedQualityCheckedRef.current,
         capturedAt: capturedAtRef.current,
     });
+
+    /** Where the phone was when the accepted photo was taken, if known. */
+    const capturedFix = () => capturedFixRef.current;
 
     /** Drop any capture still finishing and delete the photo files. */
     const release = () => {
@@ -384,6 +396,7 @@ export function usePhotoCapture({
         acceptPendingPhoto,
         isCaptured,
         capturedDetails,
+        capturedFix,
         release,
         toggleAspect,
         handleCameraError,
