@@ -1,4 +1,5 @@
 import {
+    Keyboard,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
@@ -15,6 +16,7 @@ import * as WebBrowser from "expo-web-browser";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
 
 import {FieldLabel, FieldError, Input} from "@/components/auth/signupFields";
+import {AgePicker} from "@/components/auth/AgePicker";
 import {useSignup} from "@/app/_utils/auth/useSignup";
 import SignupLoading from "@/components/auth/signup";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
@@ -135,15 +137,14 @@ export default function SignupScreen() {
                         </View>
                         <View style={styles.age}>
                             <FieldLabel label="Age" />
-                            <Input
-                                accessibilityLabel="Age"
-                                keyboardType="numeric"
-                                error={fieldErrors.age}
-                                onChangeText={(value: string) =>
-                                    updateFormData("age", value.replace(/\D/g, "").slice(0, 2))
-                                }
-                                placeholder="18"
+                            <AgePicker
                                 value={formData.age}
+                                error={fieldErrors.age}
+                                onOpen={() => {
+                                    Keyboard.dismiss();
+                                    setShowGenderDropdown(false);
+                                }}
+                                onChange={(age) => updateFormData("age", age)}
                             />
                         </View>
                     </View>
