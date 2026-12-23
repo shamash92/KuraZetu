@@ -1,5 +1,6 @@
 import {Alert} from "react-native";
-import {useEffect, useRef, useState} from "react";
+import {useRef, useState} from "react";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 
 import {
     ResultsFormAgreement,
@@ -18,26 +19,14 @@ import {TLevelTabs} from "@/app/types";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
+import {querySettings, stationQueryKeys} from "@/app/_utils/queryClient";
+import {
+    fetchStationAspirants,
+    invalidateStationLevelResults,
+} from "@/app/_utils/stationResultsQueries";
 import {toTitleCase} from "@/app/_utils/toTitleCase";
 import {useStationInfo} from "@/hooks/useStationInfo";
 import {router, useLocalSearchParams} from "expo-router";
-
-interface IAspirant {
-    constituency: null | string;
-    county: null | string;
-    first_name: string;
-    full_name?: string;
-    id: number;
-    is_verified: boolean;
-    last_name: string;
-    level: string;
-    party: string;
-    party_color: string;
-    passport_photo: null | string;
-    surname: null | string;
-    verified_by_party: boolean;
-    ward: null | string;
-}
 
 interface AddFormModalProps {
     visible: boolean;
@@ -55,38 +44,26 @@ export function AddFormModal({
     agreeWith = null,
     retakeOf = null,
 }: AddFormModalProps) {
-    const [candidates, setCandidates] = useState<IAspirant[]>([]);
-
+    const queryClient = useQueryClient();
     const {userToken} = useAuthStore();
     const {id} = useLocalSearchParams();
+    const stationId = Array.isArray(id) ? id[0] : (id ?? "");
     const station = useStationInfo();
 
-    useEffect(() => {
-        if (!userToken) return;
-
-        const fetchCandidates = async () => {
-            try {
-                const response = await fetch(
-                    `${apiBaseURL}/api/results/polling-station/aspirants/${id}/${level}/`,
-                    {
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${userToken}`,
-                        },
-                        method: "GET",
-                    },
-                );
-                if (await handleUnauthorized(response)) return;
-                const data = await response.json();
-                if (data && data.data) {
-                    setCandidates(data.data);
-                }
-            } catch (error) {
-                console.error("Error fetching candidates:", error);
-            }
-        };
-        fetchCandidates();
-    }, [visible, id, level, userToken]);
+    const {data: candidates = []} = useQuery({
+        ...querySettings.aspirants,
+        queryKey: stationQueryKeys.aspirants(stationId, level),
+        queryFn: ({signal}) =>
+            fetchStationAspirants({
+                apiBaseURL,
+                stationId,
+                level,
+                token: userToken!,
+                signal,
+                onUnauthorized: handleUnauthorized,
+            }),
+        enabled: visible && Boolean(userToken && stationId),
+    });
 
     const formCandidates: ResultsFormCandidate[] = candidates.map((candidate) => ({
         key: String(candidate.id),
@@ -108,6 +85,9 @@ export function AddFormModal({
 
     const tell = (outcome: UploadOutcome) => {
         if (outcome.kind === "stored") {
+            if (stationId) {
+                void invalidateStationLevelResults(queryClient, stationId, level);
+            }
             Alert.alert(
                 outcome.countable ? "Uploaded" : "Uploaded, but it cannot count",
                 outcome.message ?? "Your results form was uploaded.",
@@ -170,7 +150,7 @@ export function AddFormModal({
             setUploading(true);
             const outcome = await uploadResultsForm({
                 token: userToken,
-                stationCode: String(id),
+                stationCode: stationId,
                 retakeOf,
                 race: level,
                 image,
@@ -195,7 +175,7 @@ export function AddFormModal({
             title={retakeOf ? "Retake results photo" : agreeWith ? "Agree" : "Submit results"}
             candidates={formCandidates}
             level={level}
-            stationCode={String(id)}
+            stationCode={stationId}
             onChooseStream={() => router.dismissTo("/communityNotes")}
             maxVotes={voteLimit(station?.registered_voters)}
             readsPhoto
