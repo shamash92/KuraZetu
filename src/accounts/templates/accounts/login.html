@@ -99,6 +99,7 @@
         cursor: pointer;
       }
       .kz-login .kz-submit:hover { background: var(--lime-deep); }
+      .kz-login .kz-submit:disabled { opacity: 0.6; cursor: default; }
       .kz-login .kz-submit:focus-visible,
       .kz-login a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
@@ -122,7 +123,7 @@
                 <main class="kz-login-main">
                     <h1>Log in to Kura Zetu</h1>
 
-                    <form method="post" novalidate>
+                    <form method="post" novalidate data-submit-once>
                         {% csrf_token %}
 
                         {% if lockout_message %}
@@ -151,7 +152,7 @@
                             {% endif %}
                         </div>
 
-                        <button type="submit" class="kz-submit">Log in</button>
+                        <button type="submit" class="kz-submit" autocomplete="off" data-busy-label="Logging in…">Log in</button>
                     </form>
 
                     <p class="kz-signup">No account yet? <a href="/ui/signup/">Register</a></p>
@@ -163,6 +164,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="{% static 'shared/submit-once.js' %}" defer></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             var phone = document.getElementById("id_phone_number");
