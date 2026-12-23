@@ -1,17 +1,17 @@
 import * as Location from "expo-location";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 
-import {type DeviceFix, moreAccurate} from "./deviceFix";
+import {type DeviceFix, currentFix} from "./deviceFix";
 
 type LocationPermission = "checking" | "granted" | "denied";
 
 /**
- * Locate the phone while a submit screen is open and keep the most accurate
- * fix seen. Asks for location permission if it has not been given.
+ * Locate the phone while a submit screen is open. Asks for location
+ * permission if it has not been given. `getFix` reads where the phone is now.
  */
 export function useDeviceFix(active: boolean) {
     const [permission, setPermission] = useState<LocationPermission>("checking");
-    const [fix, setFix] = useState<DeviceFix | null>(null);
+    const fixRef = useRef<DeviceFix | null>(null);
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
@@ -27,18 +27,16 @@ export function useDeviceFix(active: boolean) {
                 return;
             }
             setPermission("granted");
-            setFix(null);
+            fixRef.current = null;
             const watch = await Location.watchPositionAsync(
                 {accuracy: Location.Accuracy.Highest, distanceInterval: 0},
                 ({coords}) => {
                     if (coords.accuracy === null) return;
-                    setFix((kept) =>
-                        moreAccurate(kept, {
-                            latitude: coords.latitude,
-                            longitude: coords.longitude,
-                            accuracy: coords.accuracy as number,
-                        }),
-                    );
+                    fixRef.current = currentFix(fixRef.current, {
+                        latitude: coords.latitude,
+                        longitude: coords.longitude,
+                        accuracy: coords.accuracy,
+                    });
                 },
             );
             if (cancelled) watch.remove();
@@ -53,5 +51,7 @@ export function useDeviceFix(active: boolean) {
 
     const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-    return {permission, fix, retry};
+    const getFix = useCallback(() => fixRef.current, []);
+
+    return {permission, getFix, retry};
 }

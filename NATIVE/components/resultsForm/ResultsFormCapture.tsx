@@ -18,6 +18,7 @@ import {type VoteEntryState, useVoteEntry} from "./entry/useVoteEntry";
 import {STREAM_VOTER_LIMIT} from "./entry/voteCount";
 import {RESULTS_FORMS} from "./resultsForms";
 import {useReadingFlow} from "./reading/useReadingFlow";
+import {uploadFix} from "./upload/deviceFix";
 import {useDeviceFix} from "./upload/useDeviceFix";
 import {usePlaceCheck} from "./upload/usePlaceCheck";
 import {useAuthStore} from "@/app/_utils/auth/authStore";
@@ -96,7 +97,15 @@ export function ResultsFormCapture({
     const formName = RESULTS_FORMS[level].name;
     const {userToken} = useAuthStore();
     const permission = usePermissionRecovery();
-    const capture = usePhotoCapture({visible, stationCode, level});
+    // Uploads need the phone's location; locating starts as the screen opens
+    // so an indoor phone has time to get a precise fix.
+    const location = useDeviceFix(visible);
+    const capture = usePhotoCapture({
+        visible,
+        stationCode,
+        level,
+        getFix: location.getFix,
+    });
     const capturedImage = capture.capturedImage;
     const entry = useVoteEntry({
         candidates,
@@ -115,11 +124,10 @@ export function ResultsFormCapture({
     });
     const [wasVisible, setWasVisible] = useState(false);
 
-    // Uploads need internet and the phone's location; locating starts as the
-    // screen opens so an indoor phone has time to get a precise fix.
     const network = useNetworkStatus();
-    const location = useDeviceFix(visible);
-    const placeCheck = usePlaceCheck(place, location.fix);
+    const placeCheck = usePlaceCheck(place, () =>
+        uploadFix(capture.capturedFix(), location.getFix()),
+    );
     const blockReason =
         network === "offline"
             ? "offline"
@@ -143,7 +151,7 @@ export function ResultsFormCapture({
         if (!capturedImage) return;
         const step = reading.step;
 
-        placeCheck.sendWhereAllowed(() =>
+        placeCheck.sendWhereAllowed((fix) =>
             onSubmit({
                 image: capturedImage,
                 ...capture.capturedDetails(),
@@ -151,7 +159,7 @@ export function ResultsFormCapture({
                 rejectedVotes: entry.rejected,
                 disputedVotes: entry.disputed,
                 total: entry.total,
-                fix: location.fix,
+                fix,
                 checkId: step?.kind === "read" ? step.checkId : null,
             }),
         );
@@ -163,11 +171,11 @@ export function ResultsFormCapture({
         const {checkId} = step;
         if (!checkId || !onAgree) return;
 
-        placeCheck.sendWhereAllowed(() =>
+        placeCheck.sendWhereAllowed((fix) =>
             onAgree({
                 image: capturedImage,
                 ...capture.capturedDetails(),
-                fix: location.fix,
+                fix,
                 checkId,
             }),
         );
