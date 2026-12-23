@@ -3,8 +3,15 @@
 from django.conf import settings
 from django.utils import timezone
 
-from results import confirmation, reading, review
-from results.models import MachineCheck, ResultFlag, ResultUpload, Review, ReviewItem
+from results import confirmation, notifications, reading, review
+from results.models import (
+    MachineCheck,
+    Notification,
+    ResultFlag,
+    ResultUpload,
+    Review,
+    ReviewItem,
+)
 from stations.models import PollingStation
 
 # The labels of flags() that are saved, and the kind each is saved as.
@@ -150,6 +157,7 @@ def sync(station, race):
         elif up and kind not in found:
             flag.withdrawn_at = now
             flag.save(update_fields=["withdrawn_at"])
+    _alert(station, race, found)
     flag = saved.get(ResultFlag.FORM_CHANGED)
     if flag is None or flag.withdrawn_at is not None:
         changed = ResultUpload.objects.filter(
@@ -160,7 +168,38 @@ def sync(station, race):
             changed = changed.filter(created_at__gt=flag.withdrawn_at)
         if changed.exists():
             _raise(station, race, ResultFlag.FORM_CHANGED, flag, now)
+            notifications.on_flag(
+                station, race, Notification.FORM_CHANGED, Notification.SOFT
+            )
     queue_outliers(station, race)
+
+
+def _alert(station, race, found):
+    """Alert representatives about the saved flags. Once a reviewer has read
+    a supporting photo, their answers decide whether an alert is confirmed
+    or withdrawn."""
+    record = confirmation.current(station, race)
+    reviewed = Review.objects.filter(
+        item__upload__in=[
+            upload.pk
+            for tally in confirmation.confirmed_tallies(record)
+            for upload in _supporting(tally)
+        ],
+        kind=Review.READING,
+        party__isnull=True,
+    ).exists()
+    if ResultFlag.ARITHMETIC in found:
+        level = Notification.CONFIRMED if reviewed else Notification.SOFT
+        notifications.on_flag(station, race, Notification.ARITHMETIC, level)
+    elif reviewed:
+        notifications.on_flag(
+            station, race, Notification.ARITHMETIC, Notification.WITHDRAWN
+        )
+    if ResultFlag.ALTERATION in found:
+        # Only a reviewer's answer raises it, so it is always confirmed.
+        notifications.on_flag(
+            station, race, Notification.ALTERATION, Notification.CONFIRMED
+        )
 
 
 def queue_outliers(station, race):
