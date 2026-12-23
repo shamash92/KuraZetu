@@ -30,7 +30,7 @@ import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import {isCancelledPrompt} from "@/app/_utils/auth/lockRules";
 import {signOut} from "@/app/_utils/auth/session";
 import {perk} from "@/app/_utils/colors";
-import {toTitleCase} from "@/app/_utils/toTitleCase";
+import {toTitleCase, wardLabel} from "@/app/_utils/toTitleCase";
 
 type HomeCentre = {
     name: string;
@@ -174,7 +174,7 @@ export default function ProfileScreen() {
     const centre = useHomeCentre(userToken);
     const place = centre
         ? [
-              centre.ward ? `${toTitleCase(centre.ward)} Ward` : null,
+              centre.ward ? wardLabel(centre.ward) : null,
               centre.constituency ? toTitleCase(centre.constituency) : null,
           ]
               .filter(Boolean)

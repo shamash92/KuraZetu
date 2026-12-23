@@ -5,7 +5,7 @@ import {router, useLocalSearchParams} from "expo-router";
 
 import {TLevelTabs} from "@/app/types";
 import {perk} from "@/app/_utils/colors";
-import {toTitleCase} from "@/app/_utils/toTitleCase";
+import {toTitleCase, wardLabel} from "@/app/_utils/toTitleCase";
 import {useStationInfo} from "@/hooks/useStationInfo";
 
 interface IRace {
@@ -66,7 +66,7 @@ const PollingStationResultsSummaryList = () => {
         },
         {
             title: "MCA",
-            place: station?.ward ? `${toTitleCase(station.ward)} Ward` : undefined,
+            place: station?.ward ? wardLabel(station.ward) : undefined,
             level: "mca",
         },
     ];
