@@ -1,7 +1,9 @@
 import React, {useEffect, useState} from "react";
 import {Pressable, ScrollView, StyleSheet, Text, View} from "react-native";
 
+import {AgentInvitation, type Invitation} from "./_components/AgentInvitation";
 import {ArrowRight} from "lucide-react-native";
+import {HttpError} from "@/app/_utils/queryClient";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {perk} from "@/app/_utils/colors";
@@ -10,6 +12,7 @@ import {toTitleCase, wardLabel} from "@/app/_utils/toTitleCase";
 import {rememberStation} from "@/hooks/useStationInfo";
 import {useAuthStore} from "@/app/_utils/auth/authStore";
 import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
+import {useQuery} from "@tanstack/react-query";
 
 interface IPollingCenterInfo {
     code: string;
@@ -36,7 +39,29 @@ const ElectionResultsApp = () => {
         useState<IPollingCenterInfo | null>(null);
     const [stations, setStations] = useState<IPollingStation[]>([]);
 
+    // Invitations put off with "Not now", until the app restarts.
+    const [laterIds, setLaterIds] = useState<Array<number>>([]);
+
     const {userToken} = useAuthStore();
+
+    // A failed check leaves the streams in place, so nobody is kept from
+    // uploading.
+    const {data: invitations = [], refetch: refetchInvitations} = useQuery({
+        queryKey: ["agent-invitations", userToken],
+        queryFn: async ({signal}): Promise<Array<Invitation>> => {
+            const response = await fetch(
+                `${apiBaseURL}/api/results/agents/invitations/`,
+                {headers: {Authorization: `Bearer ${userToken}`}, signal},
+            );
+            await handleUnauthorized(response);
+            if (!response.ok) throw new HttpError(response.status);
+            return (await response.json()).invitations;
+        },
+        enabled: Boolean(userToken),
+        // Someone coming back from the SMS sees the invitation at once.
+        staleTime: 0,
+    });
+    const invitation = invitations.find(({id}) => !laterIds.includes(id));
 
     useEffect(() => {
         if (!userToken) return;
@@ -75,6 +100,19 @@ const ElectionResultsApp = () => {
               pollingCenterInfo.county && toTitleCase(pollingCenterInfo.county),
           ].filter(Boolean)
         : [];
+
+    if (invitation) {
+        const putOff = () => setLaterIds(invitations.map(({id}) => id));
+        return (
+            <AgentInvitation
+                key={invitation.id}
+                invitation={invitation}
+                onAccepted={putOff}
+                onClosed={() => void refetchInvitations()}
+                onLater={putOff}
+            />
+        );
+    }
 
     return (
         <SafeAreaView style={styles.screen}>
