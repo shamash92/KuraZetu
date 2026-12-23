@@ -27,10 +27,34 @@ interface ResultsFormUpload {
 
 export type UploadOutcome =
     /** `message` says why the upload cannot support a result, when it cannot. */
-    | {kind: "stored"; countable: boolean; message: string | null}
+    | {kind: "stored"; countable: boolean; message: string | null; contradicted?: Contradicted}
     | {kind: "refused"; message: string}
     | {kind: "signed_out"}
     | {kind: "failed"};
+
+/** The photo shows the same sheet as an earlier upload, but the figures typed differ. */
+export interface Contradicted {
+    uploadId: string;
+    message: string;
+    /** How many attempts are left before the account cannot upload. */
+    warning: string;
+}
+
+/** Withdraw a contradicted upload so its figures can be entered again. */
+export async function enterAgain(token: string, uploadId: string): Promise<boolean> {
+    try {
+        const response = await fetch(
+            `${apiBaseURL}/api/results/uploads/${uploadId}/enter-again/`,
+            {
+                method: "POST",
+                headers: {Accept: "application/json", Authorization: `Bearer ${token}`},
+            },
+        );
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
 
 export async function uploadResultsForm(upload: ResultsFormUpload): Promise<UploadOutcome> {
     const photo = upload.checkId ? null : await fitPhoto(upload.image);
@@ -67,6 +91,9 @@ export async function uploadResultsForm(upload: ResultsFormUpload): Promise<Uplo
                 kind: "stored",
                 countable: data?.countable === true,
                 message: data?.location_message ?? null,
+                contradicted: data?.contradicted
+                    ? {uploadId: data.id, message: data.contradicted_message, warning: data.strike_warning}
+                    : undefined,
             };
         }
         return {kind: "refused", message: data?.error ?? "The upload was refused."};
