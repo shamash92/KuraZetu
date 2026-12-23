@@ -45,6 +45,7 @@ export function detectDocument(
 ): DetectedDocument | null {
     let values: Array<number>;
     try {
+        if (!PageDetection) throw new Error("This app build has no page detector");
         values = PageDetection.detect(data, width, height);
     } catch (error) {
         // A detection failure must never take the camera down with it.

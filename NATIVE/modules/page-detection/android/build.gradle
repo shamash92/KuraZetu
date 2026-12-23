@@ -25,4 +25,8 @@ android {
       path "CMakeLists.txt"
     }
   }
+  packagingOptions {
+    // React Native already ships this library.
+    excludes += ["**/libc++_shared.so"]
+  }
 }

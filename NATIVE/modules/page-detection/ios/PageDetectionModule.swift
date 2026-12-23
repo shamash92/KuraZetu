@@ -5,23 +5,24 @@ public class PageDetectionModule: Module {
     Name("PageDetection")
 
     Function("detect") { (image: Uint8Array, width: Int, height: Int) throws -> [Double] in
-      guard width > 0, height > 0, image.byteLength >= width * height else {
-        throw ImageTooSmallException()
-      }
       var values = [Double](repeating: 0, count: Int(PAGE_DETECTION_VALUES))
-      detect_page(
+      let detected = detect_page(
         image.rawPointer.assumingMemoryBound(to: UInt8.self),
-        Int32(width),
-        Int32(height),
+        Int64(image.byteLength),
+        Int32(clamping: width),
+        Int32(clamping: height),
         &values
       )
+      guard detected == 1 else {
+        throw PageDetectionException()
+      }
       return values
     }
   }
 }
 
-internal final class ImageTooSmallException: Exception, @unchecked Sendable {
+internal final class PageDetectionException: Exception, @unchecked Sendable {
   override var reason: String {
-    "The image has fewer pixels than its width and height need"
+    "The image does not match its size, or memory ran out"
   }
 }

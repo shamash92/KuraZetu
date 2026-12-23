@@ -10,11 +10,11 @@ int main(int argc, char **argv) {
   if (argc != 3) return 1;
   const int width = std::atoi(argv[1]);
   const int height = std::atoi(argv[2]);
-  std::vector<uint8_t> image(static_cast<size_t>(width) * height);
-  if (std::fread(image.data(), 1, image.size(), stdin) != image.size()) return 1;
+  std::vector<uint8_t> image;
+  for (int byte; (byte = std::getchar()) != EOF;) image.push_back(byte);
 
   double values[PAGE_DETECTION_VALUES];
-  detect_page(image.data(), width, height, values);
+  if (!detect_page(image.data(), image.size(), width, height, values)) return 1;
   for (double value : values) std::printf("%.17g\n", value);
   return 0;
 }

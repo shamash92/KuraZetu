@@ -24,6 +24,9 @@ constexpr int kEdgeHigh = 150;
 constexpr double kTan22 = 0.41421356237309503;
 constexpr double kTan67 = 2.414213562373095;
 
+// Keeps every pixel index and product of coordinates within an int.
+constexpr int kMaxSide = 4096;
+
 // How far simplifying may move the outline, as a share of its perimeter.
 constexpr double kSimplifyRatio = 0.02;
 
@@ -343,10 +346,7 @@ Outline extremeCorners(const Outline &outline) {
   return {lowest(1, 1), lowest(-1, 1), lowest(-1, -1), lowest(1, -1)};
 }
 
-}  // namespace
-
-void detect_page(const uint8_t *image, int width, int height, double *values) {
-  std::fill(values, values + PAGE_DETECTION_VALUES, 0.0);
+void detect(const uint8_t *image, int width, int height, double *values) {
   // The blur reads two pixels past each side.
   if (width < 4 || height < 4) return;
   values[1] = static_cast<double>(width) * height;
@@ -390,5 +390,23 @@ void detect_page(const uint8_t *image, int width, int height, double *values) {
   for (int i = 0; i < 4; i++) {
     values[8 + 2 * i] = corners[i].x;
     values[9 + 2 * i] = corners[i].y;
+  }
+}
+
+}  // namespace
+
+int detect_page(const uint8_t *image, int64_t length, int width, int height,
+                double *values) {
+  std::fill(values, values + PAGE_DETECTION_VALUES, 0.0);
+  if (!image || width < 1 || height < 1 || width > kMaxSide ||
+      height > kMaxSide || length < static_cast<int64_t>(width) * height) {
+    return 0;
+  }
+  try {
+    detect(image, width, height, values);
+    return 1;
+  } catch (...) {
+    // An exception that reached Kotlin or Swift would close the app.
+    return 0;
   }
 }

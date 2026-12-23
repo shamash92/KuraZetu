@@ -11,14 +11,11 @@ class PageDetectionModule : Module() {
     Name("PageDetection")
 
     Function("detect") { image: Uint8Array, width: Int, height: Int ->
-      if (width <= 0 || height <= 0 || image.byteLength < width * height) {
-        throw ImageTooSmallException()
-      }
-      detectPage(image.toDirectBuffer(), width, height)
+      detectPage(image.toDirectBuffer(), width, height) ?: throw PageDetectionException()
     }
   }
 
-  private external fun detectPage(image: ByteBuffer, width: Int, height: Int): DoubleArray
+  private external fun detectPage(image: ByteBuffer, width: Int, height: Int): DoubleArray?
 
   companion object {
     init {
@@ -27,5 +24,5 @@ class PageDetectionModule : Module() {
   }
 }
 
-private class ImageTooSmallException :
-  CodedException("The image has fewer pixels than its width and height need")
+private class PageDetectionException :
+  CodedException("The image does not match its size, or memory ran out")

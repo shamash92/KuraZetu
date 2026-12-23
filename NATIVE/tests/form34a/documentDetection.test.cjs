@@ -8,6 +8,7 @@ const test = require("node:test");
 
 const buildFolder = mkdtempSync(path.join(tmpdir(), "page-detection-"));
 const program = path.join(buildFolder, "detectPage");
+test.after(() => rmSync(buildFolder, {recursive: true}));
 
 execFileSync("c++", [
     "-std=c++17",
@@ -17,22 +18,27 @@ execFileSync("c++", [
     "-o",
     program,
 ]);
-test.after(() => rmSync(buildFolder, {recursive: true}));
 
 /** The native module the app loads, backed here by the same C++ code. */
 const PageDetection = {
     detect: (data, width, height) =>
-        execFileSync(program, [width, height], {input: data, encoding: "utf8"})
+        execFileSync(program, [width, height], {
+            input: data,
+            encoding: "utf8",
+            stdio: ["pipe", "pipe", "ignore"],
+        })
             .trim()
             .split("\n")
             .map(Number),
 };
-globalThis.PageDetection = PageDetection;
+globalThis.pageDetection = {native: PageDetection};
 const hooks = registerHooks({
     resolve: (specifier, context, next) =>
         specifier === "@/modules/page-detection"
             ? {
-                  url: "data:text/javascript,export const {PageDetection} = globalThis",
+                  url: `data:text/javascript,
+                      export let PageDetection = pageDetection.native;
+                      pageDetection.replace = (value) => (PageDetection = value);`,
                   shortCircuit: true,
               }
             : next(specifier, context),
@@ -151,4 +157,48 @@ test("finds nothing in an image too small to hold a page", () => {
     const tiny = {data: new Uint8Array(9), width: 3, height: 3, rotated: false};
 
     assert.equal(detectDocument(tiny).bounds, null);
+});
+
+test("returns the corners of a page with a torn side", () => {
+    const page = centredPage(100, 140);
+    const isPaper = (x, y) => page(x, y) && !(x > 150 && y > 60 && y < 110);
+
+    const found = detectDocument(frame(isPaper), {withCorners: true});
+
+    assert.ok(found.bestPointCount > 4);
+    for (const [x, y] of [
+        [70, 20],
+        [170, 20],
+        [170, 160],
+        [70, 160],
+    ]) {
+        const nearest = Math.min(
+            ...found.corners.map((corner) =>
+                Math.hypot(corner.x * WIDTH - x, corner.y * HEIGHT - y),
+            ),
+        );
+        assertClose(nearest, 0, 5);
+    }
+});
+
+test("reports an image that does not match its size as a failure", (context) => {
+    context.mock.method(console, "warn", () => {});
+    const {data} = frame(centredPage(100, 140));
+
+    for (const [width, height] of [
+        [WIDTH, HEIGHT + 1],
+        [0, HEIGHT],
+        [-WIDTH, -HEIGHT],
+        [65536, 65536],
+    ]) {
+        assert.equal(detectDocument({data, width, height, rotated: false}), null);
+    }
+});
+
+test("reports a failure when the app build has no page detector", (context) => {
+    context.mock.method(console, "warn", () => {});
+    context.after(() => globalThis.pageDetection.replace(PageDetection));
+    globalThis.pageDetection.replace(null);
+
+    assert.equal(detectDocument(frame(centredPage(100, 140))), null);
 });
