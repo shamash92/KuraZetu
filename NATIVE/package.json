@@ -51,7 +51,6 @@
         "react": "19.2.3",
         "react-dom": "19.2.3",
         "react-native": "0.86.3",
-        "react-native-fast-opencv": "1.0.1",
         "react-native-gesture-handler": "~2.32.0",
         "react-native-maps": "1.27.2",
         "react-native-nitro-image": "0.15.1",
