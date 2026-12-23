@@ -34,7 +34,7 @@ class IvsBroadcastView(context: Context, appContext: AppContext) : ExpoView(cont
     setBackgroundColor(android.graphics.Color.BLACK)
     try {
       // 720p at up to 2.5 Mbps, lowering itself on a weak network.
-      val config = BroadcastConfiguration.with(Presets.Configuration.STANDARD_PORTRAIT) {
+      val config = Presets.Configuration.STANDARD_PORTRAIT.changing {
         it.video.size = BroadcastConfiguration.Vec2(720f, 1280f)
         it.video.maxBitrate = 2_500_000
         it.video.initialBitrate = 1_500_000
