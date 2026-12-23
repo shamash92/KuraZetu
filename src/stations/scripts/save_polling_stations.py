@@ -2,7 +2,9 @@ import json
 import os
 import sys
 
+from django.apps import apps
 from django.contrib.gis.geos import Point
+from django.db import transaction
 
 from tqdm import tqdm
 
@@ -14,9 +16,12 @@ sys.path.append(PROJECT_ROOT)
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "CommunityTally.settings")
 import django
 
-django.setup()
+if not apps.ready:
+    django.setup()
 
 from stations.models import PollingCenter, PollingStation, Ward
+
+BATCH_SIZE = 1000
 
 """
 # Polling stations
@@ -35,78 +40,88 @@ def save_polling_stations_and_streams(geojson_file_path):
     with open(geojson_file_path, "r") as f:
         data = json.load(f)
 
-        for county in data:
+    wards_by_number = {ward.number: ward for ward in Ward.objects.only("id", "number")}
+    centers_by_key = {
+        (center.ward_id, center.code): center
+        for center in PollingCenter.objects.only("id", "ward_id", "code")
+    }
+    existing_station_codes = set(PollingStation.objects.values_list("code", flat=True))
 
-            for constituency in tqdm(
-                county["constituencies"], desc=f"Processing for {county['county_name']}"
-            ):
+    new_centers = []
+    pending_center_keys = set()
+    stream_entries = []
 
-                for ward in constituency["wards"]:
+    for county in data:
+        for constituency in tqdm(
+            county["constituencies"], desc=f"Processing for {county['county_name']}"
+        ):
+            for ward in constituency["wards"]:
+                ward_code_int = int(ward["ward_code"])
+                ward_obj = wards_by_number.get(ward_code_int)
+                if ward_obj is None:
+                    print(
+                        f"        Ward with code {ward_code_int}-{ward['ward_name']}-"
+                        f"{constituency['constituency_name']}-{county['county_name']} "
+                        "not found."
+                    )
+                    continue
 
-                    ward_code = ward["ward_code"]
-                    ward_name = ward["ward_name"]
+                for reg_center in ward["reg_centers"]:
+                    reg_center_code = reg_center["reg_centre_code"]
+                    reg_center_name = reg_center["reg_centre_name"]
+                    center_key = (ward_obj.id, reg_center_code)
 
-                    ward_code_int = int(ward_code)
-
-                    try:
-                        ward_obj = Ward.objects.get(
-                            number=ward_code_int,
-                        )
-                    except Exception as e:
-                        print(
-                            f"        Ward with code {ward_code_int}-{ward_name}-{constituency['constituency_name']}-{county['county_name']} not found. Error: {e}"
-                        )
-                        continue
-
-                    for reg_center in ward["reg_centers"]:
-                        reg_center_code = reg_center["reg_centre_code"]
-                        reg_center_name = reg_center["reg_centre_name"]
-
-                        try:
-                            reg_center_obj = PollingCenter.objects.get(
-                                code=reg_center_code,
-                                ward=ward_obj,
-                            )
-                        except Exception as e:
-                            reg_center_obj = PollingCenter.objects.create(
+                    if (
+                        center_key not in centers_by_key
+                        and center_key not in pending_center_keys
+                    ):
+                        # Imported centres have no pin_location yet, so boundary stays None.
+                        new_centers.append(
+                            PollingCenter(
                                 code=reg_center_code,
                                 name=reg_center_name,
                                 ward=ward_obj,
                             )
+                        )
+                        pending_center_keys.add(center_key)
 
-                        for polling_station in reg_center["polling_station_streams"]:
-                            stream_code = polling_station["stream_code"]
-                            registered_voters = polling_station["registered_voters"]
+                    for polling_station in reg_center["polling_station_streams"]:
+                        stream_entries.append(
+                            (
+                                center_key,
+                                polling_station["stream_code"],
+                                polling_station["registered_voters"],
+                            )
+                        )
 
-                            try:
-                                polling_station_obj = PollingStation.objects.get(
-                                    code=stream_code, polling_center=reg_center_obj
-                                )
+    with transaction.atomic():
+        if new_centers:
+            created_centers = PollingCenter.objects.bulk_create(
+                new_centers, batch_size=BATCH_SIZE
+            )
+            for center in created_centers:
+                centers_by_key[(center.ward_id, center.code)] = center
 
-                            except Exception as e:
-                                polling_station_qs = PollingStation.objects.filter(
-                                    code=stream_code, polling_center=reg_center_obj
-                                )
+        new_stations = []
+        seen_station_codes = set(existing_station_codes)
+        for center_key, stream_code, registered_voters in stream_entries:
+            if stream_code in seen_station_codes:
+                continue
+            seen_station_codes.add(stream_code)
+            # Compute stream_number explicitly because bulk_create skips save().
+            new_stations.append(
+                PollingStation(
+                    code=stream_code,
+                    polling_center=centers_by_key[center_key],
+                    registered_voters=registered_voters,
+                    stream_number=int(stream_code[-2:]),
+                )
+            )
 
-                                if (
-                                    polling_station_qs.exists()
-                                    and polling_station_qs.count() > 1
-                                ):
-                                    print(
-                                        f"\033[91mDuplicate polling station found for code {stream_code} in center {reg_center_obj.name}. Skipping.\033[0m"
-                                    )
-                                    continue
+        if new_stations:
+            PollingStation.objects.bulk_create(new_stations, batch_size=BATCH_SIZE)
 
-                                else:
-                                    PollingStation.objects.create(
-                                        code=stream_code,
-                                        polling_center=reg_center_obj,
-                                        registered_voters=registered_voters,
-                                    )
-
-                            continue
-
-        return 0
+    return 0
 
 
 def save_polling_stations_pin_locations(geojson_file_path):

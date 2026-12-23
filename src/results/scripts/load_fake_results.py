@@ -2,8 +2,8 @@ import os
 import random
 import sys
 
-from django.contrib.gis.geos import Point
-from django.db.models import F
+from django.apps import apps
+from django.db import transaction
 
 from tqdm import tqdm
 
@@ -15,7 +15,8 @@ sys.path.append(PROJECT_ROOT)
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "CommunityTally.settings")
 import django
 
-django.setup()
+if not apps.ready:
+    django.setup()
 
 from django.contrib.auth import get_user_model
 
@@ -218,110 +219,52 @@ def create_aspirants():
             aspirant_obj.save()
 
 
+BATCH_SIZE = 1000
+
+RESULT_MODELS = {
+    "president": (PollingStationPresidentialResults, "presidential_candidate"),
+    "governor": (PollingStationGovernorResults, "governor_candidate"),
+    "senator": (PollingStationSenatorResults, "senator_candidate"),
+    "women_rep": (PollingStationWomenRepResults, "woman_rep_candidate"),
+    "mp": (PollingStationMpResults, "mp_candidate"),
+    "mca": (PollingStationMCAResults, "mca_candidate"),
+}
+
+
 def create_polling_station_results():
-    aspirants = Aspirant.objects.all()
+    aspirants = list(Aspirant.objects.only("id", "level"))
 
-    user = User.objects.get(id=1)
+    user = User.objects.select_related("polling_center").get(id=1)
     polling_center = user.polling_center
-    user_ward = polling_center.ward
-    user_constituency = user_ward.constituency
-    user_county = user_constituency.county
-    polling_stations = PollingStation.objects.filter(polling_center=polling_center)
+    station_ids = list(
+        PollingStation.objects.filter(polling_center=polling_center).values_list(
+            "id", flat=True
+        )
+    )
 
-    for polling_station in tqdm(
-        polling_stations, desc="Creating dummy polling station pres results"
+    batches = {level: [] for level in RESULT_MODELS}
+    for station_id in tqdm(
+        station_ids, desc="Creating dummy polling station pres results"
     ):
         for aspirant in aspirants:
-            if aspirant.level == "president":
-                try:
-                    pres_results = PollingStationPresidentialResults.objects.get(
-                        polling_station=polling_station,
-                        presidential_candidate=aspirant,
-                    )
-                except PollingStationPresidentialResults.DoesNotExist:
-                    pres_results = PollingStationPresidentialResults.objects.create(
-                        polling_station=polling_station,
-                        presidential_candidate=aspirant,
-                    )
+            target = RESULT_MODELS.get(aspirant.level)
+            if target is None:
+                continue
+            model, candidate_field = target
+            batches[aspirant.level].append(
+                model(
+                    polling_station_id=station_id,
+                    **{f"{candidate_field}_id": aspirant.id},
+                    votes=random.randint(0, 10000),
+                )
+            )
 
-                    print(pres_results, "pres_results")
-                    pres_results.votes = random.randint(0, 10000)
-                    pres_results.save()
-
-            if aspirant.level == "governor":
-                try:
-                    governor_results = PollingStationGovernorResults.objects.get(
-                        polling_station=polling_station,
-                        governor_candidate=aspirant,
-                    )
-                except PollingStationGovernorResults.DoesNotExist:
-                    governor_results = PollingStationGovernorResults.objects.create(
-                        polling_station=polling_station,
-                        governor_candidate=aspirant,
-                        votes=0,
-                    )
-                    governor_results.votes = random.randint(0, 10000)
-                    governor_results.save()
-
-            if aspirant.level == "senator":
-                try:
-                    senator_results = PollingStationSenatorResults.objects.get(
-                        polling_station=polling_station,
-                        senator_candidate=aspirant,
-                    )
-                except PollingStationSenatorResults.DoesNotExist:
-                    senator_results = PollingStationSenatorResults.objects.create(
-                        polling_station=polling_station,
-                        senator_candidate=aspirant,
-                        votes=0,
-                    )
-                    senator_results.votes = random.randint(0, 10000)
-                    senator_results.save()
-
-            if aspirant.level == "women_rep":
-                try:
-                    women_rep_results = PollingStationWomenRepResults.objects.get(
-                        polling_station=polling_station,
-                        woman_rep_candidate=aspirant,
-                    )
-                except PollingStationWomenRepResults.DoesNotExist:
-                    women_rep_results = PollingStationWomenRepResults.objects.create(
-                        polling_station=polling_station,
-                        woman_rep_candidate=aspirant,
-                        votes=0,
-                    )
-                    women_rep_results.votes = random.randint(0, 10000)
-                    women_rep_results.save()
-
-            elif aspirant.level == "mp":
-                try:
-                    mp_results = PollingStationMpResults.objects.get(
-                        polling_station=polling_station,
-                        mp_candidate=aspirant,
-                    )
-                except PollingStationMpResults.DoesNotExist:
-                    mp_results = PollingStationMpResults.objects.create(
-                        polling_station=polling_station,
-                        mp_candidate=aspirant,
-                        votes=0,
-                    )
-                    mp_results.votes = random.randint(0, 10000)
-                    mp_results.save()
-
-            elif aspirant.level == "mca":
-                try:
-                    mca_results = PollingStationMCAResults.objects.get(
-                        polling_station=polling_station,
-                        mca_candidate=aspirant,
-                    )
-                except PollingStationMCAResults.DoesNotExist:
-                    mca_results = PollingStationMCAResults.objects.create(
-                        polling_station=polling_station,
-                        mca_candidate=aspirant,
-                        votes=0,
-                    )
-                    mca_results.votes = random.randint(0, 10000)
-                    mca_results.save()
+    with transaction.atomic():
+        for level, (model, _candidate_field) in RESULT_MODELS.items():
+            if batches[level]:
+                model.objects.bulk_create(
+                    batches[level], batch_size=BATCH_SIZE, ignore_conflicts=True
+                )
 
 
 if __name__ == "__main__":
