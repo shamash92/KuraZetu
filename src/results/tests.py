@@ -777,3 +777,134 @@ class TestResultsEndpointQueryCounts:
 
         assert response.status_code == 200
         assert len(response.data["data"]) == 10
+
+
+class TestTallyCachingAndInvalidation:
+    """Area totals stay isolated per area, serve stale under rebuild, and bust on write."""
+
+    def test_constituencies_in_same_county_do_not_share_mp_cache(
+        self, user, party, county, constituency, ward, polling_center, polling_station
+    ):
+        cache.clear()
+        other_constituency = Constituency.objects.create(
+            name="Other Constituency", county=county, number=99
+        )
+        other_ward = Ward.objects.create(
+            name="Other Ward", constituency=other_constituency, number=99
+        )
+        other_center = PollingCenter.objects.create(
+            name="Other Centre", ward=other_ward, code="099"
+        )
+        other_station = PollingStation.objects.create(
+            polling_center=other_center, code="09901", registered_voters=500
+        )
+
+        mp_one = Aspirant.objects.create(
+            first_name="First",
+            last_name="MP",
+            party=party,
+            level="mp",
+            constituency=constituency,
+        )
+        mp_two = Aspirant.objects.create(
+            first_name="Second",
+            last_name="MP",
+            party=party,
+            level="mp",
+            constituency=other_constituency,
+        )
+        PollingStationMpResults.objects.create(
+            polling_station=polling_station, mp_candidate=mp_one, votes=120
+        )
+        PollingStationMpResults.objects.create(
+            polling_station=other_station, mp_candidate=mp_two, votes=340
+        )
+
+        user.polling_center = polling_center
+        user.save()
+        other_user = User.objects.create_user(
+            phone_number="+254700000099", password="testpassword"
+        )
+        other_user.polling_center = other_center
+        other_user.save()
+
+        url = reverse("county-presidential-results", kwargs={"level": "mp"})
+        client_one = APIClient()
+        client_one.force_authenticate(user=user)
+        client_two = APIClient()
+        client_two.force_authenticate(user=other_user)
+
+        first_resp = client_one.get(url)
+        second_resp = client_two.get(url)
+
+        assert [r["fullName"] for r in first_resp.data["results"]] == ["First MP"]
+        assert [r["fullName"] for r in second_resp.data["results"]] == ["Second MP"]
+
+    def test_invalidation_clears_national_and_area_caches_after_write(
+        self, user, party, polling_center, polling_station
+    ):
+        from results.tally import invalidate_station_caches
+
+        cache.clear()
+        candidate = Aspirant.objects.create(
+            first_name="Pres",
+            last_name="Candidate",
+            party=party,
+            level="president",
+        )
+        result = PollingStationPresidentialResults.objects.create(
+            polling_station=polling_station,
+            presidential_candidate=candidate,
+            votes=100,
+        )
+        user.polling_center = polling_center
+        user.save()
+        client = APIClient()
+        client.force_authenticate(user=user)
+
+        national_url = "/api/results/total-votes/presidential/"
+        area_url = reverse("county-presidential-results", kwargs={"level": "president"})
+
+        assert client.get(national_url).data["results"][0]["votes"] == 100
+        assert client.get(area_url).data["results"][0]["totalVotes"] == 100
+
+        result.votes = 250
+        result.save()
+        invalidate_station_caches(polling_station, "president")
+
+        assert client.get(national_url).data["results"][0]["votes"] == 250
+        assert client.get(area_url).data["results"][0]["totalVotes"] == 250
+
+    def test_concurrent_rebuild_serves_stale_without_querying_db(
+        self, django_assert_num_queries, party, polling_station
+    ):
+        from results.races import NATIONAL_PRESIDENTIAL_CACHE_KEY
+
+        cache.clear()
+        candidate = Aspirant.objects.create(
+            first_name="Pres",
+            last_name="Candidate",
+            party=party,
+            level="president",
+        )
+        PollingStationPresidentialResults.objects.create(
+            polling_station=polling_station,
+            presidential_candidate=candidate,
+            votes=50,
+        )
+        url = "/api/results/total-votes/presidential/"
+        client = APIClient()
+
+        # Warm the cache (writes both primary and stale keys).
+        first = client.get(url)
+        assert first.data["results"][0]["votes"] == 50
+
+        # Simulate primary key expiry while another worker holds the rebuild lock.
+        cache.delete(NATIONAL_PRESIDENTIAL_CACHE_KEY)
+        cache.set(f"{NATIONAL_PRESIDENTIAL_CACHE_KEY}:lock", 1, timeout=10)
+
+        with django_assert_num_queries(0):
+            concurrent = client.get(url)
+
+        assert concurrent.status_code == 200
+        assert concurrent.data["results"][0]["votes"] == 50

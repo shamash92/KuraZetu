@@ -1,9 +1,122 @@
+import random
 from dataclasses import dataclass
 
+from django.conf import settings
+from django.core.cache import cache
+from django.db import transaction
 from django.db.models import Count, Sum
 
 from results.models import Aspirant
-from stations.models import PollingStation
+from results.races import (
+    NATIONAL_PRESIDENTIAL_CACHE_KEY,
+    RACES,
+    area_results_cache_key,
+    station_results_cache_key,
+)
+from stations.models import Constituency, PollingCenter, PollingStation, Ward
+
+_LOCK_TIMEOUT_SECONDS = 10
+_JITTER_RATIO = 0.15
+
+
+def _stale_key(cache_key: str) -> str:
+    return f"{cache_key}:stale"
+
+
+def _lock_key(cache_key: str) -> str:
+    return f"{cache_key}:lock"
+
+
+def _jittered_timeout(base_timeout: int) -> int:
+    if base_timeout <= 1:
+        return base_timeout
+    spread = max(1, int(base_timeout * _JITTER_RATIO))
+    return max(1, base_timeout + random.randint(-spread, spread))
+
+
+def cached_tally(cache_key: str, compute_fn, *, timeout: int | None = None):
+    """
+    Read a tally from cache with single-flight rebuild and jittered TTL.
+
+    If another worker is already rebuilding the key on expiry, serve the last
+    stale value while it refreshes instead of stampeding the database.
+    """
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    base_timeout = (
+        timeout
+        if timeout is not None
+        else getattr(settings, "RESULTS_TALLY_CACHE_TIMEOUT", 30)
+    )
+    lock_key = _lock_key(cache_key)
+    stale_key = _stale_key(cache_key)
+
+    acquired = cache.add(lock_key, 1, timeout=_LOCK_TIMEOUT_SECONDS)
+    if not acquired:
+        stale = cache.get(stale_key)
+        if stale is not None:
+            return stale
+
+    try:
+        value = compute_fn()
+        ttl = _jittered_timeout(base_timeout)
+        cache.set(cache_key, value, timeout=ttl)
+        cache.set(stale_key, value, timeout=max(ttl * 4, ttl + 60))
+        return value
+    finally:
+        if acquired:
+            cache.delete(lock_key)
+
+
+def _station_with_area(station):
+    if (
+        PollingStation.polling_center.is_cached(station)
+        and PollingCenter.ward.is_cached(station.polling_center)
+        and Ward.constituency.is_cached(station.polling_center.ward)
+        and Constituency.county.is_cached(station.polling_center.ward.constituency)
+    ):
+        return station
+    return (
+        PollingStation.objects.select_related(
+            "polling_center__ward__constituency__county"
+        )
+        .filter(pk=station.pk)
+        .first()
+    )
+
+
+def invalidate_station_caches(station, race_key: str) -> None:
+    """Clear cached station, area, and national tallies affected by a write."""
+    keys = [station_results_cache_key(race_key, station.code)]
+    race = RACES.get(race_key)
+    if race is not None:
+        loaded = _station_with_area(station)
+        if loaded is not None:
+            ward = loaded.polling_center.ward
+            constituency = ward.constituency
+            county = constituency.county
+            if race.scope == "national":
+                tally_keys = [
+                    NATIONAL_PRESIDENTIAL_CACHE_KEY,
+                    area_results_cache_key("county", county.pk, race.key),
+                ]
+            elif race.scope == "county":
+                tally_keys = [area_results_cache_key("county", county.pk, race.key)]
+            elif race.scope == "constituency":
+                tally_keys = [
+                    area_results_cache_key("constituency", constituency.pk, race.key)
+                ]
+            else:
+                tally_keys = [area_results_cache_key("ward", ward.pk, race.key)]
+            for key in tally_keys:
+                keys.append(key)
+                keys.append(_stale_key(key))
+
+    cache.delete_many(keys)
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(lambda: cache.delete_many(keys))
 
 
 @dataclass(frozen=True)
