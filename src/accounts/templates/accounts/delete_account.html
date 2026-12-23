@@ -82,6 +82,7 @@
       .kz-delete .kz-next:hover { background: var(--lime-deep); }
       .kz-delete .kz-danger { background: var(--coral-deep); color: var(--paper); }
       .kz-delete .kz-danger:hover { opacity: 0.9; }
+      .kz-delete .kz-danger:disabled { opacity: 0.6; cursor: default; }
       .kz-delete .kz-cancel { background: transparent; color: var(--ink); border: 1.5px solid var(--rule-16); }
       .kz-delete .kz-cancel:hover { border-color: var(--ink); }
 
@@ -122,7 +123,7 @@
                 <h1>Enter your phone number and password</h1>
                 <p class="lede">Use the phone number and password of the account you want to delete.</p>
 
-                <form method="post" novalidate>
+                <form method="post" novalidate data-submit-once>
                     {% csrf_token %}
 
                     {% if lockout_message %}
@@ -150,7 +151,7 @@
                     </div>
 
                     <div class="kz-actions">
-                        <button type="submit" class="kz-button kz-danger">Delete account</button>
+                        <button type="submit" class="kz-button kz-danger" autocomplete="off" data-busy-label="Deleting…">Delete account</button>
                         <a class="kz-button kz-cancel" href="/">Cancel</a>
                     </div>
                 </form>
@@ -168,4 +169,8 @@
         </main>
     </div>
     </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'shared/submit-once.js' %}" defer></script>
 {% endblock %}
