@@ -182,7 +182,7 @@ export default function LevelResultsScreen() {
             <Text style={styles.stationName} numberOfLines={2}>
                 {toTitleCase(station.polling_center)}
             </Text>
-            <Text style={styles.stationMeta} numberOfLines={1}>
+            <Text style={[styles.stationMeta, styles.centered]} numberOfLines={1}>
                 Stream {station.stream_number} ·{" "}
                 {station.registered_voters.toLocaleString()} voters ·{" "}
                 <Text style={styles.stationCode}>{station.code}</Text>
@@ -383,6 +383,7 @@ const styles = StyleSheet.create({
         lineHeight: 22,
         fontWeight: "700",
         letterSpacing: -0.2,
+        textAlign: "center",
         color: perk.ink,
     },
     stationMeta: {
@@ -391,6 +392,9 @@ const styles = StyleSheet.create({
         lineHeight: 19,
         color: perk.mute,
         fontVariant: ["tabular-nums"],
+    },
+    centered: {
+        textAlign: "center",
     },
     stationCode: {
         fontFamily: "SpaceMono-Regular",
