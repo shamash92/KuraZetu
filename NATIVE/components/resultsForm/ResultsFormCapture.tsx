@@ -227,7 +227,12 @@ export function ResultsFormCapture({
             <SafeAreaProvider>
                 <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
                     <View style={styles.header}>
-                        <Text style={styles.title} accessibilityRole="header">
+                        <Text
+                            style={styles.title}
+                            accessibilityRole="header"
+                            adjustsFontSizeToFit
+                            numberOfLines={1}
+                        >
                             {title}
                         </Text>
                         <TouchableOpacity
@@ -281,6 +286,7 @@ const styles = StyleSheet.create({
         backgroundColor: perk.card,
     },
     title: {
+        flexShrink: 1,
         fontSize: 19,
         fontWeight: "900",
         letterSpacing: -0.4,

@@ -86,8 +86,7 @@ export function usePhotoCapture({
     getFix: () => DeviceFix | null;
 }) {
     const [showCamera, setShowCamera] = useState(false);
-    /** The capture tip on screen; null when the tips are not showing. */
-    const [tipStep, setTipStep] = useState<number | null>(null);
+    const [tipsVisible, setTipsVisible] = useState(false);
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     /** Captured but not yet accepted — shown full-screen for review. */
     const [pendingImage, setPendingImage] = useState<string | null>(null);
@@ -255,7 +254,7 @@ export function usePhotoCapture({
         setPendingImage(null);
         setPendingPreview(null);
         setShowCamera(false);
-        setTipStep(null);
+        setTipsVisible(false);
         setCameraError(null);
         setCaptureError(null);
         setStreamCheck(null);
@@ -269,15 +268,11 @@ export function usePhotoCapture({
         resetAnalysis();
         setCameraError(null);
         setCaptureError(null);
+        setTipsVisible(false);
         setShowCamera(true);
     };
 
-    const showTips = () => setTipStep(0);
-
-    const finishTips = () => {
-        setTipStep(null);
-        openCamera();
-    };
+    const showTips = () => setTipsVisible(true);
 
     // Back to vote entry; the generation bump drops a capture still finishing.
     const closeCamera = () => {
@@ -363,8 +358,8 @@ export function usePhotoCapture({
         ? discardPendingPhoto
         : showCamera
           ? closeCamera
-          : tipStep !== null
-            ? () => setTipStep(tipStep > 0 ? tipStep - 1 : null)
+          : tipsVisible
+            ? () => setTipsVisible(false)
             : null;
 
     return {
@@ -377,8 +372,7 @@ export function usePhotoCapture({
         light: hasTorch ? light : null,
         setLight,
         showCamera,
-        tipStep,
-        setTipStep,
+        tipsVisible,
         capturedImage,
         pendingImage,
         pendingPreview,
@@ -390,7 +384,6 @@ export function usePhotoCapture({
         reset,
         openCamera,
         showTips,
-        finishTips,
         closeCamera,
         discardPendingPhoto,
         acceptPendingPhoto,
