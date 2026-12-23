@@ -238,9 +238,7 @@ export default function ResultsDashboard() {
                 )}
             </div>
             {/* County Results Section */}
-            <div className="p-4 mb-6 bg-white rounded-lg shadow-md">
-                <CountyResults />
-            </div>
+            <CountyResults />
             {/* Results at Polling Center*/}
             <PollingCenterResults />
             {/* Footer */}
