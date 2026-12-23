@@ -320,8 +320,9 @@ def labels(card):
 
 
 def test_agree_is_hidden_while_staff_have_reading_switched_off(
-    client, station, earlier
+    client, station, earlier, settings
 ):
+    settings.ANTHROPIC_API_KEY = "test"
     from results.models import ReadingSwitch
 
     ReadingSwitch.objects.create(off=True)
@@ -337,7 +338,10 @@ def test_a_station_with_no_upload_lists_nothing(client, station, mca_candidates)
     assert data == {"uploads": [], "may_disagree": False}
 
 
-def test_another_persons_upload_shows_its_photo_and_tags_only(client, station, earlier):
+def test_another_persons_upload_shows_its_photo_and_tags_only(
+    client, station, earlier, settings
+):
+    settings.ANTHROPIC_API_KEY = "test"
     data = listing(client, station).json()
 
     (card,) = data["uploads"]
@@ -516,8 +520,10 @@ def test_a_contradicted_entry_is_held_back_and_queued_for_reviewers(
 
 @pytest.mark.parametrize("ben, counts", [(41, True), (11, False)])
 def test_only_a_reviewer_reading_the_typed_figures_releases_it(
-    reviewer, station, mca_candidates, held, ben, counts
+    reviewer, station, mca_candidates, held, ben, counts, monkeypatch
 ):
+    # The reading fixtures run on-commit jobs at once, and this one needs Redis.
+    monkeypatch.setattr("results.tasks.send_notification.delay", lambda pk: None)
     item = reviewer.post("/api/results/review/next/").data
     assert item["id"] == ReviewItem.objects.get(upload=held).pk
 
