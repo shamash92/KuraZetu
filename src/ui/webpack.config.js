@@ -36,11 +36,26 @@ module.exports = {
   optimization: {
     splitChunks: {
       cacheGroups: {
+        leaflet: {
+          name: 'leaflet',
+          chunks: 'async',
+          test: /[\\/]node_modules[\\/](?:\.pnpm[\\/])?(?:leaflet|react-leaflet|@react-leaflet)/,
+          priority: 30,
+          enforce: true
+        },
+        recharts: {
+          name: 'recharts',
+          chunks: 'async',
+          test: /[\\/]node_modules[\\/](?:\.pnpm[\\/])?(?:recharts|victory-vendor|d3-|lodash)/,
+          priority: 25,
+          enforce: true
+        },
         // Mermaid lazy-loads every diagram type as its own chunk; fold them into one.
         mermaid: {
           name: 'mermaid',
           chunks: 'async',
-          test: /[\\/]node_modules[\\/]/,
+          test: /[\\/]node_modules[\\/](?:\.pnpm[\\/])?(?:mermaid|@mermaid-js|cytoscape|katex|elkjs|dagre|cose-bilkent|khroma|langium|chevrotain|marked|dompurify)/,
+          priority: 20,
           enforce: true
         }
       }
