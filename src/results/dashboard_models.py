@@ -106,6 +106,10 @@ class DashboardMember(models.Model):
         related_name="dashboard_membership",
     )
     is_owner = models.BooleanField(default=False)
+    # Streaming and dashboard access are separate, so streamers do not use
+    # up the plan's dashboard seats.
+    can_stream = models.BooleanField(default=False)
+    can_view_dashboard = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
