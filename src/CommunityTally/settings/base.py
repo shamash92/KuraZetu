@@ -61,7 +61,16 @@ THIRD_PARTY_APPS = [
 if DEBUG:
     THIRD_PARTY_APPS.append("django_browser_reload")
 
-MY_APPS = ["accounts", "stations", "ui", "results", "historical", "blog", "specs"]
+MY_APPS = [
+    "accounts",
+    "stations",
+    "ui",
+    "results",
+    "historical",
+    "blog",
+    "specs",
+    "live",
+]
 
 INSTALLED_APPS = DEFAULT_APPS + THIRD_PARTY_APPS + MY_APPS
 
@@ -613,3 +622,14 @@ else:
 RESULTS_TALLY_CACHE_TIMEOUT = config(
     "RESULTS_TALLY_CACHE_TIMEOUT", default=30, cast=int
 )
+
+# The shared Amazon IVS development channel. Only served while DEBUG is on.
+AWS_IVS_INGEST_SERVER_URL = config("AWS_IVS_INGEST_SERVER_URL", default="")
+AWS_IVS_STREAM_KEY = config("AWS_IVS_STREAM_KEY", default="")
+AWS_IVS_PLAYBACK_URL = config("AWS_IVS_PLAYBACK_URL", default="")
+
+# Most viewers one live stream may have at once, by the paying organisation's
+# plan. The server stops handing out playback URLs at the limit.
+LIVE_VIEWER_LIMITS = {"basic": 15, "standard": 200, "pro": 700}
+LIVE_VIEWER_LIMIT_UPGRADED = 2000
+LIVE_VIEWER_LIMIT_STAFF_TEST = 5
