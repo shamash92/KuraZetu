@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}
+    <title>404 · Page not found | KuraZetu</title>
+{% endblock %}
+
+{% block extra_head %}
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <style>
+      /* Matches src/ui/src/routes/not-found.css, the same page for /ui/ addresses. */
+      .not-found {
+        --ink: #0d0d0d; --card: #ffffff; --lime: #c4ff5e;
+        display: flex; flex-direction: column;
+        width: 100%; min-height: 100svh;
+        font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: #faf9f6 radial-gradient(rgba(13, 13, 13, 0.07) 1px, transparent 1px) center / 21px 21px;
+      }
+      .not-found header { display: flex; padding: clamp(18px, 4vh, 40px) 5vw; }
+      .not-found main { width: 100%; margin: auto; padding-bottom: clamp(38px, 10vh, 130px); text-align: center; }
+      .not-found-scene { width: min(96%, 103vh, 980px); margin: auto; }
+      .not-found h1 {
+        margin: clamp(12px, 2.5vh, 32px) 4vw 12px;
+        font-size: clamp(34px, min(10vw, 6.8vh), 72px); font-weight: 800;
+        letter-spacing: -0.057em; line-height: 1.03;
+      }
+      .not-found p {
+        max-width: 48ch; margin: auto; padding: 0 22px;
+        font-size: clamp(16px, 2.1vh, 20px); line-height: 1.5;
+        color: #5d5f64; text-wrap: balance;
+      }
+      .not-found nav {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+        gap: clamp(20px, 5vw, 30px); margin-top: clamp(24px, 4vh, 44px);
+        font-weight: 700;
+      }
+      .not-found nav a:not(.not-found-home) { text-decoration: underline; text-underline-offset: 5px; }
+      .not-found-home {
+        display: inline-flex; align-items: center; gap: 13px; padding: 14px 22px;
+        background: var(--ink); color: var(--card);
+        border: 2px solid var(--ink); border-radius: 40px;
+      }
+      .not-found-home svg { color: var(--lime); }
+      .not-found a:focus-visible { outline: 3px solid #2532a8; outline-offset: 4px; }
+      .not-found a:active { opacity: 0.7; }
+
+      @media (hover: hover) and (pointer: fine) {
+        .not-found-home:hover { background: var(--lime); color: var(--ink); }
+        .not-found-home:hover svg { color: currentColor; }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .not-found-ballot { animation: ballot-float 3.3s ease-in-out infinite; }
+        .not-found-eyes { animation: ballot-look 5s ease-in-out infinite; }
+        @keyframes ballot-float { 50% { transform: translateY(-9px); } }
+        @keyframes ballot-look {
+          40%, 80% { transform: translateX(-12px); }
+          35%, 85% { transform: translateX(0); }
+        }
+      }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="not-found">
+        <header>
+            <a href="/" aria-label="KuraZetu home">
+                <svg viewBox="0 0 428 96" width="164" height="37" aria-hidden="true">
+                    <g transform="scale(0.1875)">
+                        <rect x="136" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                        <rect x="228" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                        <rect x="320" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                        <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
+                    </g>
+                    <text x="118" y="66" font-family="Public Sans, sans-serif" font-weight="800" font-size="62" letter-spacing="-2.5" fill="#0d0d0d">KuraZetu</text>
+                    <circle cx="404" cy="56" r="9" fill="#c44539" />
+                </svg>
+            </a>
+        </header>
+        <main>
+            {% include "errors/ballot_box.svg" %}
+            <h1><span class="sr-only">404 — </span>Page not found</h1>
+            <p>{% if user.is_authenticated %}This page may have moved or no longer exists.{% else %}This page may have moved, or you may need to sign in to see it.{% endif %}</p>
+            <nav>
+                <a href="/" class="not-found-home">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
+                    Go home
+                </a>
+                {% if not user.is_authenticated %}<a href="{% url 'login' %}">Sign in</a>{% endif %}
+            </nav>
+        </main>
+    </div>
+{% endblock %}
