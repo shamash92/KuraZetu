@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Image, StyleSheet, Text, TouchableOpacity, View} from "react-native";
 import {Image as FullSizeImage} from "expo-image";
-import {Check} from "lucide-react-native";
+import {Check, RotateCw} from "lucide-react-native";
 import {
     NativeNitroImage,
     type Image as NitroImageHandle,
@@ -19,6 +19,8 @@ interface PhotoReviewPaneProps {
     previewAspect: number;
     streamCheck: StreamCheck | "checking" | null;
     canUsePhoto: boolean;
+    rendering: boolean;
+    onRotate: () => void;
     onAccept: () => void;
     onRetake: () => void;
     onChooseStream?: () => void;
@@ -86,16 +88,24 @@ export function PhotoReviewPane({
     previewAspect,
     streamCheck,
     canUsePhoto,
+    rendering,
+    onRotate,
     onAccept,
     onRetake,
     onChooseStream,
     onGoBack,
 }: PhotoReviewPaneProps) {
-    const imageStyle = [styles.reviewImage, {aspectRatio: previewAspect}];
+    const [frameHeight, setFrameHeight] = useState(0);
+    const imageStyle = [
+        styles.reviewImage,
+        {aspectRatio: previewAspect, maxHeight: frameHeight || undefined},
+    ];
     // The preview is a small copy; zoomed in, only the saved photo shows
     // whether handwritten digits are readable.
     const [showFullSize, setShowFullSize] = useState(false);
-    const notice = streamNotice(streamCheck, canUsePhoto);
+    const notice = rendering && streamCheck !== "checking"
+        ? {text: "Preparing photo…", problem: false}
+        : streamNotice(streamCheck, canUsePhoto);
     const otherStream =
         streamCheck !== null &&
         streamCheck !== "checking" &&
@@ -114,8 +124,12 @@ export function PhotoReviewPane({
 
     return (
         <View style={styles.reviewContainer}>
-            <View style={styles.reviewImageFrame}>
+            <View
+                style={styles.reviewImageFrame}
+                onLayout={(event) => setFrameHeight(event.nativeEvent.layout.height)}
+            >
                 <ZoomableFrame
+                    key={imageUri}
                     borderRadius={12}
                     onZoomIn={() => setShowFullSize(true)}
                 >
@@ -148,6 +162,18 @@ export function PhotoReviewPane({
                     )}
                 </ZoomableFrame>
             </View>
+            {!notice?.problem && (
+                <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Rotate photo clockwise"
+                    disabled={rendering}
+                    onPress={onRotate}
+                    style={styles.rotate}
+                >
+                    <RotateCw size={18} color={rendering ? perk.mute : perk.ink} />
+                    <Text style={styles.secondaryButtonText}>Rotate</Text>
+                </TouchableOpacity>
+            )}
             <Text
                 style={styles.reviewPrompt}
                 accessibilityRole={notice?.problem ? "alert" : undefined}
@@ -216,6 +242,14 @@ const styles = StyleSheet.create({
         width: "100%",
         borderRadius: 12,
         backgroundColor: perk.ink,
+    },
+    rotate: {
+        alignSelf: "center",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        minHeight: 44,
+        paddingHorizontal: 14,
     },
     reviewPrompt: {
         fontSize: 13,

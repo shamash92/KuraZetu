@@ -68,7 +68,9 @@ export function FormPanes({
                 formName={formName}
                 imageUri={capture.pendingImage}
                 preview={capture.pendingPreview}
-                previewAspect={capture.previewAspect}
+                previewAspect={capture.reviewAspect}
+                rendering={capture.rendering}
+                onRotate={capture.rotatePhoto}
                 streamCheck={capture.streamCheck}
                 canUsePhoto={capture.canUsePhoto}
                 onAccept={onAcceptPhoto}

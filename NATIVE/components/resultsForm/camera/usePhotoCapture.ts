@@ -12,6 +12,8 @@ import {File} from "expo-file-system";
 
 import type {TLevelTabs} from "@/app/types";
 
+import {photoReview} from "@/components/resultsForm/review/photoReview";
+import {renderPhoto} from "@/components/resultsForm/review/renderPhoto";
 import {checkCapturedStream} from "../review/formQr";
 import type {StreamCheck} from "../review/streamCheck";
 import type {DeviceFix} from "../upload/deviceFix";
@@ -124,7 +126,9 @@ export function usePhotoCapture({
 
     const capturingRef = React.useRef(false);
     const captureGenerationRef = React.useRef(0);
-    const pendingImageRef = React.useRef<string | null>(null);
+    const reviewRef = React.useRef<ReturnType<typeof photoReview> | null>(null);
+    const [rendering, setRendering] = useState(false);
+    const [reviewAspect, setReviewAspect] = useState<number | null>(null);
     const capturedImageRef = React.useRef<string | null>(null);
     const pendingQualityCheckedRef = React.useRef(true);
     const capturedQualityCheckedRef = React.useRef(true);
@@ -149,14 +153,48 @@ export function usePhotoCapture({
     }, [pendingPreview]);
 
     const releaseOwnedPhotos = React.useCallback(() => {
-        const pending = pendingImageRef.current;
-        const captured = capturedImageRef.current;
-        pendingImageRef.current = null;
+        reviewRef.current?.discard();
+        reviewRef.current = null;
+        deleteTemporaryPhoto(capturedImageRef.current);
         capturedImageRef.current = null;
-
-        deleteTemporaryPhoto(pending);
-        if (captured !== pending) deleteTemporaryPhoto(captured);
     }, []);
+
+    const preparePhoto = React.useCallback(async (scan: boolean) => {
+        const review = reviewRef.current;
+        if (!review) return;
+        setRendering(true);
+        try {
+            const result = await review.prepare(
+                scan && stationCode
+                    ? (uri) => checkCapturedStream(qrScanner, uri, stationCode, level)
+                    : undefined,
+            );
+            if (!result || reviewRef.current !== review) return;
+            const {photo, check} = result;
+            if (check) {
+                if (check.kind === "unread") setUnreadPhotos((count) => count + 1);
+                setStreamCheck(check);
+            }
+            setReviewAspect(photo.width / photo.height);
+            setPendingImage(photo.uri);
+            setPendingPreview(null);
+            setRendering(false);
+        } catch {
+            if (reviewRef.current !== review) return;
+            review.discard();
+            reviewRef.current = null;
+            setRendering(false);
+            setPendingImage(null);
+            setPendingPreview(null);
+            setStreamCheck(null);
+            setCaptureError("The photo could not be saved. Please take it again.");
+            setShowCamera(true);
+        }
+    }, [level, qrScanner, stationCode]);
+
+    function rotatePhoto() {
+        if (!rendering) void preparePhoto(false);
+    }
 
     const takePicture = React.useCallback(async (qualityChecked: boolean) => {
         // A second capture while one is in flight throws, and the shutter is
@@ -189,28 +227,14 @@ export function usePhotoCapture({
                 return;
             }
 
-            // Not awaited: review opens at once while the QR is read. The
-            // result only applies if this is still the photo under review.
-            if (stationCode) {
-                setStreamCheck("checking");
-                checkCapturedStream(qrScanner, filePath, stationCode, level).then(
-                    (check) => {
-                        if (pendingImageRef.current !== uri) return;
-                        if (check.kind === "unread") {
-                            setUnreadPhotos((count) => count + 1);
-                        }
-                        setStreamCheck(check);
-                    },
-                );
-            } else {
-                setStreamCheck(null);
-            }
+            reviewRef.current?.discard();
+            reviewRef.current = photoReview(uri, renderPhoto, deleteTemporaryPhoto);
+            setReviewAspect(null);
+            setStreamCheck(stationCode ? "checking" : null);
 
             // Held for review rather than accepted outright: the citizen is
             // still standing in front of the form and able to retake, which is
             // the cheapest moment to catch a bad shot.
-            deleteTemporaryPhoto(pendingImageRef.current);
-            pendingImageRef.current = uri;
             pendingQualityCheckedRef.current = qualityChecked;
             pendingCapturedAtRef.current = new Date().toISOString();
             pendingFixRef.current = fix;
@@ -218,6 +242,7 @@ export function usePhotoCapture({
             setPendingPreview(preview.current);
             preview.current = null;
             setShowCamera(false);
+            void preparePhoto(true);
         } catch (error) {
             console.warn("[form34a] photo capture failed", error);
             setCaptureError("The photo could not be saved. Please try again.");
@@ -225,7 +250,7 @@ export function usePhotoCapture({
             preview.current?.dispose();
             capturingRef.current = false;
         }
-    }, [getFix, level, photoOutput, qrScanner, stationCode]);
+    }, [getFix, photoOutput, preparePhoto, stationCode]);
 
     // Portrait: a 4:3 sensor frame shown upright is 3 wide by 4 tall.
     const previewAspect = aspect === "4:3" ? 3 / 4 : 9 / 16;
@@ -282,12 +307,11 @@ export function usePhotoCapture({
     };
 
     const discardPendingPhoto = () => {
-        const uri = pendingImageRef.current;
-        pendingImageRef.current = null;
+        reviewRef.current?.discard();
+        reviewRef.current = null;
         setPendingImage(null);
         setPendingPreview(null);
         setStreamCheck(null);
-        deleteTemporaryPhoto(uri);
         openCamera();
     };
 
@@ -300,15 +324,16 @@ export function usePhotoCapture({
                     unreadPhotos >= UNREAD_PHOTOS_BEFORE_OVERRIDE)));
 
     const acceptPendingPhoto = (): string | null => {
-        const uri = pendingImageRef.current;
-        if (!uri || !canUsePhoto) return null;
+        if (!canUsePhoto || rendering) return null;
+        const uri = reviewRef.current?.accept();
+        if (!uri) return null;
+        reviewRef.current = null;
 
         deleteTemporaryPhoto(capturedImageRef.current);
         capturedImageRef.current = uri;
         capturedQualityCheckedRef.current = pendingQualityCheckedRef.current;
         capturedAtRef.current = pendingCapturedAtRef.current;
         capturedFixRef.current = pendingFixRef.current;
-        pendingImageRef.current = null;
         setCapturedImage(uri);
         setPendingImage(null);
         setPendingPreview(null);
@@ -379,7 +404,10 @@ export function usePhotoCapture({
         cameraError,
         captureError,
         streamCheck,
-        canUsePhoto,
+        canUsePhoto: canUsePhoto && !rendering,
+        rendering,
+        rotatePhoto,
+        reviewAspect: reviewAspect ?? previewAspect,
         takePicture,
         reset,
         openCamera,
