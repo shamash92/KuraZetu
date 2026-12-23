@@ -219,6 +219,7 @@ SESSION_COOKIE_AGE = 3600
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 100,
 }
 
 # Native app tokens. Use slides the expiry; the cap forces a password.

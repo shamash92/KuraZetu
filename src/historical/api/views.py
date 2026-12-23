@@ -36,6 +36,7 @@ def _compute_etag(payload):
 
 
 class CachedHistoricalResultsView(ListAPIView):
+    pagination_class = None
     office = ""
     area_kwarg = ""
     area_filter = ""
