@@ -1,4 +1,4 @@
-import React, {useCallback, useState} from "react";
+import React, {useCallback, useEffect, useState} from "react";
 import {
     Alert,
     Pressable,
@@ -12,22 +12,7 @@ import {
 import {SafeAreaView, useSafeAreaInsets} from "react-native-safe-area-context";
 import {router, useFocusEffect} from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import {
-    ArrowUpRight,
-    Bell,
-    ChevronRight,
-    ClipboardCheck,
-    DatabaseIcon,
-    FileText,
-    Fingerprint,
-    LogOut,
-    MapPin,
-    Moon,
-    ScanFace,
-    ShieldCheck,
-    Trash2,
-    User2,
-} from "lucide-react-native";
+import {ArrowUpRight, ChevronRight, LogOut} from "lucide-react-native";
 
 import {apiBaseURL} from "@/app/_utils/apiBaseURL";
 import {useAuthStore} from "@/app/_utils/auth/authStore";
@@ -39,108 +24,125 @@ import {
     disableBiometricUnlock,
     enableBiometricUnlock,
     getBiometricUnlock,
-    isFaceLabel,
     useBiometricLabel,
 } from "@/app/_utils/auth/biometricUnlock";
+import {handleUnauthorized} from "@/app/_utils/auth/handleUnauthorized";
 import {isCancelledPrompt} from "@/app/_utils/auth/lockRules";
 import {signOut} from "@/app/_utils/auth/session";
 import {perk} from "@/app/_utils/colors";
+import {toTitleCase} from "@/app/_utils/toTitleCase";
 
-type SectionProps = {
-    title?: string;
-    children: React.ReactNode;
+type HomeCentre = {
+    name: string;
+    ward: string | null;
+    constituency: string | null;
 };
 
-function Section({title, children}: SectionProps) {
+/** The signed-in account's polling centre, or null until it loads. */
+function useHomeCentre(userToken: string | null) {
+    const [centre, setCentre] = useState<HomeCentre | null>(null);
+
+    useEffect(() => {
+        if (!userToken) return;
+
+        async function fetchCentre() {
+            try {
+                const response = await fetch(
+                    `${apiBaseURL}/api/stations/community-notes/polling-center-info/`,
+                    {headers: {Authorization: `Bearer ${userToken}`}},
+                );
+                if (await handleUnauthorized(response)) return;
+                if (!response.ok) return;
+                const body = await response.json();
+                setCentre(body.data ?? null);
+            } catch (error) {
+                console.error("Error fetching polling center info:", error);
+            }
+        }
+
+        void fetchCentre();
+    }, [userToken]);
+
+    return centre;
+}
+
+function Section({title, children}: {title: string; children: React.ReactNode}) {
     return (
         <View style={styles.section}>
-            {title ? (
-                <Text accessibilityRole="header" style={styles.sectionTitle}>
-                    {title}
-                </Text>
-            ) : null}
-            <View style={styles.card}>{children}</View>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+                {title}
+            </Text>
+            {children}
         </View>
     );
 }
 
-type SettingItemProps = {
-    icon: React.ReactNode;
+type RowProps = {
     title: string;
     description?: string;
-    titleColor?: string | null;
-    iconBgColor?: string;
-    trailing?: "chevron" | "external";
-    toggle?: boolean;
-    toggleValue?: boolean;
-    onToggle?: (value: boolean) => void;
-    onPress?: () => void;
+    trailing?: "chevron" | "external" | "signOut";
+    onPress: () => void;
 };
 
-function SettingItem({
-    icon,
-    title,
-    description,
-    titleColor,
-    iconBgColor,
-    trailing,
-    toggle,
-    toggleValue,
-    onToggle,
-    onPress,
-}: SettingItemProps) {
-    const content = (
-        <>
-            <View
-                style={[styles.iconTile, iconBgColor ? {backgroundColor: iconBgColor} : null]}
-            >
-                {icon}
-            </View>
-            <View style={styles.rowText}>
-                <Text
-                    style={[
-                        styles.rowTitle,
-                        titleColor ? {color: titleColor} : null,
-                    ]}
-                >
-                    {title}
-                </Text>
-                {description ? (
-                    <Text style={styles.rowDescription}>{description}</Text>
-                ) : null}
-            </View>
-            {toggle ? (
-                <Switch
-                    value={toggleValue}
-                    onValueChange={onToggle}
-                    trackColor={{false: perk.paperVivid, true: perk.green}}
-                    ios_backgroundColor={perk.paperVivid}
-                    thumbColor={perk.card}
-                />
-            ) : trailing === "external" ? (
-                <ArrowUpRight size={17} color={perk.mute} strokeWidth={2} />
-            ) : trailing === "chevron" ? (
-                <ChevronRight
-                    size={18}
-                    color={titleColor ?? perk.mute2}
-                    strokeWidth={2}
-                />
-            ) : null}
-        </>
-    );
-
-    if (!onPress) {
-        return <View style={styles.row}>{content}</View>;
-    }
-
+/** A row that opens something. */
+function Row({title, description, trailing = "chevron", onPress}: RowProps) {
     return (
         <Pressable
             style={({pressed}) => [styles.row, pressed && styles.rowPressed]}
             onPress={onPress}
             accessibilityRole={trailing === "external" ? "link" : "button"}
         >
-            {content}
+            <RowText title={title} description={description} color={perk.ink} />
+            {trailing === "external" ? (
+                <ArrowUpRight size={18} color={perk.mute} strokeWidth={2.2} />
+            ) : trailing === "signOut" ? (
+                <LogOut size={18} color={perk.ink} strokeWidth={2.2} />
+            ) : (
+                <ChevronRight size={18} color={perk.mute} strokeWidth={2.2} />
+            )}
         </Pressable>
+    );
+}
+
+type ToggleRowProps = {
+    title: string;
+    description: string;
+    value: boolean;
+    onValueChange: (value: boolean) => void;
+};
+
+function ToggleRow({title, description, value, onValueChange}: ToggleRowProps) {
+    return (
+        <View style={styles.row}>
+            <RowText title={title} description={description} color={perk.ink} />
+            <Switch
+                value={value}
+                onValueChange={onValueChange}
+                trackColor={{false: perk.paperVivid, true: perk.green}}
+                ios_backgroundColor={perk.paperVivid}
+                thumbColor={perk.card}
+                accessibilityLabel={title}
+            />
+        </View>
+    );
+}
+
+function RowText({
+    title,
+    description,
+    color,
+}: {
+    title: string;
+    description?: string;
+    color: string;
+}) {
+    return (
+        <View style={styles.rowText}>
+            <Text style={[styles.rowTitle, {color}]}>{title}</Text>
+            {description ? (
+                <Text style={styles.rowDescription}>{description}</Text>
+            ) : null}
+        </View>
     );
 }
 
@@ -169,6 +171,15 @@ export default function ProfileScreen() {
     const canUseBiometrics = canUseBiometricUnlock();
 
     const {userToken} = useAuthStore();
+    const centre = useHomeCentre(userToken);
+    const place = centre
+        ? [
+              centre.ward ? `${toTitleCase(centre.ward)} Ward` : null,
+              centre.constituency ? toTitleCase(centre.constituency) : null,
+          ]
+              .filter(Boolean)
+              .join(" · ")
+        : "";
 
     // Sign-in can turn biometric unlock on after this tab has mounted.
     useFocusEffect(
@@ -245,110 +256,61 @@ export default function ProfileScreen() {
                     <Text accessibilityRole="header" style={styles.title}>
                         Profile
                     </Text>
-                    <Text style={styles.subtitle}>Customize your experience</Text>
+                    {centre ? (
+                        <View style={styles.centre}>
+                            <Text style={styles.centreName} numberOfLines={2}>
+                                {toTitleCase(centre.name)}
+                            </Text>
+                            <Text style={styles.centrePlace}>{place}</Text>
+                        </View>
+                    ) : null}
                 </View>
 
                 <Section title="Preferences">
-                    <SettingItem
-                        icon={<Bell size={18} color={perk.ink} strokeWidth={2} />}
-                        title="Push Notifications"
-                        description="Receive alerts about important election updates"
-                        toggle
-                        toggleValue={notificationsEnabled}
-                        onToggle={setNotificationsEnabled}
+                    <ToggleRow
+                        title="Push notifications"
+                        description="Alerts about important election updates"
+                        value={notificationsEnabled}
+                        onValueChange={setNotificationsEnabled}
                     />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<Moon size={18} color={perk.ink} strokeWidth={2} />}
-                        title="Dark Mode"
+                    <ToggleRow
+                        title="Dark mode"
                         description="Switch to dark theme"
-                        toggle
-                        toggleValue={darkModeEnabled}
-                        onToggle={setDarkModeEnabled}
+                        value={darkModeEnabled}
+                        onValueChange={setDarkModeEnabled}
                     />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<MapPin size={18} color={perk.ink} strokeWidth={2} />}
-                        title="Location-Based Results"
+                    <ToggleRow
+                        title="Location-based results"
                         description="See results for your local elections"
-                        toggle
-                        toggleValue={locationEnabled}
-                        onToggle={setLocationEnabled}
+                        value={locationEnabled}
+                        onValueChange={setLocationEnabled}
                     />
                 </Section>
 
                 <Section title="Account">
-                    <SettingItem
-                        icon={
-                            isFaceLabel(biometricLabel) ? (
-                                <ScanFace size={18} color={perk.ink} strokeWidth={2} />
-                            ) : (
-                                <Fingerprint size={18} color={perk.ink} strokeWidth={2} />
-                            )
-                        }
+                    <ToggleRow
                         title={`Unlock with ${biometricLabel}`}
                         description={
                             canUseBiometrics
                                 ? `Use ${biometricLabel} instead of your password`
                                 : `Set up ${biometricLabel} on this phone first`
                         }
-                        toggle
-                        toggleValue={biometricUnlock !== "off"}
-                        onToggle={(enable) => void handleBiometricToggle(enable)}
+                        value={biometricUnlock !== "off"}
+                        onValueChange={(enable) => void handleBiometricToggle(enable)}
                     />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<User2 size={18} color={perk.ink} strokeWidth={2} />}
-                        title="Account Settings"
+                    <Row
+                        title="Account settings"
                         description="Manage your account information"
-                        trailing="chevron"
                         onPress={() => console.log("Navigate to account settings")}
                     />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<DatabaseIcon size={18} color={perk.ink} strokeWidth={2} />}
-                        title="Saved Election Data"
+                    <Row
+                        title="Saved election data"
                         description="View your data storage settings"
-                        trailing="chevron"
                         onPress={() =>
                             console.log("Navigate to data storage settings")
                         }
                     />
-                </Section>
-
-                <Section>
-                    <SettingItem
-                        icon={<LogOut size={18} color={perk.ink} strokeWidth={2} />}
-                        iconBgColor={perk.surface}
-                        title="Sign out"
-                        titleColor={perk.ink}
-                        trailing="chevron"
-                        onPress={() => handleLogout()}
-                    />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<Trash2 size={18} color={perk.coralDeep} strokeWidth={2} />}
-                        iconBgColor={perk.coral}
-                        title="Delete account"
-                        titleColor={perk.coralDeep}
-                        trailing="chevron"
-                        onPress={() => void openDeleteAccount()}
-                    />
-                </Section>
-
-                <Section>
-                    <SettingItem
-                        icon={<ClipboardCheck size={18} color={perk.ink} strokeWidth={2} />}
+                    <Row
                         title="Review results forms"
                         description={
                             width < 768
@@ -361,8 +323,7 @@ export default function ProfileScreen() {
                 </Section>
 
                 <Section title="About">
-                    <SettingItem
-                        icon={<FileText size={18} color={perk.ink} strokeWidth={2} />}
+                    <Row
                         title="Terms of use"
                         trailing="external"
                         onPress={() =>
@@ -371,11 +332,7 @@ export default function ProfileScreen() {
                             )
                         }
                     />
-
-                    <View style={styles.divider} />
-
-                    <SettingItem
-                        icon={<ShieldCheck size={18} color={perk.ink} strokeWidth={2} />}
+                    <Row
                         title="Privacy policy"
                         trailing="external"
                         onPress={() =>
@@ -386,12 +343,28 @@ export default function ProfileScreen() {
                     />
                 </Section>
 
-                <View style={styles.appInfo}>
-                    <Text style={styles.version}>Kura Zetu v0.1.0</Text>
-                    <Text style={styles.copyright}>
-                        © 2025 Kura Zetu. All rights reserved.
-                    </Text>
+                <View style={styles.leave}>
+                    <Row
+                        title="Sign out"
+                        trailing="signOut"
+                        onPress={() => void handleLogout()}
+                    />
                 </View>
+
+                <Text style={styles.version}>
+                    Kura Zetu 0.1.0 · Citizen tally, not an IEBC system
+                </Text>
+
+                <Pressable
+                    style={({pressed}) => [
+                        styles.deleteAccount,
+                        pressed && styles.rowPressed,
+                    ]}
+                    onPress={() => void openDeleteAccount()}
+                    accessibilityRole="button"
+                >
+                    <Text style={styles.deleteAccountText}>Delete account</Text>
+                </Pressable>
             </ScrollView>
         </SafeAreaView>
     );
@@ -400,70 +373,67 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
-        backgroundColor: perk.paper,
+        backgroundColor: perk.card,
     },
     scroll: {
         flex: 1,
     },
     content: {
-        paddingHorizontal: 20,
-        paddingTop: 16,
+        paddingTop: 20,
     },
     header: {
-        marginBottom: 24,
+        paddingHorizontal: 20,
+        paddingBottom: 20,
     },
     title: {
         fontFamily: "PublicSans-ExtraBold",
-        fontSize: 30,
-        lineHeight: 38,
-        letterSpacing: -0.7,
+        fontSize: 34,
+        lineHeight: 40,
+        letterSpacing: -1,
         color: perk.ink,
     },
-    subtitle: {
-        marginTop: 4,
-        fontSize: 15,
-        lineHeight: 21,
+    centre: {
+        marginTop: 14,
+    },
+    centreName: {
+        fontSize: 17,
+        lineHeight: 22,
+        fontWeight: "700",
+        letterSpacing: -0.2,
+        color: perk.ink,
+    },
+    centrePlace: {
+        marginTop: 2,
+        fontSize: 14,
+        lineHeight: 19,
         color: perk.mute,
     },
     section: {
-        marginBottom: 24,
+        paddingTop: 24,
+        borderTopWidth: 8,
+        borderTopColor: perk.paper,
     },
     sectionTitle: {
-        fontFamily: "SpaceMono-Regular",
-        fontSize: 11,
-        lineHeight: 14,
-        letterSpacing: 1.8,
-        textTransform: "uppercase",
-        color: perk.mute,
-        marginBottom: 8,
-        marginLeft: 4,
-    },
-    card: {
-        backgroundColor: perk.card,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: perk.rule08,
-        overflow: "hidden",
+        fontFamily: "PublicSans-ExtraBold",
+        fontSize: 20,
+        lineHeight: 26,
+        letterSpacing: -0.4,
+        color: perk.ink,
+        paddingHorizontal: 20,
+        paddingBottom: 8,
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 14,
-        minHeight: 60,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        backgroundColor: perk.card,
+        gap: 16,
+        minHeight: 56,
+        paddingVertical: 13,
+        paddingHorizontal: 20,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: perk.rule16,
     },
     rowPressed: {
         backgroundColor: perk.surface,
-    },
-    iconTile: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        backgroundColor: perk.surface,
-        alignItems: "center",
-        justifyContent: "center",
     },
     rowText: {
         flex: 1,
@@ -474,32 +444,37 @@ const styles = StyleSheet.create({
         lineHeight: 21,
         fontWeight: "700",
         letterSpacing: -0.15,
-        color: perk.ink,
     },
     rowDescription: {
         marginTop: 2,
-        fontSize: 13.5,
+        fontSize: 14,
         lineHeight: 19,
         color: perk.mute,
     },
-    divider: {
-        height: StyleSheet.hairlineWidth,
-        backgroundColor: perk.rule08,
-        marginLeft: 66,
-    },
-    appInfo: {
-        marginTop: 8,
-        alignItems: "center",
-        gap: 4,
+    leave: {
+        borderTopWidth: 8,
+        borderTopColor: perk.paper,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: perk.rule16,
     },
     version: {
-        fontFamily: "SpaceMono-Regular",
-        fontSize: 11,
-        letterSpacing: 0.6,
+        marginTop: 20,
+        paddingHorizontal: 20,
+        fontSize: 13,
+        lineHeight: 18,
         color: perk.mute,
     },
-    copyright: {
-        fontSize: 12,
-        color: perk.mute2,
+    // Only as wide as its words, so a stray tap beside it does nothing.
+    deleteAccount: {
+        alignSelf: "flex-start",
+        marginTop: 48,
+        marginLeft: 20,
+        paddingVertical: 6,
+    },
+    deleteAccountText: {
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: "600",
+        color: perk.coralDeep,
     },
 });
