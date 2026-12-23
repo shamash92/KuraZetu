@@ -1,9 +1,10 @@
 import math
+import random
 
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point, Polygon
 from django.db import transaction
-from django.db.models import Case, Count, F, Q, When
+from django.db.models import Case, Count, F, Max, Min, Q, When
 from django.shortcuts import get_object_or_404
 
 from rest_framework import status
@@ -219,6 +220,21 @@ def _round_payload(polling_center, user):
     }
 
 
+def _pick_random_unverified_center(qs):
+    """Pick a random unverified pinned centre without ORDER BY RANDOM()."""
+    filtered = qs.filter(is_verified=False, pin_location__isnull=False)
+    bounds = filtered.aggregate(min_id=Min("id"), max_id=Max("id"))
+    min_id, max_id = bounds["min_id"], bounds["max_id"]
+    if min_id is None or max_id is None:
+        return None
+    target_id = random.randint(min_id, max_id)
+    ordered = filtered.select_related("ward__constituency__county").order_by("id")
+    chosen = ordered.filter(id__gte=target_id).first()
+    if chosen is None:
+        chosen = ordered.first()
+    return chosen
+
+
 class RandomUnverifiedPollingCenterAPIView(APIView):
     authentication_classes = WEB_AND_NATIVE_AUTHENTICATION
     permission_classes = [AllowAny]
@@ -233,77 +249,43 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
         verified_stations_count = 0
 
         if user.is_authenticated:
-
-            if admin_level == "county":
-                all_county_stations_qs = PollingCenter.objects.filter(
-                    ward__constituency__county=user.polling_center.ward.constituency.county,
-                )
-                total_stations_count = all_county_stations_qs.count()
-
-                verified_by_user_in_county_qs = PollingCenterVerification.objects.filter(
-                    polling_center__ward__constituency__county=user.polling_center.ward.constituency.county,
-                    verified_by=user,
-                )
-                verified_stations_count = verified_by_user_in_county_qs.count()
-
-                random_unverified_polling_center = (
-                    all_county_stations_qs.filter(
-                        is_verified=False,
-                        pin_location__isnull=False,
-                    )
-                    .select_related("ward__constituency__county")
-                    .order_by("?")
+            user_center = None
+            if admin_level in LEVEL_LOOKUPS and user.polling_center_id is not None:
+                user_center = (
+                    PollingCenter.objects.select_related("ward__constituency__county")
+                    .filter(pk=user.polling_center_id)
                     .first()
                 )
 
-            elif admin_level == "constituency":
-                all_constituency_stations_qs = PollingCenter.objects.filter(
-                    ward__constituency=user.polling_center.ward.constituency,
-                )
-                total_stations_count = all_constituency_stations_qs.count()
-                verified_by_user_in_constituency_qs = PollingCenterVerification.objects.filter(
-                    polling_center__ward__constituency=user.polling_center.ward.constituency,
+            if admin_level in LEVEL_LOOKUPS and user_center is not None:
+                lookup, area_of = LEVEL_LOOKUPS[admin_level]
+                area = area_of(user_center)
+                scoped_centers = PollingCenter.objects.filter(**{lookup: area})
+                total_stations_count = scoped_centers.count()
+                verified_stations_count = PollingCenterVerification.objects.filter(
+                    **{f"polling_center__{lookup}": area},
                     verified_by=user,
-                )
-                verified_stations_count = verified_by_user_in_constituency_qs.count()
-                random_unverified_polling_center = (
-                    PollingCenter.objects.filter(
-                        ward__constituency=user.polling_center.ward.constituency,
-                        is_verified=False,
-                        pin_location__isnull=False,
-                    )
-                    .select_related("ward__constituency__county")
-                    .order_by("?")
-                    .first()
-                )
-            elif admin_level == "ward":
-                all_ward_stations_qs = PollingCenter.objects.filter(
-                    ward=user.polling_center.ward,
-                )
-                total_stations_count = all_ward_stations_qs.count()
-                verified_by_user_in_ward_qs = PollingCenterVerification.objects.filter(
-                    polling_center__ward=user.polling_center.ward,
-                    verified_by=user,
-                )
-                verified_stations_count = verified_by_user_in_ward_qs.count()
-                random_unverified_polling_center = (
-                    PollingCenter.objects.filter(
-                        ward=user.polling_center.ward,
-                        is_verified=False,
-                        pin_location__isnull=False,
-                    )
-                    .select_related("ward__constituency__county")
-                    .order_by("?")
-                    .first()
+                ).count()
+                random_unverified_polling_center = _pick_random_unverified_center(
+                    scoped_centers
                 )
             else:
-                random_unverified_polling_center = (
-                    PollingCenter.objects.filter(
-                        is_verified=False, pin_location__isnull=False
-                    )
-                    .select_related("ward__constituency__county")
-                    .order_by("?")
-                    .first()
+                random_unverified_polling_center = _pick_random_unverified_center(
+                    PollingCenter.objects.all()
+                )
+
+            if random_unverified_polling_center is None:
+                return Response(
+                    {
+                        "data": None,
+                        "partially_verified": {
+                            "type": "FeatureCollection",
+                            "features": [],
+                        },
+                        "total_stations_count": total_stations_count,
+                        "verified_stations_count": verified_stations_count,
+                    },
+                    status=status.HTTP_200_OK,
                 )
 
             return Response(
@@ -315,17 +297,14 @@ class RandomUnverifiedPollingCenterAPIView(APIView):
                 status=status.HTTP_200_OK,
             )
         else:
-            random_unverified_polling_center = (
-                PollingCenter.objects.filter(
-                    is_verified=False, pin_location__isnull=False
-                )
-                .select_related("ward__constituency__county")
-                .order_by("?")
-                .first()
+            random_unverified_polling_center = _pick_random_unverified_center(
+                PollingCenter.objects.all()
             )
-            boundary_data = PollingCenterBoundarySerializer(
-                random_unverified_polling_center
-            ).data
+            boundary_data = (
+                PollingCenterBoundarySerializer(random_unverified_polling_center).data
+                if random_unverified_polling_center is not None
+                else None
+            )
 
             return Response(
                 {
