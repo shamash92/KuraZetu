@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}
+    <title>Kura Zetu - {% block error_title %}{% endblock %}</title>
+{% endblock %}
+
+{% block extra_head %}
+    <meta name="robots" content="noindex" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+    <style>
+      .kz-error {
+        display: flex; align-items: center; justify-content: center;
+        min-height: 100vh; padding: 32px 20px;
+        font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #0d0d0d;
+        background: #f7f6f3;
+      }
+      .kz-error * { box-sizing: border-box; }
+      .kz-error-card {
+        width: 100%; max-width: 480px; padding: 40px;
+        background: #ffffff;
+        border: 1px solid rgba(13,13,13,0.07);
+        border-radius: 18px;
+      }
+      .kz-error h1 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; }
+      .kz-error p { margin: 14px 0 0; font-size: 15px; line-height: 1.55; color: #6b6d72; }
+      .kz-error-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+      .kz-error-actions a {
+        flex: 1 1 160px; padding: 15px 22px;
+        border: 1.5px solid rgba(13,13,13,0.14); border-radius: 999px;
+        color: #0d0d0d;
+        font-size: 15px; font-weight: 800; text-align: center; text-decoration: none;
+      }
+      .kz-error-actions a:hover { border-color: #0d0d0d; }
+      .kz-error-actions a:first-child { background: #c4ff5e; border-color: #c4ff5e; }
+      .kz-error-actions a:first-child:hover { background: #a8e63a; border-color: #a8e63a; }
+      .kz-error-actions a:focus-visible { outline: 2px solid #0d0d0d; outline-offset: 3px; }
+
+      @media (max-width: 480px) {
+        .kz-error-card { padding: 32px 24px; }
+      }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="kz-error">
+        <main class="kz-error-card">
+            <h1>{% block error_heading %}{% endblock %}</h1>
+            <p>{% block error_message %}{% endblock %}</p>
+            <div class="kz-error-actions">
+                {% block error_action %}{% endblock %}
+                <a href="/">Back to homepage</a>
+            </div>
+        </main>
+    </div>
+{% endblock %}

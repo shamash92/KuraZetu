@@ -92,3 +92,12 @@ class TestBrandAssets:
 
         assert 'rel="icon"' in content
         assert "static/images/logo/apple-touch-icon.png" in content
+
+
+def test_an_unknown_address_shows_our_page_with_a_way_home(client):
+    response = client.get("/no-such-page/")
+
+    assert response.status_code == 404
+    content = response.content.decode()
+    assert "Page not found" in content
+    assert '<a href="/">Back to homepage</a>' in content
