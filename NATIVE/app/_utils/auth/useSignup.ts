@@ -62,6 +62,8 @@ function responseError(response: SignupResponse, fieldErrors: SignupFieldErrors)
     return response.error ?? Object.values(fieldErrors)[0] ?? "Please review your details and try again.";
 }
 
+const HAS_LETTER = /\p{L}/u;
+
 export function useSignup() {
     const [formData, setFormData] = useState({
         age: "",
@@ -133,6 +135,13 @@ export function useSignup() {
         const {age, confirmPassword, firstName, gender, lastName, password} = formData;
         if (!firstName.trim() || !lastName.trim()) {
             Alert.alert("Add your name", "Please enter your first and last name.");
+            return false;
+        }
+        if (!HAS_LETTER.test(firstName) || !HAS_LETTER.test(lastName)) {
+            Alert.alert(
+                "Check your name",
+                "Your first and last name each need at least one letter.",
+            );
             return false;
         }
         if (password.length < 8) {
