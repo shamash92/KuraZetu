@@ -249,6 +249,33 @@ def test_signup_without_accepting_the_terms_makes_no_account(
     assert not User.objects.filter(phone_number=NUMBER).exists()
 
 
+@pytest.mark.parametrize("field", ["first_name", "last_name"])
+@pytest.mark.parametrize("name", ["23232", "12 34", "--'"])
+def test_signup_with_a_name_without_letters_makes_no_account(
+    polling_center, field, name
+):
+    client = APIClient()
+    payload = verified_signup_payload(client, polling_center)
+    payload[field] = name
+
+    response = client.post(reverse("signup_completion_api"), payload, format="json")
+
+    assert response.status_code == 400
+    assert response.data[field] == ["Enter a name with at least one letter."]
+    assert not User.objects.filter(phone_number=NUMBER).exists()
+
+
+@pytest.mark.parametrize("name", ["Anne-Marie", "Ng'ang'a", "ወርቅነሽ", "John 3"])
+def test_signup_accepts_names_with_letters_in_any_script(polling_center, name):
+    client = APIClient()
+    payload = {**verified_signup_payload(client, polling_center), "first_name": name}
+
+    response = client.post(reverse("signup_completion_api"), payload, format="json")
+
+    assert response.status_code == 201
+    assert User.objects.get(phone_number=NUMBER).first_name == name
+
+
 def test_native_signup_issues_a_knox_token_without_a_web_session(polling_center):
     client = APIClient()
     payload = verified_signup_payload(client, polling_center)
