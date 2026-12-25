@@ -14,13 +14,22 @@ import {SIGNUP_COMPLETION_URL} from "../../api/apiUrls";
 import {clearSignupFlow} from "./useSignupFlow";
 import {useSignupVerificationSession} from "./SignupVerificationSession";
 
+// A /u literal does not compile while TypeScript targets ES5.
+const HAS_LETTER = new RegExp("\\p{L}", "u");
+const NAME_NEEDS_LETTER = "Enter a name with at least one letter";
+
 const formSchema = z
     .object({
         first_name: z
             .string()
             .min(2, "First name is required, min 2 characters")
-            .max(20),
-        last_name: z.string().min(2, "Last name is required, min 2 characters").max(20),
+            .max(20)
+            .regex(HAS_LETTER, NAME_NEEDS_LETTER),
+        last_name: z
+            .string()
+            .min(2, "Last name is required, min 2 characters")
+            .max(20)
+            .regex(HAS_LETTER, NAME_NEEDS_LETTER),
         gender: z.enum(["M", "F"], {
             required_error: "Please select a gender",
         }),
