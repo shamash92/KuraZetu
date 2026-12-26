@@ -57,6 +57,35 @@ def test_import_leaves_unknown_locations_empty_and_reports_missing_pins(
                 "geometry": {"type": "Point", "coordinates": location},
             }
         )
+    verified_centre = PollingCenter.objects.create(
+        code="99",
+        name="VERIFIED CENTRE",
+        ward=ward,
+        pin_location=Point(34.5, 0.5),
+        is_verified=True,
+    )
+    verified_properties = (
+        {
+            "county": county.name,
+            "constituency": constituency.name,
+            "ward": ward.name,
+            "name": verified_centre.name,
+        }
+        if source == "boundaries"
+        else {
+            "County": county.name,
+            "Ward": ward.name,
+            "SCHOOL_NAME": verified_centre.name,
+            "LEVEL": "",
+        }
+    )
+    features.append(
+        {
+            "type": "Feature",
+            "properties": verified_properties,
+            "geometry": {"type": "Point", "coordinates": [35.5, 1.5]},
+        }
+    )
     geojson = tmp_path / "locations.geojson"
     geojson.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
     load = (
@@ -66,26 +95,32 @@ def test_import_leaves_unknown_locations_empty_and_reports_missing_pins(
     )
 
     load(geojson)
-    # Repeating an import must also leave the unknown centre unverified.
+    # Repeating an import must leave unknown centres empty and existing pins intact.
     load(geojson)
 
     for centre, location in zip(centres, coordinates):
         centre.refresh_from_db()
+        assert not centre.is_verified
         if location == [0, 0]:
             assert centre.pin_location is None
             assert centre.boundary is None
-            assert not centre.is_verified
         else:
             assert centre.pin_location == Point(location, srid=4326)
             assert centre.boundary is not None
-            assert centre.is_verified
+
+    verified_centre.refresh_from_db()
+    assert verified_centre.is_verified
+    assert verified_centre.pin_location == Point(34.5, 0.5, srid=4326)
 
     runpy.run_module("stations.scripts.polling_center_pin_errors_parse")
 
     for centre in centres:
         centre.refresh_from_db()
+    verified_centre.refresh_from_db()
     assert centres[0].pin_location_error == "Pin location not registered in database"
     assert centres[0].pin_location is None
     assert centres[0].boundary is None
     assert not centres[0].is_verified
     assert all(centre.pin_location_error is None for centre in centres[1:])
+    assert verified_centre.is_verified
+    assert verified_centre.pin_location_error is None

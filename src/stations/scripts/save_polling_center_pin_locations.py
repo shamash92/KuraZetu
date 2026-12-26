@@ -26,19 +26,9 @@ def save_polling_center_pin_locations(geojson_file_path):
         data = json.load(f)
 
         count = 0
-        verified_count = 0
+        imported_count = 0
         for polling_center in tqdm(data["features"], desc="Processing Polling Centers"):
             count += 1
-            x = {
-                "type": "Feature",
-                "properties": {
-                    "county": "BARINGO",
-                    "ward": "BARTABWA",
-                    "constituency": "BARINGO  NORTH",
-                    "name": "ATIAR PRIMARY SCHOOL",
-                },
-                "geometry": {"type": "Point", "coordinates": [35.789758, 0.79837]},
-            }
             properties = polling_center["properties"]
             county_name = properties["county"].strip()
             ward_name = properties["ward"].strip()
@@ -60,34 +50,32 @@ def save_polling_center_pin_locations(geojson_file_path):
                 | Q(ward__constituency__county__name__in={county_name}),
             )
             if polling_centers.count() == 1:
-
                 polling_center_obj = polling_centers.first()
-                verified_count += 1
-
-            if polling_centers.count() > 1:
+            elif polling_centers.count() > 1:
                 our_polling_centers = polling_centers.filter(name=polling_center_name)
 
                 if our_polling_centers.count() == 1:
                     polling_center_obj = our_polling_centers.first()
                 else:
                     print("multiple not found")
-
                     continue
-            if polling_centers.count() == 0:
+            else:
                 continue
 
-            verified_count += 1
-            if not polling_center_obj.is_verified:
+            if (
+                polling_center_obj.pin_location is None
+                and not polling_center_obj.is_verified
+            ):
                 try:
                     polling_center_obj.pin_location = point
-                    polling_center_obj.is_verified = True
                     polling_center_obj.save()
+                    imported_count += 1
                 except Exception as e:
                     print(f"Error saving polling center {polling_center_obj}: {e}")
                     continue
 
         print(
-            f"Total Polling Centers: {count}, Verified Polling Centers: {verified_count}: {round((verified_count/count*100),2)}%"
+            f"Total Polling Centers: {count}, Imported Polling Centers: {imported_count}: {round((imported_count/count*100),2) if count else 0}%"
         )
         return 0
 
@@ -188,20 +176,24 @@ def save_polling_stations_pin_locations(geojson_file_path):
                 )
 
                 try:
-                    polling_station_obj = polling_center_qs.get(name=school_name_concat)
+                    polling_center_obj = polling_center_qs.get(name=school_name_concat)
                     solved_stations += 1
-                except:
-                    pass
-
-            if polling_center_qs.count() == 1:
+                except (
+                    PollingCenter.DoesNotExist,
+                    PollingCenter.MultipleObjectsReturned,
+                ):
+                    continue
+            else:
                 found_poll += 1
                 polling_center_obj = polling_center_qs.first()
 
-            if not polling_center_obj.is_verified:
+            if (
+                polling_center_obj.pin_location is None
+                and not polling_center_obj.is_verified
+            ):
                 point = Point(point_coordinates)
                 try:
                     polling_center_obj.pin_location = point
-                    polling_center_obj.is_verified = True
                     polling_center_obj.save()
                 except Exception as e:
                     print(f"Error saving polling station {polling_center_obj}: {e}")
