@@ -12,168 +12,28 @@ from PIL import Image
 
 from results import machine_checks, reading
 from results.models import MachineCheck
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    account,
-    client,
+from results.tests.conftest import READING_URL as URL
+from results.tests.conftest import (
+    FakeProvider,
+    FakeStream,
+    figure,
     jpeg,
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
+    message,
+    reply,
+    result_url,
+)
+from results.tests.conftest import send_reading as send
+from results.tests.conftest import start_reading as start
+from results.tests.conftest import (
+    text,
 )
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("agent", "read_at_once"),
+]
 
 User = get_user_model()
-
-URL = reverse("result-photo-reading")
-
-
-def figure(value, legibility="clear", blank=False):
-    return {
-        "as_written": "" if value is None else str(value),
-        "value": value,
-        "blank": blank,
-        "legibility": legibility,
-        "possible_values": [],
-    }
-
-
-def text(as_printed, legibility="clear"):
-    return {"as_printed": as_printed, "legibility": legibility}
-
-
-def reply(votes=(10, 11), **changes):
-    """A reply for a Form 36A of station 000000101 with two candidates."""
-    seen = "present"
-    body = {
-        "screening": {
-            "is_results_form": True,
-            "reason": "results_form",
-            "flagged": False,
-            "flag_reason": "none",
-        },
-        "capture": {
-            "whole_page_visible": True,
-            "photo_of_screen": "absent",
-            "sheet_kind": "printed_form_in_pen",
-            "readability": "good",
-            "quality_problems": [],
-            "notes": "",
-        },
-        "identity": {
-            "form_number": text("FORM 36A"),
-            "county": text("COUNTY"),
-            "constituency": text("CONSTITUENCY"),
-            "ward": text("WARD"),
-            "polling_centre": text("CENTRE"),
-            "station_code": text("000000101", "ambiguous"),
-            "stream": text("1 of 1"),
-            "serial_number": text("123"),
-        },
-        "candidates": [
-            {"ballot_number": n, "name_as_printed": "NAME", "votes": v}
-            for n, v in enumerate(
-                (figure(v) if not isinstance(v, dict) else v for v in votes), 1
-            )
-        ],
-        "extra_rows": [],
-        "totals": {
-            "valid_votes_under_table": figure(21),
-            "valid_votes_in_counts": figure(21),
-            "registered_voters": figure(500),
-            "rejected": figure(2),
-            "rejection_objected": figure(0),
-            "disputed": figure(0),
-        },
-        "marks": {
-            "presiding_officer_signature": seen,
-            "deputy_presiding_officer_signature": seen,
-            "stamp": seen,
-            "stamp_count": 1,
-            "agent_rows_filled": 2,
-            "agent_rows_signed": 2,
-            "refusal_reasons_written": "absent",
-            "comments_written": "absent",
-        },
-        "alterations": [],
-    }
-    for path, value in changes.items():
-        if "__" in path:
-            part, key = path.split("__")
-            body[part][key] = value
-        else:
-            body[path] = value
-    return body
-
-
-def message(body=None, stop_reason="end_turn", model=reading.MODEL):
-    return SimpleNamespace(
-        stop_reason=stop_reason,
-        model=model,
-        content=[
-            SimpleNamespace(type="thinking", thinking=""),
-            SimpleNamespace(type="text", text=json.dumps(body or reply())),
-        ],
-        usage=SimpleNamespace(input_tokens=5000, output_tokens=2000),
-        _request_id="req_1",
-    )
-
-
-class FakeProvider:
-    """Answers each model in turn with the given message or error code."""
-
-    def __init__(self, *answers):
-        self.answers = list(answers)
-        self.models = []
-
-    def with_options(self, **options):
-        return self
-
-    @property
-    def messages(self):
-        return self
-
-    def stream(self, **body):
-        self.models.append(body["model"])
-        return FakeStream(self.answers.pop(0))
-
-
-class FakeStream:
-    """A streamed reply: the events, then the whole message."""
-
-    request_id = "req_test"
-
-    def __init__(self, message, events=()):
-        self.message = message
-        self.events = events
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *exc):
-        return False
-
-    def __iter__(self):
-        return iter(self.events)
-
-    def get_final_message(self):
-        return self.message
-
-
-@pytest.fixture
-def failing(monkeypatch):
-    """Make the provider's calls fail with each error code, in turn."""
-
-    def use(*codes):
-        codes = list(codes)
-
-        def call(client, body, timeout, clock):
-            raise reading._Failed(codes.pop(0))
-
-        monkeypatch.setattr(reading, "_call", call)
-
-    return use
 
 
 def test_model_copy_shrinks_large_photos_and_keeps_small_ones():
@@ -375,67 +235,6 @@ def test_only_figures_read_one_way_fill_the_form():
         "rejected": 2,
         "disputed": 0,
     }
-
-
-def start(api_client, at, photo=None):
-    from django.core.files.uploadedfile import SimpleUploadedFile
-
-    return api_client.post(
-        URL,
-        {
-            "station": at.code,
-            "race": "mca",
-            "photo": SimpleUploadedFile(
-                "form.jpg", photo or jpeg(4032, 3024), "image/jpeg"
-            ),
-        },
-        format="multipart",
-    )
-
-
-def send(api_client, at, photo=None):
-    started = start(api_client, at, photo)
-    if started.status_code != 202:
-        return started
-    return api_client.get(result_url(started.json()["check_id"]))
-
-
-def result_url(check_id):
-    return reverse("result-photo-reading-result", args=[check_id])
-
-
-@pytest.fixture(autouse=True)
-def agent(account):
-    """Readings are open to approved party agents and staff; the tests read
-    as an agent."""
-    from results.models import ApprovedAgent, Party
-
-    account.role = "party_agent"
-    account.save()
-    party = Party.objects.create(name="Agent party", short_name="AGP")
-    ApprovedAgent.objects.create(account=account, party=party)
-    return account
-
-
-@pytest.fixture(autouse=True)
-def read_at_once(monkeypatch):
-    """Read in the request instead of the worker, so tests see the result."""
-    monkeypatch.setattr(machine_checks, "_queue", machine_checks.read_stored)
-    monkeypatch.setattr(
-        machine_checks.transaction, "on_commit", lambda callback: callback()
-    )
-
-
-@pytest.fixture
-def provider(monkeypatch, settings):
-    settings.ANTHROPIC_API_KEY = "test"
-
-    def answer(*answers):
-        fake = FakeProvider(*answers)
-        monkeypatch.setattr(machine_checks, "_client", lambda: fake)
-        return fake
-
-    return answer
 
 
 def test_reading_needs_a_signed_in_person(station):

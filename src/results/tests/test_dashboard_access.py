@@ -1,5 +1,6 @@
 from django.contrib.auth.models import Group, Permission
 from django.core.exceptions import ValidationError
+from django.test import Client
 from django.urls import reverse
 
 import pytest
@@ -8,9 +9,13 @@ from accounts.deletion import delete_account
 from accounts.models import User
 from results.dashboard_access import add_member
 from results.dashboard_models import DashboardMember, MediaHouse, ResultsDashboard
-from results.test_uploads import mca_candidates, ward  # noqa: F401
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def client():
+    return Client()
 
 
 def person(phone, **fields):

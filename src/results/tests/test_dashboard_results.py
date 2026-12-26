@@ -23,8 +23,7 @@ from results.models import (
     ResultUpload,
 )
 from results.qr import MATCH
-from results.test_agreement_save import photo_with_exif
-from results.test_uploads import account, station, ward  # noqa: F401
+from results.tests.conftest import photo_with_exif
 from stations.models import Constituency, PollingCenter, PollingStation, Ward
 
 pytestmark = pytest.mark.django_db

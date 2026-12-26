@@ -8,16 +8,11 @@ import pytest
 
 from accounts.models import User
 from results.models import MachineCheck, ResultUpload
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
+from results.tests.conftest import (
     JPEG,
-    URL,
-    account,
-    client,
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
 )
+from results.tests.conftest import UPLOADS_URL as URL
+from results.tests.conftest import send_upload_with_check as send
 
 pytestmark = pytest.mark.django_db
 
@@ -38,20 +33,6 @@ def make_check(account, station, race="mca", photo=True, **fields):
         check.photo.save("photo.jpg", ContentFile(JPEG), save=False)
     check.save()
     return check
-
-
-def send(api_client, at, candidates, **fields):
-    data = {
-        "station": at.code,
-        "race": "mca",
-        "votes": json.dumps({str(c.id): 10 + i for i, c in enumerate(candidates)}),
-        "rejected_votes": "2",
-        "disputed_votes": "0",
-        "quality_checked": "true",
-        "key": str(uuid.uuid4()),
-        **fields,
-    }
-    return api_client.post(URL, data, format="multipart")
 
 
 def test_an_upload_uses_the_photo_of_its_reading(

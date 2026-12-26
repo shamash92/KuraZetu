@@ -11,48 +11,11 @@ from results import confirmation
 from results.location import CENTRE_MATCH, LOCATION_MISMATCH
 from results.models import PollingStationMCAResults, ResultState, ResultUpload
 from results.qr import UNREAD
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
-)
+from results.tests.conftest import public, reading
 
 pytestmark = pytest.mark.django_db
 
 User = get_user_model()
-
-phones = iter(f"+2547001{n:05d}" for n in range(100000))
-
-
-def reading(at, candidates, counts, grade=CENTRE_MATCH):
-    """A countable upload from a new account, and the state after it."""
-    person = User.objects.create_user(phone_number=next(phones), password="pw")
-    ResultUpload.objects.create(
-        key=uuid.uuid4(),
-        added_by=person,
-        polling_station=at,
-        race="mca",
-        votes={str(c.id): n for c, n in zip(candidates, counts)},
-        rejected_votes=2,
-        disputed_votes=0,
-        quality_checked=True,
-        location_grade=grade,
-        server_qr_result=UNREAD,
-        photo="photo.jpg",
-    )
-    return confirmation.refresh(at, "mca")
-
-
-def public(at):
-    viewer = APIClient()
-    viewer.force_authenticate(
-        User.objects.create_user(phone_number=next(phones), password="pw")
-    )
-    cache.clear()
-    response = viewer.get(f"/api/results/polling-station/{at.code}/results/mca/")
-    assert response.status_code == 200
-    return response.data
 
 
 def figures(at):

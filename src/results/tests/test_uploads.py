@@ -20,102 +20,23 @@ from results.models import (
     Review,
     ReviewItem,
 )
+from results.tests.conftest import (
+    CENTRE,
+    JPEG,
+    M_PER_DEG_LAT,
+)
+from results.tests.conftest import UPLOADS_URL as URL
+from results.tests.conftest import (
+    jpeg,
+    north_of_centre,
+    public_results,
+    upload,
+)
 from stations.models import Constituency, County, PollingCenter, PollingStation, Ward
 
 User = get_user_model()
 
 pytestmark = pytest.mark.django_db
-
-URL = "/api/results/uploads/"
-
-
-def jpeg(width=1200, height=1600, image_format="JPEG"):
-    buffer = io.BytesIO()
-    Image.new("RGB", (width, height), (240, 240, 240)).save(buffer, image_format)
-    return buffer.getvalue()
-
-
-# The smallest photo the server accepts: 1000 px on the short side.
-JPEG = jpeg(1000, 1000)
-
-
-@pytest.fixture(autouse=True)
-def private_uploads(monkeypatch, tmp_path):
-    # The fields resolve their storage once, when models load.
-    storage = FileSystemStorage(location=str(tmp_path))
-    for model, name in (
-        (ResultUpload, "photo"),
-        (ResultUpload, "preview"),
-        (MachineCheck, "photo"),
-        (MachineCheck, "model_copy"),
-    ):
-        field = model._meta.get_field(name)
-        monkeypatch.setattr(field, "storage", storage)
-    return tmp_path
-
-
-@pytest.fixture
-def ward():
-    county = County.objects.create(name="County", number=1)
-    constituency = Constituency.objects.create(
-        name="Constituency", county=county, number=1
-    )
-    return Ward.objects.create(name="Ward", constituency=constituency, number=1)
-
-
-@pytest.fixture
-def station(ward):
-    centre = PollingCenter.objects.create(name="Centre", code="001", ward=ward)
-    return PollingStation.objects.create(
-        polling_center=centre, code="000000101", registered_voters=500
-    )
-
-
-@pytest.fixture
-def account(station):
-    user = User.objects.create_user(phone_number="+254700000002", password="pw")
-    user.is_phone_verified = True
-    user.polling_center = station.polling_center
-    user.save()
-    return user
-
-
-@pytest.fixture
-def client(account):
-    api_client = APIClient()
-    api_client.force_authenticate(user=account)
-    return api_client
-
-
-@pytest.fixture
-def mca_candidates(ward):
-    party = Party.objects.create(name="Party", short_name="P")
-    return [
-        Aspirant.objects.create(
-            first_name=name, last_name="X", party=party, level="mca", ward=ward
-        )
-        for name in ("Ann", "Ben")
-    ]
-
-
-def upload(client, at, candidates, **overrides):
-    data = {
-        "station": at.code,
-        "race": "mca",
-        "votes": {str(c.id): 10 + i for i, c in enumerate(candidates)},
-        "rejected_votes": 2,
-        "disputed_votes": 0,
-        "quality_checked": True,
-        "key": str(uuid.uuid4()),
-        **overrides,
-    }
-    photo = data.pop("photo", JPEG)
-    payload = {
-        key: value if isinstance(value, str) else json.dumps(value)
-        for key, value in data.items()
-    }
-    payload["photo"] = SimpleUploadedFile("form.jpg", photo, "image/jpeg")
-    return client.post(URL, payload, format="multipart")
 
 
 def test_an_upload_is_stored_with_its_tally_and_photo(
@@ -400,27 +321,6 @@ def test_nobody_else_reads_an_upload_or_its_photo(client, station, mca_candidate
         assert photo(APIClient(), link)[0] == 401
 
 
-M_PER_DEG_LAT = 111_320
-CENTRE = (36.5, 0.5)  # lng, lat
-
-
-def north_of_centre(metres):
-    return {"longitude": CENTRE[0], "latitude": CENTRE[1] + metres / M_PER_DEG_LAT}
-
-
-@pytest.fixture
-def located(station):
-    """The station's ward has a boundary and its centre a verified pin."""
-    ward = station.polling_center.ward
-    ward.boundary = Polygon(((36, 0), (37, 0), (37, 1), (36, 1), (36, 0)))
-    ward.save()
-    centre = station.polling_center
-    centre.pin_location = Point(*CENTRE)
-    centre.is_verified = True
-    centre.save()
-    return station
-
-
 @pytest.mark.parametrize(
     "fix, grade",
     [
@@ -599,18 +499,6 @@ def test_the_position_is_kept_apart_from_the_upload(client, located, mca_candida
     assert not hasattr(stored, "latitude")
 
 
-@pytest.fixture
-def viewer(account):
-    """Another signed-in person looking at the station."""
-    from django.core.cache import cache
-
-    cache.clear()
-    other = User.objects.create_user(phone_number="+254700000004", password="pw")
-    viewer_client = APIClient()
-    viewer_client.force_authenticate(user=other)
-    return viewer_client
-
-
 def test_no_response_says_where_the_uploader_stood(
     client, viewer, located, mca_candidates
 ):
@@ -634,12 +522,6 @@ def test_no_response_says_where_the_uploader_stood(
         assert str(stored.distance_to_centre_m)[:5] not in body
         for name in ("latitude", "longitude", "point", "distance", "accuracy"):
             assert name not in body
-
-
-def public_results(viewer_client, at):
-    response = viewer_client.get(f"/api/results/polling-station/{at.code}/results/mca/")
-    assert response.status_code == 200
-    return response.data
 
 
 def test_a_countable_upload_shows_as_waiting_with_nothing_else(

@@ -8,18 +8,11 @@ from PIL import Image
 
 from results import uploads
 from results.models import ResultUpload
-from results.test_confirmation import reading
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    account,
-    client,
-    located,
-    mca_candidates,
+from results.tests.conftest import (
     north_of_centre,
-    private_uploads,
     public_results,
+    reading,
     upload,
-    viewer,
-    ward,
 )
 from stations.models import PollingCenter, PollingStation
 
