@@ -27,43 +27,31 @@ from results.models import (
 )
 from results.qr import UNREAD
 from results.races import RACES
-from results.test_agreement import (  # noqa: F401 (pytest fixtures)
+from results.tests.conftest import (
     agree,
-    compare_at_once,
     comparison,
     difference,
-    earlier,
-    read_only,
-)
-from results.test_reading import (  # noqa: F401 (pytest fixtures)
-    agent,
+    jpeg,
     message,
-    provider,
-    read_at_once,
+    north_of_centre,
+    other_client,
+    photo_with_exif,
+    read_only,
     reply,
 )
-from results.test_review import (  # noqa: F401 (pytest fixtures)
-    other_centre,
-    read,
-    reviewer,
-)
-from results.test_upload_check import send
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    account,
-    client,
-    jpeg,
-    located,
-    mca_candidates,
-    north_of_centre,
-    private_uploads,
-    station,
+from results.tests.conftest import review_read as read
+from results.tests.conftest import send_upload_with_check as send
+from results.tests.conftest import start_reading as start
+from results.tests.conftest import (
     upload,
-    ward,
 )
 from results.uploads import retake_request
 from stations.models import PollingStation
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("agent", "read_at_once", "compare_at_once"),
+]
 
 User = get_user_model()
 
@@ -93,23 +81,6 @@ def agreed_check(api_client, at, reference, provider, compared=None):
     started = agree(api_client, at, reference.id)
     assert started.status_code == 202, started.json()
     return MachineCheck.objects.get(pk=started.json()["check_id"])
-
-
-def other_client(phone="+254700000010", role="voter"):
-    person = User.objects.create_user(phone_number=phone, password="pw")
-    person.role = role
-    person.is_phone_verified = True
-    person.polling_center = PollingStation.objects.get().polling_center
-    person.save()
-    if role == "party_agent":
-        from results.models import ApprovedAgent, Party
-
-        ApprovedAgent.objects.create(
-            account=person, party=Party.objects.get(short_name="AGP")
-        )
-    api_client = APIClient()
-    api_client.force_authenticate(user=person)
-    return api_client
 
 
 def test_an_agreement_is_saved_once_with_the_earlier_tally(
@@ -184,8 +155,6 @@ def test_another_persons_check_cannot_be_saved(client, station, earlier, provide
 def test_a_first_reading_cannot_be_saved_as_an_agreement(
     client, station, earlier, provider
 ):
-    from results.test_reading import start
-
     provider(message(reply()), message(comparison()))
     started = start(client, station)
 
@@ -434,16 +403,6 @@ def test_an_upload_that_does_not_count_is_not_shown_to_others(client, station, e
 
 def test_the_listing_needs_a_signed_in_person(station, earlier):
     assert listing(APIClient(), station).status_code == 401
-
-
-def photo_with_exif(width=1200, height=1600):
-    image = Image.new("RGB", (width, height), (240, 240, 240))
-    exif = Image.Exif()
-    exif[0x010F] = "PhoneMaker"  # Make
-    exif[0x0110] = "PhoneModel"  # Model
-    buffer = io.BytesIO()
-    image.save(buffer, "JPEG", exif=exif.tobytes())
-    return buffer.getvalue()
 
 
 @pytest.mark.parametrize("size", [(1200, 1600), (3024, 4032)])

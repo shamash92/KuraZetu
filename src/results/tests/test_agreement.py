@@ -13,108 +13,30 @@ from results import comparing, machine_checks, reading
 from results.location import CENTRE_MATCH, LOCATION_MISMATCH
 from results.models import MachineCheck, ResultUpload
 from results.qr import UNREAD
-from results.test_reading import (  # noqa: F401 (pytest fixtures)
-    URL,
-    agent,
-    failing,
+from results.tests.conftest import (
+    EARLIER_PHOTO,
+)
+from results.tests.conftest import READING_URL as URL
+from results.tests.conftest import (
+    agree,
+    comparison,
+    difference,
     figure,
+    jpeg,
     message,
-    provider,
-    read_at_once,
+    other_client,
+    read_only,
     reply,
     result_url,
 )
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    account,
-    client,
-    jpeg,
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
-)
+from results.tests.conftest import send_reading as send
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("agent", "read_at_once", "compare_at_once"),
+]
 
 User = get_user_model()
-
-# The earlier photo differs from the one each test sends.
-EARLIER_PHOTO = jpeg(3024, 4032)
-
-
-def comparison(sheet="same_sheet", differences=(), both_usable=True, not_compared=()):
-    return {
-        "both_usable": both_usable,
-        "unusable_reason": "",
-        "sheet": sheet,
-        "sheet_evidence": [
-            {"mark": "stamp_position", "agrees": True, "description": "Same place."}
-        ],
-        "differences": list(differences),
-        "not_compared": list(not_compared),
-    }
-
-
-def difference(
-    part="candidate_votes",
-    affects_figure=True,
-    kind="digit_added",
-    point={"x": 1600, "y": 800},
-):
-    return {
-        "part": part,
-        "candidate_name_as_printed": "ANN X" if part == "candidate_votes" else None,
-        "kind": kind,
-        "in_a": "70",
-        "in_b": "170",
-        "affects_figure": affects_figure,
-        "point_in_b": point,
-    }
-
-
-@pytest.fixture(autouse=True)
-def compare_at_once(monkeypatch):
-    """Compare in the request instead of the worker, after the reading."""
-    monkeypatch.setattr(
-        machine_checks, "_queue_comparison", machine_checks.compare_stored
-    )
-
-
-@pytest.fixture
-def earlier(station, mca_candidates):
-    """Another person's countable upload: Ann 10, Ben 11, 2 rejected."""
-    ann, ben = mca_candidates
-    other = User.objects.create_user(phone_number="+254700000009", password="pw")
-    upload = ResultUpload(
-        key=uuid.uuid4(),
-        added_by=other,
-        polling_station=station,
-        race="mca",
-        votes={str(ann.id): 10, str(ben.id): 11},
-        rejected_votes=2,
-        disputed_votes=0,
-        quality_checked=True,
-        location_grade=CENTRE_MATCH,
-        server_qr_result=UNREAD,
-    )
-    upload.photo.save("photo.jpg", ContentFile(EARLIER_PHOTO), save=False)
-    upload.save()
-    return upload
-
-
-def agree(api_client, at, reference, photo=None):
-    return api_client.post(
-        URL,
-        {
-            "station": at.code,
-            "race": "mca",
-            "reference": str(reference),
-            "photo": SimpleUploadedFile(
-                "form.jpg", photo or jpeg(4032, 3024), "image/jpeg"
-            ),
-        },
-        format="multipart",
-    )
 
 
 def agree_and_ask(api_client, at, reference, photo=None):
@@ -305,8 +227,6 @@ def test_the_phone_waits_for_both_checks(
 
 
 def test_a_first_reading_is_not_an_agreement(client, station, earlier, provider):
-    from results.test_reading import send
-
     provider(message(reply()), message(comparison()))
 
     data = send(client, station).json()
@@ -405,22 +325,6 @@ def test_the_earlier_photo_sent_again_is_refused(client, station, earlier, provi
     assert response.json()["code"] == "same_photo"
     assert not MachineCheck.objects.exists()
     assert fake.models == []
-
-
-def read_only(api_client, at):
-    """Read a photo with no earlier upload to agree with, as Disagree does.
-    It is compared with the earliest upload at the same time."""
-    started = api_client.post(
-        URL,
-        {
-            "station": at.code,
-            "race": "mca",
-            "photo": SimpleUploadedFile("form.jpg", jpeg(4032, 3024), "image/jpeg"),
-        },
-        format="multipart",
-    )
-    assert started.status_code == 202, started.json()
-    return api_client.get(result_url(started.json()["check_id"])).json()
 
 
 def agree_after(api_client, check_id, reference):
@@ -646,8 +550,6 @@ def test_a_difference_with_no_point_is_not_marked(client, station, earlier, prov
 
 
 def test_nobody_else_can_open_the_marked_photo(client, station, earlier, provider):
-    from results.test_agreement_save import other_client
-
     provider(message(reply()), message(comparison(differences=[difference()])))
     data = agree_and_ask(client, station, earlier.id)
 

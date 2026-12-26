@@ -15,21 +15,13 @@ from results.models import (
     ReviewerGrant,
     ReviewItem,
 )
-from results.test_confirmation import reading
-from results.test_review import (  # noqa: F401 (pytest fixtures)
+from results.tests.conftest import (
     ANSWERS,
-    jpeg,
-    other_centre,
-    person,
-    read,
-    reviewer,
+    reading,
 )
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
-)
+from results.tests.conftest import review_jpeg as jpeg
+from results.tests.conftest import review_person as person
+from results.tests.conftest import review_read as read
 
 pytestmark = pytest.mark.django_db
 

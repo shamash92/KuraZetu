@@ -21,56 +21,19 @@ from results.models import (
     ReviewItem,
 )
 from results.review import CHECKLIST
-from results.test_confirmation import public, reading
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
+from results.tests.conftest import (
+    ANSWERS,
+    public,
+    reading,
 )
+from results.tests.conftest import review_jpeg as jpeg
+from results.tests.conftest import review_person as person
+from results.tests.conftest import review_read as read
 from stations.models import PollingCenter, Ward
 
 pytestmark = pytest.mark.django_db
 
 User = get_user_model()
-
-ANSWERS = {
-    "valid_total": 21,
-    "registered_voters": "filled",
-    "blank_count": "no",
-    "figure_changed": "no",
-    "presiding_signature": "present",
-    "deputy_signature": "present",
-    "stamp": "present",
-    "agent_signatures": "at_least_one",
-}
-assert set(ANSWERS) == set(CHECKLIST)
-
-
-def person(phone):
-    account = User.objects.create_user(phone_number=phone, password="pw")
-    account.is_phone_verified = True
-    account.save()
-    api_client = APIClient()
-    api_client.force_authenticate(account)
-    return account, api_client
-
-
-@pytest.fixture
-def other_centre(ward):
-    other = Ward.objects.create(name="Other", number=2, constituency=ward.constituency)
-    return PollingCenter.objects.create(name="Other", code="002", ward=other)
-
-
-@pytest.fixture
-def reviewer(other_centre):
-    account, api_client = person("+254700900001")
-    account.polling_center = other_centre
-    account.save()
-    assert api_client.post("/api/results/review/apply/").status_code == 201
-    ReviewerGrant.objects.filter(account=account).update(status=ReviewerGrant.APPROVED)
-    api_client.account = account
-    return api_client
 
 
 @pytest.fixture
@@ -78,21 +41,6 @@ def differing(station, mca_candidates):
     """Two uploads that read the form differently."""
     reading(station, mca_candidates, (10, 11))
     return reading(station, mca_candidates, (10, 12))
-
-
-def read(api_client, item, candidates, counts, **overrides):
-    return api_client.post(
-        f"/api/results/review/items/{item['id']}/reading/",
-        {
-            "held_until": item["held_until"],
-            "votes": {str(c.id): n for c, n in zip(candidates, counts)},
-            "rejected_votes": 2,
-            "disputed_votes": 0,
-            "checklist": ANSWERS,
-            **overrides,
-        },
-        format="json",
-    )
 
 
 def test_an_applicant_cannot_review_until_staff_approve():
@@ -313,12 +261,6 @@ def test_an_applicant_cannot_see_the_queue():
     api_client.post("/api/results/review/apply/")
 
     assert api_client.get("/api/results/review/queue/").status_code == 403
-
-
-def jpeg():
-    buffer = io.BytesIO()
-    Image.new("RGB", (40, 60), "white").save(buffer, "JPEG")
-    return ContentFile(buffer.getvalue(), "form.jpg")
 
 
 def test_the_earlier_photo_of_a_changed_form_opens_after_the_reading(

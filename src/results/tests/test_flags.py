@@ -4,13 +4,7 @@ import pytest
 
 from results import confirmation, observations
 from results.models import MachineCheck, ResultFlag, ResultUpload, ReviewItem
-from results.test_confirmation import reading
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
-)
+from results.tests.conftest import reading
 from stations.models import PollingStation
 
 pytestmark = pytest.mark.django_db

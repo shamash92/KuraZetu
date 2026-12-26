@@ -10,17 +10,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from results.models import ResultUpload
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    account,
-    client,
-    jpeg,
-    mca_candidates,
-    north_of_centre,
-    private_uploads,
-    station,
-    upload,
-    ward,
-)
+from results.tests.conftest import jpeg, north_of_centre, upload
 
 User = get_user_model()
 

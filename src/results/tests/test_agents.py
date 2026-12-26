@@ -20,13 +20,7 @@ from results.models import (
     ResultUpload,
     ReviewerGrant,
 )
-from results.test_confirmation import public, reading
-from results.test_uploads import (  # noqa: F401 (pytest fixtures)
-    mca_candidates,
-    private_uploads,
-    station,
-    ward,
-)
+from results.tests.conftest import public, reading
 
 pytestmark = pytest.mark.django_db
 
