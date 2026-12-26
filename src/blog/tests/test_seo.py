@@ -72,9 +72,17 @@ def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
     assert "https://kurazetu.test/" in locations
     assert "https://kurazetu.test/api/schema/rapidoc/" in locations
     assert "https://kurazetu.test/ui/brand/" in locations
+    assert "https://kurazetu.test/ui/brand/volunteers/" in locations
+    assert "https://kurazetu.test/ui/game/" in locations
+    assert "https://kurazetu.test/components/" in locations
+    assert "https://kurazetu.test/ui/specs/" in locations
+    assert "https://kurazetu.test/legal/terms/" in locations
+    assert "https://kurazetu.test/legal/privacy/" in locations
     assert "https://kurazetu.test/blog/" in locations
     assert "https://kurazetu.test/blog/a-shipped-title/" in locations
     assert "https://kurazetu.test/blog/a-draft/" not in locations
+    assert "https://kurazetu.test/accounts/login/" not in locations
+    assert "https://kurazetu.test/accounts/ui/signup/" not in locations
 
 
 def test_feed_is_valid_xml_and_lists_only_published_posts(
