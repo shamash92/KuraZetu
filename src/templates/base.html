@@ -12,26 +12,28 @@
             <meta http-equiv="X-UA-Compatible" content="IE=edge" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-            <meta name="description" content="Kura Zetu is a community-powered platform that empowers every Kenyan to verify, tally, and track election results directly from polling stations. Built for transparency and accountability." />
-            <meta name="keywords" content="Kura Zetu, GenZ , voting, elections, transparency, secure voting, civic engagement, Kenya, democracy" />
+            <meta name="description" content="{% block meta_description %}Kura Zetu is an open-source, community-powered parallel vote tallying platform for Kenya. Citizens photograph, verify, and track Form 34A election results directly from polling stations.{% endblock %}" />
             <meta name="author" content="Kura Zetu Team" />
 
             <link rel="icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/favicon.ico" type="image/x-icon" />
             <link rel="apple-touch-icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/apple-touch-icon.png" />
+            <link rel="canonical" href="{% if canonical_url %}{{ canonical_url }}{% elif request %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% else %}https://kurazetu.com/{% endif %}" />
 
-            <meta property="og:title" content="Kura Zetu – Protecting the Integrity of the Kenyan Vote" />
-            <meta property="og:description" content="Join thousands of virtual agents across Kenya tracking and verifying results directly from polling stations. Built by the community, for the community." />
+            <meta property="og:site_name" content="Kura Zetu" />
+            <meta property="og:locale" content="en_KE" />
+            <meta property="og:title" content="{% block og_title %}Kura Zetu — Open-Source Parallel Tally for Kenyan Elections{% endblock %}" />
+            <meta property="og:description" content="{% block og_description %}Join citizens across Kenya verifying and tracking Form 34A election results directly from polling stations. Open source and non-partisan.{% endblock %}" />
             <meta property="og:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png" />
             <meta property="og:image:alt" content="Kura Zetu — protect the vote, station by station" />
             <meta property="og:image:width" content="1200" />
             <meta property="og:image:height" content="630" />
 
             <meta property="og:type" content="website" />
-            <meta property="og:url" content="https://kurazetu.com/" />
+            <meta property="og:url" content="{% if canonical_url %}{{ canonical_url }}{% elif request %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% else %}https://kurazetu.com/{% endif %}" />
 
             <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content="Kura Zetu – Protect the Kenyan Vote" />
-            <meta name="twitter:description" content="Become a virtual agent and help tally polling station results. Transparent. Community-led. Decentralized." />
+            <meta name="twitter:title" content="{% block twitter_title %}Kura Zetu — Open-Source Parallel Tally for Kenyan Elections{% endblock %}" />
+            <meta name="twitter:description" content="{% block twitter_description %}Citizen-led, open-source parallel tallying and Form 34A verification for Kenyan elections.{% endblock %}" />
             <meta name="twitter:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png" />
             <meta name="twitter:image:alt" content="Kura Zetu — protect the vote, station by station" />
             <meta name="twitter:site" content="@shamash92_" />
@@ -40,17 +42,17 @@
         {% block extra_head %}{% endblock %}
 
         {% tailwind_css %}
-    </head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-09WKQEW8RW"></script>
-    <script>
-        window.dataLayer = window.dataLayer || []
-        function gtag() {
-            dataLayer.push(arguments)
-        }
-        gtag('js', new Date())
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-09WKQEW8RW"></script>
+        <script>
+            window.dataLayer = window.dataLayer || []
+            function gtag() {
+                dataLayer.push(arguments)
+            }
+            gtag('js', new Date())
 
-        gtag('config', 'G-09WKQEW8RW')
-    </script>
+            gtag('config', 'G-09WKQEW8RW')
+        </script>
+    </head>
     <body class="flex w-full min-h-screen bg-white">
         <div class="w-full">
             {% block content %}

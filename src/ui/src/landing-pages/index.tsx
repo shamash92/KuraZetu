@@ -458,7 +458,7 @@ export function LandingFooter() {
                     </div>
                     <div>
                         <strong>Project</strong>
-                        <a href="https://github.com/shamash92/KuraZetu.git">GitHub</a>
+                        <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
                         <a href="https://kurazetu.readthedocs.io/">Documentation</a>
                         <a href="/api/schema/swagger/">Public API</a>
                         <a href="/legal/terms/">Terms of use</a>
@@ -519,7 +519,7 @@ function PublicLanding() {
                 <div className="kz-pill-row">
                     <a
                         className="kz-pill kz-pill-ink"
-                        href="https://github.com/shamash92/KuraZetu.git"
+                        href="https://github.com/shamash92/KuraZetu"
                     >
                         <Github size={14} />
                         Contribute

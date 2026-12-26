@@ -17,7 +17,7 @@ export function siteNavigationItems(current?: NavSection): ReadonlyArray<NavbarI
         {label: "Developers", current: current === "specs", items: [
             {label: "Specs", href: "/ui/specs/", current: current === "specs"},
             {label: "API", href: "/api/schema/rapidoc/"},
-            {label: "Contribute", href: "https://github.com/shamash92/KuraZetu.git", external: true},
+            {label: "Contribute", href: "https://github.com/shamash92/KuraZetu", external: true},
         ]},
     ];
 }

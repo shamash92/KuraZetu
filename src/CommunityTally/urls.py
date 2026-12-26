@@ -102,7 +102,7 @@ urlpatterns = [
         name="components",
     ),
     path("", home_view, name="home"),
-    re_path(r"ui/.*", react_view, name="react"),
+    re_path(r"^ui/.*", react_view, name="react"),
 ]
 
 if settings.DEBUG:

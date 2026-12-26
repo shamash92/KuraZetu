@@ -13,17 +13,36 @@ class StaticLocation:
     priority: float
 
 
+BRAND_SLUGS = (
+    "logo",
+    "colour",
+    "schemes",
+    "type",
+    "patterns",
+    "screens",
+    "posts",
+    "slides",
+    "volunteers",
+    "agents",
+    "caps",
+    "downloads",
+)
+
+
 STATIC_LOCATIONS = (
     StaticLocation("/", "daily", 1.0),
-    StaticLocation("/accounts/login/", "monthly", 0.8),
-    StaticLocation("/accounts/ui/signup/", "monthly", 0.8),
     StaticLocation("/ui/game/", "weekly", 0.9),
     StaticLocation("/ui/download-apk/", "weekly", 0.9),
     StaticLocation("/ui/brand/", "monthly", 0.6),
+    *(StaticLocation(f"/ui/brand/{slug}/", "monthly", 0.6) for slug in BRAND_SLUGS),
+    StaticLocation("/components/", "monthly", 0.6),
+    StaticLocation("/ui/specs/", "weekly", 0.7),
     StaticLocation("/api/schema/swagger/", "monthly", 0.7),
     StaticLocation("/api/schema/redoc/", "monthly", 0.7),
     StaticLocation("/api/schema/rapidoc/", "monthly", 0.7),
     StaticLocation("/blog/", "weekly", 0.9),
+    StaticLocation("/legal/terms/", "yearly", 0.3),
+    StaticLocation("/legal/privacy/", "yearly", 0.3),
 )
 
 
