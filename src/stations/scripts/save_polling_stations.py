@@ -103,11 +103,16 @@ def save_polling_stations_and_streams(geojson_file_path):
                 centers_by_key[(center.ward_id, center.code)] = center
 
         new_stations = []
-        seen_station_codes = set(existing_station_codes)
+        file_seen_codes = set()
+        duplicate_stream_codes = []
         for center_key, stream_code, registered_voters in stream_entries:
-            if stream_code in seen_station_codes:
+            if stream_code in file_seen_codes:
+                duplicate_stream_codes.append(stream_code)
+                print(f"Duplicate stream code skipped: {stream_code}")
                 continue
-            seen_station_codes.add(stream_code)
+            file_seen_codes.add(stream_code)
+            if stream_code in existing_station_codes:
+                continue
             # Compute stream_number explicitly because bulk_create skips save().
             new_stations.append(
                 PollingStation(
@@ -120,6 +125,13 @@ def save_polling_stations_and_streams(geojson_file_path):
 
         if new_stations:
             PollingStation.objects.bulk_create(new_stations, batch_size=BATCH_SIZE)
+
+    if duplicate_stream_codes:
+        unique_duplicates = ", ".join(sorted(set(duplicate_stream_codes)))
+        print(
+            f"Skipped {len(duplicate_stream_codes)} duplicate stream code(s): "
+            f"{unique_duplicates}"
+        )
 
     return 0
 

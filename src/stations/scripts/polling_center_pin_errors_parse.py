@@ -1,8 +1,8 @@
 import os
 import sys
 
+from django.apps import apps
 from django.contrib.gis.geos import Point
-from django.db.models import F
 
 from tqdm import tqdm
 
@@ -14,7 +14,8 @@ sys.path.append(PROJECT_ROOT)
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "CommunityTally.settings")
 import django
 
-django.setup()
+if not apps.ready:
+    django.setup()
 
 from stations.models import PollingCenter
 
@@ -28,13 +29,6 @@ for polling_center in tqdm(
     error_message = None
 
     not_found_error_message = "Pin location not registered in database"
-
-    polling_center.is_verified = False
-    polling_center.save()
-
-    if polling_center.pin_location_error:
-        polling_center.is_verified = False
-        polling_center.save()
 
     # Check if pin_location is null. second check is to make sure we do not update the center if we have already saved the message the first time.
     if polling_center.ward.boundary is None:
@@ -58,7 +52,6 @@ for polling_center in tqdm(
 
     if error_message:
         polling_center.pin_location_error = error_message
-        PollingCenter.is_verified = False
         polling_center.save()
 
 print("\033[92mProcessing complete.\033[0m")
