@@ -23,6 +23,15 @@ type NationalResultsResponse = {
     results: Array<IPresidentialNationalResults>;
 };
 
+const compactVotesFormatter = new Intl.NumberFormat("en", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+
+function formatCompactVotes(value: number) {
+    return compactVotesFormatter.format(value);
+}
+
 export default function ResultsDashboard() {
     const nationalQuery = useQuery({
         queryKey: resultKeys.national(),
@@ -62,7 +71,7 @@ export default function ResultsDashboard() {
     const presidentialData = nationalQuery.data?.results ?? [];
 
     return (
-        <div className="flex flex-col w-full min-h-screen p-4 bg-gray-100 ">
+        <div className="flex flex-col w-full min-w-0 min-h-screen p-4 overflow-x-clip bg-gray-100">
             {/* Header */}
             <header className="flex w-full p-4 mb-4 text-white bg-blue-900 rounded-t-lg">
                 <h1 className="text-sm font-bold text-center md:text-2xl">
@@ -71,7 +80,7 @@ export default function ResultsDashboard() {
             </header>
 
             {/* Presidential Results Section */}
-            <div className="flex flex-col w-full p-4 mb-6 bg-white rounded-lg shadow-md">
+            <div className="flex flex-col w-full min-w-0 p-4 mb-6 bg-white rounded-lg shadow-md">
                 <div className="flex flex-col items-center justify-between p-4 mb-4 rounded-lg md:flex-row bg-blue-50">
                     <div className="flex items-center w-full gap-2 md:w-1/2">
                         <h2 className="text-xl font-bold text-center ">
@@ -141,11 +150,11 @@ export default function ResultsDashboard() {
                     </p>
                 ) : (
                     <>
-                        <div className="flex flex-wrap justify-center gap-6 mb-6">
+                        <div className="flex flex-wrap justify-center gap-4 mb-6 sm:gap-6">
                             {presidentialData.map((candidate) => (
                                 <div
                                     key={candidate.name}
-                                    className="flex flex-col items-center w-64 overflow-hidden border-t-4 border-gray-200 rounded-lg shadow-md"
+                                    className="flex flex-col items-center w-full overflow-clip border-t-4 border-gray-200 rounded-lg shadow-md sm:w-64"
                                 >
                                     <div className="flex items-center justify-center w-full p-3 bg-gray-100">
                                         <div className="flex items-center gap-3">
@@ -188,25 +197,40 @@ export default function ResultsDashboard() {
                         </div>
 
                         {/* National Results Chart */}
-                        <div className="mt-6">
+                        <div className="min-w-0 mt-6">
                             <h3 className="mb-3 font-semibold text-center">
                                 National Vote Breakdown
                             </h3>
-                            <div className="h-64">
+                            <div
+                                className="w-full min-w-0"
+                                style={{
+                                    height: Math.max(256, presidentialData.length * 48),
+                                }}
+                            >
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart
                                         data={presidentialData}
                                         layout="vertical"
                                         margin={{
                                             top: 5,
-                                            right: 30,
-                                            left: 20,
+                                            right: 16,
+                                            left: 0,
                                             bottom: 5,
                                         }}
                                     >
                                         <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis type="number" />
-                                        <YAxis type="category" dataKey="name" />
+                                        <XAxis
+                                            type="number"
+                                            tickFormatter={formatCompactVotes}
+                                            tick={{fontSize: 12}}
+                                            minTickGap={24}
+                                        />
+                                        <YAxis
+                                            type="category"
+                                            dataKey="name"
+                                            width={96}
+                                            tick={{fontSize: 12}}
+                                        />
                                         <Tooltip
                                             formatter={(value) => [
                                                 `${formatNumber(
