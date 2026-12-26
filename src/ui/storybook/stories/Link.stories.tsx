@@ -15,7 +15,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const External: Story = {args: {target: "_blank", href: "https://kurazetu.readthedocs.io/", children: <>Read the documentation <ExternalLink aria-hidden="true" className="inline size-3.5" /></>}};
+export const External: Story = {args: {target: "_blank", href: "https://docs.kurazetu.com/", children: <>Read the documentation <ExternalLink aria-hidden="true" className="inline size-3.5" /></>}};
 export const InText: Story = {render: (args) => <p className="max-w-lg leading-relaxed">Check the station name before continuing. <Link {...args} /> to confirm the current selection.</p>};
 export const Muted: Story = {args: {className: "text-muted-foreground"}};
 export const LongLabel: Story = {args: {children: "Review the complete polling station record and its supporting information"}, render: (args) => <div className="max-w-xs"><Link {...args} /></div>};

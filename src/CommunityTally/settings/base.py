@@ -273,7 +273,7 @@ SPECTACULAR_SETTINGS = {
     ],
     "EXTERNAL_DOCS": {
         "description": "Find more information about Kenyan elections",
-        "url": "https://kurazetu.readthedocs.io/",
+        "url": "https://docs.kurazetu.com/",
     },
 }
 
@@ -312,7 +312,7 @@ LEAFLET_CONFIG = {
             },
         ),
     ],
-    "ATTRIBUTION_PREFIX": "&copy; <a href='https://kurazetu.readthedocs.io/'>Kura Zetu</a>",
+    "ATTRIBUTION_PREFIX": "&copy; <a href='https://docs.kurazetu.com/'>Kura Zetu</a>",
 }
 
 # ── Polling center verification ─────────────────────────────────────────
