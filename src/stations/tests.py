@@ -642,3 +642,23 @@ def test_boundary_geojson_caches_sets_etag_and_returns_304(django_assert_num_que
         not_modified = client.get(url, HTTP_IF_NONE_MATCH=etag)
     assert not_modified.status_code == 304
     assert not_modified.content == b""
+
+
+@pytest.mark.django_db
+def test_polling_center_info_requires_auth_and_handles_missing_center():
+    url = reverse("community_notes_polling_center_details_api")
+    anon_client = APIClient()
+    assert anon_client.get(url).status_code == 401
+
+    user = User.objects.create_user(phone_number="+254700000951", password="pw")
+    authed_client = APIClient()
+    authed_client.force_authenticate(user=user)
+    response = authed_client.get(url)
+    assert response.status_code == 200
+    assert response.json() == {"error": "Polling Center does not exist."}
+
+    random_response = authed_client.get(
+        reverse("random_unverified_polling_centers_api", args=["ward"])
+    )
+    assert random_response.status_code == 200
+    assert random_response.json()["data"] is None

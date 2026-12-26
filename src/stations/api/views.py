@@ -760,18 +760,23 @@ class PartiallyVerifiedPollingCenterAPIView(APIView):
 
 class CommunityNotesPollingCenterDetailsAPIView(APIView):
     authentication_classes = WEB_AND_NATIVE_AUTHENTICATION
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     queryset = PollingCenter.objects.all()
     serializer_class = CommunityNotesPollingCenterSerializer
 
     def get(self, *args, **kwargs):
         user = self.request.user
+        if user.polling_center_id is None:
+            return Response(
+                {"error": "Polling Center does not exist."},
+                status=status.HTTP_200_OK,
+            )
 
         try:
             polling_center = PollingCenter.objects.select_related(
                 "ward__constituency__county"
-            ).get(pk=getattr(user, "polling_center_id", None))
+            ).get(pk=user.polling_center_id)
         except PollingCenter.DoesNotExist:
             return Response(
                 {"error": "Polling Center does not exist."},
