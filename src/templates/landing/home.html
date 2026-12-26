@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    <title>Kura Zetu — Open-Source Parallel Tally for Kenyan Elections</title>
+{% endblock %}
+
+{% block meta_description %}Kura Zetu is an open-source, non-partisan parallel vote tallying platform for Kenya. Citizens photograph Form 34A results at polling stations, double-verify tallies, and inspect election counts.{% endblock %}
+{% block og_title %}Kura Zetu — Open-Source Parallel Tally for Kenyan Elections{% endblock %}
+{% block og_description %}Photograph Form 34A results at your polling station, cross-verify tallies with other citizens, and follow an independent open-source parallel vote tally across Kenya.{% endblock %}
+{% block twitter_title %}Kura Zetu — Open-Source Parallel Tally for Kenyan Elections{% endblock %}
+{% block twitter_description %}Citizen-led, open-source parallel vote tallying and Form 34A verification for Kenyan elections.{% endblock %}
+
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="{% static 'shared/site-nav.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}" />
+    {{ structured_data_script }}
+{% endblock %}
+
+{% block content %}
+    <main class="kz-landing">
+        <div class="kz-paper-bg" aria-hidden="true"></div>
+        {% include "shared/site_nav.html" with sticky_nav=True %}
+
+        <section class="kz-hero">
+            <h1>
+                Election results,
+                <br />
+                uploaded by <span>you</span>.
+            </h1>
+            <p class="kz-hero-lede">
+                You photograph the Form 34A at your polling station. We aggregate and
+                verify. Anyone, anywhere, sees the count as it happens.
+            </p>
+            <div class="kz-hero-actions">
+                <a class="kz-button kz-button-ink kz-button-large" href="/accounts/login/">
+                    See live results
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                </a>
+                <a
+                    class="kz-button kz-button-large"
+                    href="https://kurazetu.readthedocs.io/"
+                    target="_blank"
+                    rel="noreferrer"
+                >
+                    Read the docs
+                </a>
+            </div>
+            <div class="kz-pill-row">
+                <a class="kz-pill kz-pill-ink" href="https://github.com/shamash92/KuraZetu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
+                    Contribute
+                </a>
+                <a class="kz-pill kz-pill-mint" href="/ui/download-apk/">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg>
+                    Android
+                </a>
+                <span class="kz-pill kz-pill-blue">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></svg>
+                    iOS coming soon
+                </span>
+                <a class="kz-pill kz-pill-coral" href="/ui/game/">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                    PinVerify254
+                </a>
+            </div>
+        </section>
+
+        <section class="kz-stage" aria-label="Kura Zetu app preview">
+            <div class="kz-stage-inner">
+                <div class="kz-float kz-float-constituency">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
+                    <div>
+                        <strong>Westlands</strong>
+                        <span>62 / 78 stations · 6 verifiers</span>
+                    </div>
+                </div>
+                <div class="kz-float kz-float-live">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+                    Tallying live
+                </div>
+                <div class="kz-float kz-float-county">
+                    <strong>Nairobi County</strong>
+                    <span>Presidential · 93% tallied</span>
+                    <span>Governor · 85% tallied</span>
+                    <span>Senate · 90% tallied</span>
+                </div>
+                <div class="kz-float kz-float-verified">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    Verified by 2 citizens
+                </div>
+
+                <div class="kz-phone">
+                    <div class="kz-phone-screen">
+                        <div class="kz-phone-notch"></div>
+                        <div class="kz-status">
+                            <span>9:41</span>
+                            <span>5G&nbsp;&nbsp; 82%</span>
+                        </div>
+                        <div class="kz-screen-body">
+                            <div class="kz-greeting">
+                                <strong>Hello, Wanjiku</strong>
+                                <p>Check your constituency results.</p>
+                            </div>
+                            <div class="kz-tile-grid">
+                                <div class="kz-phone-tile kz-phone-tile-1">
+                                    <span>
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4" /><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z" /><path d="M22 19H2" /></svg>
+                                    </span>
+                                    <strong>Presidential</strong>
+                                </div>
+                                <div class="kz-phone-tile kz-phone-tile-2">
+                                    <span>
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                                    </span>
+                                    <strong>Governor</strong>
+                                </div>
+                                <div class="kz-phone-tile kz-phone-tile-3">
+                                    <span>
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg>
+                                    </span>
+                                    <strong>MP</strong>
+                                </div>
+                                <div class="kz-phone-tile kz-phone-tile-4">
+                                    <span>
+                                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>
+                                    </span>
+                                    <strong>MCA</strong>
+                                </div>
+                            </div>
+                            <div class="kz-screen-label">Your constituency</div>
+                            <div class="kz-result-row">
+                                <div>
+                                    <strong>Westlands</strong>
+                                    <span>62 / 78 stations · 6 verifiers</span>
+                                </div>
+                                <b>79%</b>
+                            </div>
+                            <div class="kz-result-row">
+                                <div>
+                                    <strong>Dagoretti N.</strong>
+                                    <span>41 / 68 stations · 4 verifiers</span>
+                                </div>
+                                <b>60%</b>
+                            </div>
+                        </div>
+                        <div class="kz-tabbar">
+                            <span class="is-active">
+                                <i>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+                                </i>
+                                Home
+                            </span>
+                            <span>
+                                <i>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01" /><path d="M3 18h.01" /><path d="M3 6h.01" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M8 6h13" /></svg>
+                                </i>
+                                Results
+                            </span>
+                            <span>
+                                <i>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                                </i>
+                                Map
+                            </span>
+                            <span>
+                                <i>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                                </i>
+                                Me
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kz-float kz-float-tally">
+                    <span>Presidential tally</span>
+                    <strong>93% counted</strong>
+                    <small>National average · refreshed 30s ago</small>
+                    <a href="/accounts/login/">
+                        View full report
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                    </a>
+                </div>
+                <div class="kz-float kz-float-alert">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
+                    <div>
+                        <strong>Alert</strong>
+                        <span>Discrepancy at Station 114B</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="kz-compare" id="about">
+            <div class="kz-section-heading kz-section-heading-centered">
+                <h2>
+                    What KuraZetu is. And just as importantly, what it is <em>not</em>.
+                </h2>
+                <p>
+                    We are not the IEBC, a political party, or legal authority. We are a
+                    parallel record built by citizens, for citizens.
+                </p>
+            </div>
+            <div class="kz-compare-table">
+                <div class="kz-compare-head">
+                    <b>Aspect</b>
+                    <b>What it is</b>
+                    <b>What it is not</b>
+                </div>
+                {% for row in comparison_rows %}
+                    <div class="kz-compare-row">
+                        <strong>{{ row.aspect }}</strong>
+                        <p>
+                            <i class="is-yes" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                            </i>
+                            {{ row.is }}
+                        </p>
+                        <p>
+                            <i class="is-no" aria-hidden="true">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                            </i>
+                            {{ row.is_not }}
+                        </p>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-how">
+            <div class="kz-section-heading">
+                <h2>From the paper on the wall to the public dashboard, in four steps.</h2>
+            </div>
+            <div class="kz-steps">
+                <article>
+                    <h3>Pin your station</h3>
+                    <p>Confirm where your polling station physically is, with GPS plus community consensus.</p>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>
+                </article>
+                <article>
+                    <h3>Photograph the Form 34A</h3>
+                    <p>Capture both pages with the in-app camera. We check focus and brightness for you.</p>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+                </article>
+                <article>
+                    <h3>Confirm the numbers</h3>
+                    <p>OCR reads the tallies. You correct any digits before publishing.</p>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                </article>
+                <article>
+                    <h3>Submit and share</h3>
+                    <p>Your tally is published with a hash you can prove later. Everyone sees it.</p>
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
+                </article>
+            </div>
+        </section>
+
+        <section class="kz-why">
+            <div>
+                <h2>
+                    Every number has a <b>Form 34A</b> behind it. Every form has a
+                    <b>community verifier</b> behind it.
+                </h2>
+            </div>
+            <div class="kz-why-list">
+                {% for title, copy in trust_items %}
+                    <div>
+                        <strong>{{ title }}</strong>
+                        <p>{{ copy }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-faq" id="faq" aria-labelledby="faq-heading">
+            <div class="kz-section-heading">
+                <h2 id="faq-heading">Frequently asked questions</h2>
+            </div>
+            <div class="kz-faq-list">
+                {% for item in faq_items %}
+                    <details class="kz-faq-item"{% if forloop.first %} open{% endif %}>
+                        <summary>{{ item.question }}</summary>
+                        <p>{{ item.answer }}</p>
+                    </details>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-cta-wrap">
+            <div class="kz-cta">
+                <svg class="kz-cta-pattern" viewBox="80 124 352 280" aria-hidden="true">
+                    <rect x="136" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <rect x="228" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <rect x="320" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
+                </svg>
+                <div>
+                    <h2>
+                        Your phone.
+                        <br />
+                        Your polling station.
+                        <br />
+                        Your verified Form&nbsp;34A.
+                    </h2>
+                    <p>Sign up with your phone number and a password. No email needed.</p>
+                </div>
+                <div>
+                    <a href="/ui/download-apk/">
+                        Get the Android app
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                    </a>
+                    <a class="is-ghost" href="/ui/signup/">
+                        Sign up with your phone
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                    </a>
+                    <a class="is-text" href="/accounts/login/">Already signed up? Sign in</a>
+                </div>
+            </div>
+        </section>
+
+        <footer class="kz-footer">
+            <div class="kz-footer-inner">
+                <div class="kz-foot-grid">
+                    <div>
+                        <a class="kz-brand" href="/" aria-label="Kura Zetu home">
+                            <svg viewBox="0 0 428 96" width="125" height="28" aria-hidden="true">
+                                <g transform="scale(0.1875)">
+                                    <rect x="136" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <rect x="228" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <rect x="320" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
+                                </g>
+                                <text x="118" y="66" font-family="Public Sans, sans-serif" font-weight="800" font-size="62" letter-spacing="-2.5" fill="#0d0d0d">KuraZetu</text>
+                                <circle cx="404" cy="56" r="9" fill="#c44539" />
+                            </svg>
+                            <span class="kz-brand-tag">Powered by Kiongozi</span>
+                        </a>
+                        <p>
+                            A non-partisan, open-source citizen-tech project. Powered by
+                            Kiongozi. Built in Nairobi.
+                        </p>
+                    </div>
+                    <div>
+                        <strong>Product</strong>
+                        <a href="/accounts/login/">Live results</a>
+                        <a href="/ui/game/">PinVerify</a>
+                        <a href="/ui/download-apk/">Get the app</a>
+                    </div>
+                    <div>
+                        <strong>Project</strong>
+                        <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
+                        <a href="https://kurazetu.readthedocs.io/">Documentation</a>
+                        <a href="/api/schema/swagger/">Public API</a>
+                        <a href="{% url 'terms' %}">Terms of use</a>
+                        <a href="{% url 'privacy' %}">Privacy policy</a>
+                    </div>
+                    <div>
+                        <strong>Account</strong>
+                        <a href="/accounts/login/">Sign in</a>
+                        <a href="/ui/signup/">Register</a>
+                    </div>
+                </div>
+                <div class="kz-foot-bottom">
+                    <span>© 2026 Kura Zetu · MIT licensed · Not affiliated with IEBC</span>
+                    <span>Built in Nairobi · Designed for elections, not against them.</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+{% endblock %}
