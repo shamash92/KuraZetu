@@ -5,11 +5,12 @@ from django.contrib.gis.geos import Point, Polygon
 
 import pytest
 
-from stations.models import Constituency, County, PollingCenter, Ward
+from stations.models import Constituency, County, PollingCenter, PollingStation, Ward
 from stations.scripts.save_polling_center_pin_locations import (
     save_polling_center_pin_locations,
     save_polling_stations_pin_locations,
 )
+from stations.scripts.save_polling_stations import save_polling_stations_and_streams
 
 
 @pytest.mark.django_db
@@ -124,3 +125,61 @@ def test_import_leaves_unknown_locations_empty_and_reports_missing_pins(
     assert all(centre.pin_location_error is None for centre in centres[1:])
     assert verified_centre.is_verified
     assert verified_centre.pin_location_error is None
+
+
+@pytest.mark.django_db
+def test_stream_import_reports_duplicate_stream_codes(tmp_path, capsys):
+    county = County.objects.create(name="Dup County", number=91)
+    constituency = Constituency.objects.create(
+        name="Dup Constituency", number=91, county=county
+    )
+    ward = Ward.objects.create(name="Dup Ward", number=910, constituency=constituency)
+    payload = [
+        {
+            "county_name": county.name,
+            "constituencies": [
+                {
+                    "constituency_name": constituency.name,
+                    "wards": [
+                        {
+                            "ward_code": str(ward.number),
+                            "ward_name": ward.name,
+                            "reg_centers": [
+                                {
+                                    "reg_centre_code": "001",
+                                    "reg_centre_name": "DUP CENTRE",
+                                    "polling_station_streams": [
+                                        {
+                                            "stream_code": "91000101",
+                                            "registered_voters": 400,
+                                        },
+                                        {
+                                            "stream_code": "91000101",
+                                            "registered_voters": 400,
+                                        },
+                                        {
+                                            "stream_code": "91000102",
+                                            "registered_voters": 350,
+                                        },
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ],
+        }
+    ]
+    data_path = tmp_path / "stations.json"
+    data_path.write_text(json.dumps(payload))
+
+    save_polling_stations_and_streams(str(data_path))
+
+    output = capsys.readouterr().out
+    assert "91000101" in output
+    assert "Skipped 1 duplicate stream code(s): 91000101" in output
+    assert list(
+        PollingStation.objects.filter(polling_center__ward=ward)
+        .order_by("code")
+        .values_list("code", flat=True)
+    ) == ["91000101", "91000102"]
