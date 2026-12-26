@@ -1,10 +1,10 @@
 # Kura Zetu
 
-> Kura Zetu is an open source, non-partisan platform for community-driven
-> monitoring of Kenyan election results at the polling station level.
-> Volunteers record the results announced at their own polling station, and the
-> platform aggregates those submissions into a parallel tally anyone can
-> inspect.
+> Kura Zetu is an open-source, non-partisan parallel vote tallying platform for
+> Kenyan elections at the polling station level. Volunteers photograph signed
+> Form 34A result sheets at their polling station, two independent citizens
+> confirm each station's counts, and the platform aggregates verified
+> submissions into a public parallel tally anyone can inspect.
 
 Kura Zetu is a civic transparency tool. It is not an official source of
 election results, and it does not replace the Independent Electoral and
@@ -12,49 +12,68 @@ Boundaries Commission (IEBC) or its processes. Figures published here are
 independently submitted and verified by members of the public, and should be
 described that way.
 
-The site itself is a client-rendered React application, so fetching a page URL
-returns a loading screen rather than its content. The documentation and the API
-schema below are the readable sources.
+The public homepage (`/`), blog (`/blog/`), legal pages, and API reference are
+server-rendered HTML. Interactive tools under `/ui/` (such as the signed-in
+results dashboard, PinVerify254 map, and brand guidelines) are client-rendered
+React views with per-route metadata.
+
+## Public Pages
+
+- [Home](https://kurazetu.com/): overview of Kura Zetu, how four-step Form 34A
+  citizen verification works, what the platform is and is not, and FAQs.
+- [Blog](https://kurazetu.com/blog/): engineering updates, security reviews,
+  and guides on Kenyan election transparency.
+- [RSS Feed](https://kurazetu.com/blog/feed.xml): syndication feed for all
+  published blog posts.
+- [Sitemap](https://kurazetu.com/sitemap.xml): XML index of public pages and
+  published posts.
+- [Terms of use](https://kurazetu.com/legal/terms/): scope and usage rules.
+- [Privacy policy](https://kurazetu.com/legal/privacy/): personal data handling
+  under Kenya's Data Protection Act, 2019.
+
+## Volunteers and Design
+
+- [PinVerify254](https://kurazetu.com/ui/game/): community mapping game for
+  verifying GPS coordinates of Kenya's 46,000+ polling centers.
+- [Download the Android app](https://kurazetu.com/ui/download-apk/): mobile app
+  volunteers use to photograph and verify Form 34A results.
+- [Become a virtual agent](https://kurazetu.com/ui/signup/): register with a
+  phone number to contribute polling-station uploads.
+- [Brand guidelines](https://kurazetu.com/ui/brand/): logos, colours,
+  typefaces, screens, posts, slides, and volunteer materials.
+- [Volunteer brand materials](https://kurazetu.com/ui/brand/volunteers/):
+  visual assets and guidelines for volunteers.
+- [Components](https://kurazetu.com/components/): UI component catalog and
+  design system.
 
 ## Documentation
 
 - [Documentation](https://kurazetu.readthedocs.io/): setup guides, how-to
-  guides, and the reasoning behind the platform's technical decisions.
+  guides, and explanations of the platform's technical decisions.
 - [llms.txt for the documentation](https://kurazetu.readthedocs.io/llms.txt):
-  the same index for the documentation site, with a link per page.
+  index for the documentation site, with a link per page.
 - [llms-full.txt for the documentation](https://kurazetu.readthedocs.io/llms-full.txt):
-  the full text of every documentation page in one file.
+  full text of every documentation page in one file.
 - [How the platform works](https://kurazetu.readthedocs.io/explanations/why-react/):
-  why Kura Zetu is built on Django, React and Webpack.
+  why Kura Zetu is built on Django, React, and Webpack.
 
-## API
+## API and Developers
 
-- [OpenAPI schema](https://kurazetu.com/api/schema/yaml/): the machine-readable
+- [Specifications library](https://kurazetu.com/ui/specs/): product and
+  technical specifications.
+- [OpenAPI schema](https://kurazetu.com/api/schema/yaml/): machine-readable
   contract for every public endpoint.
-- [Swagger UI](https://kurazetu.com/api/schema/swagger/): the same schema,
-  browsable.
-- [ReDoc](https://kurazetu.com/api/schema/redoc/): an alternative rendering of
-  the schema.
-- [RapiDoc](https://kurazetu.com/api/schema/rapidoc/): the interactive,
-  Kura Zetu-themed API reference.
+- [Swagger UI](https://kurazetu.com/api/schema/swagger/): browsable schema.
+- [ReDoc](https://kurazetu.com/api/schema/redoc/): reference rendering of the
+  schema.
+- [RapiDoc](https://kurazetu.com/api/schema/rapidoc/): interactive Kura Zetu
+  API reference.
 
 Data endpoints under `/api/` are disallowed in
 [robots.txt](https://kurazetu.com/robots.txt) to keep crawlers from overloading
-them. Read the schema instead of crawling the endpoints.
-
-## Site
-
-- [Home](https://kurazetu.com/ui/): what Kura Zetu is and how to take part.
-- [Become a virtual agent](https://kurazetu.com/ui/signup/): sign up to report
-  the results announced at your polling station.
-- [pinVerify254](https://kurazetu.com/ui/game/): a mapping game that places and
-  verifies polling station locations.
-- [Download the Android app](https://kurazetu.com/ui/download-apk/): the app
-  agents use to submit and verify results from a phone.
-- [Brand guidelines](https://kurazetu.com/ui/brand/): the logo, colours,
-  typefaces, and templates for screens, posts, slides, and merchandise.
+them. Read the OpenAPI schema instead of crawling data endpoints.
 
 ## Source
 
-- [GitHub repository](https://github.com/shamash92/KuraZetu): the full source,
-  issues, and contribution guidelines.
+- [GitHub repository](https://github.com/shamash92/KuraZetu): full MIT-licensed
+  source code, issues, and contribution guidelines.
