@@ -156,23 +156,13 @@ footer.kz-footer * {
   text-align: center;
 }
 
-.kz-hero-eyebrow {
-  margin: 0 0 18px;
-  color: var(--text-accent);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .kz-hero h1 {
   max-width: 1100px;
   margin: 0 auto;
   color: var(--ink);
-  font-size: 104px;
+  font-size: 112px;
   font-weight: 900;
-  line-height: 0.94;
+  line-height: 0.92;
 }
 
 .kz-hero h1 span,
@@ -202,7 +192,7 @@ footer.kz-footer * {
 }
 
 .kz-hero > p.kz-hero-lede {
-  max-width: 650px;
+  max-width: 620px;
   margin: 27px auto 0;
   color: var(--mute);
   font-size: 18px;
@@ -933,7 +923,7 @@ footer.kz-footer {
 }
 
 @media (max-width: 1050px) {
-  .kz-hero h1 { font-size: 80px; }
+  .kz-hero h1 { font-size: 84px; }
   .kz-float { width: 200px; }
   .kz-float-live, .kz-float-verified { width: auto; }
   .kz-float-constituency, .kz-float-live, .kz-float-tally { right: calc(50% + 184px); }
@@ -947,7 +937,7 @@ footer.kz-footer {
 
 @media (max-width: 800px) {
   .kz-hero { padding: 64px 20px 26px; }
-  .kz-hero h1 { font-size: 58px; }
+  .kz-hero h1 { font-size: 62px; }
   .kz-hero > p.kz-hero-lede { max-width: 560px; font-size: 16px; }
   .kz-stage { height: auto; margin-top: 58px; padding: 0 18px; }
   .kz-float { display: none; }
@@ -971,7 +961,7 @@ footer.kz-footer {
 @media (max-width: 560px) {
   .kz-brand { --lockup-width: 110px; }
   .kz-hero { padding-top: 50px; }
-  .kz-hero h1 { font-size: 44px; line-height: 0.96; }
+  .kz-hero h1 { font-size: 46px; line-height: 0.96; }
   .kz-hero > p.kz-hero-lede { margin-top: 23px; font-size: 15px; }
   .kz-hero-actions { flex-direction: column; align-items: stretch; padding: 0 18px; }
   .kz-pill-row { gap: 12px 7px; }

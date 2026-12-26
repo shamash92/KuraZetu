@@ -40,23 +40,20 @@ LANDING_COMPARISON_ROWS = (
 )
 
 LANDING_TRUST_ITEMS = (
-    ("Open source", "All code on GitHub under the MIT license. All bugs in the open."),
+    ("Open source", "All code on GitHub. All bugs in the open."),
     (
         "Hashed receipts",
-        "Every submission gets a SHA-256 hash. Tampered numbers fail the check.",
+        "Every submission gets a sha256 hash. Tampered numbers fail the check.",
     ),
     (
         "Community verified",
-        "Two independent submissions per polling station before a number rolls up.",
+        "Two independent submissions per station before a number rolls up.",
     ),
     (
         "Independent audit",
-        "Audits can be performed by Kenyan civil-society partners and researchers.",
+        "Audits can be performed by Kenyan civil-society partners.",
     ),
-    (
-        "No partisan ties",
-        "MIT licensed, with no political party or candidate affiliation.",
-    ),
+    ("No partisan ties", "MIT licensed, with no party affiliation."),
 )
 
 LANDING_FAQ_ITEMS = (

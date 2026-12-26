@@ -29,16 +29,14 @@
         {% include "shared/site_nav.html" with sticky_nav=True %}
 
         <section class="kz-hero">
-            <p class="kz-hero-eyebrow">Open-source parallel vote tally for Kenya</p>
             <h1>
-                Kenya election results,
+                Election results,
                 <br />
                 uploaded by <span>you</span>.
             </h1>
             <p class="kz-hero-lede">
-                Photograph the signed Form 34A at your polling station. Two independent
-                citizens verify every count so anyone in Kenya can inspect a transparent
-                parallel tally alongside official IEBC announcements.
+                You photograph the Form 34A at your polling station. We aggregate and
+                verify. Anyone, anywhere, sees the count as it happens.
             </p>
             <div class="kz-hero-actions">
                 <a class="kz-button kz-button-ink kz-button-large" href="/accounts/login/">
@@ -184,7 +182,7 @@
                 <div class="kz-float kz-float-tally">
                     <span>Presidential tally</span>
                     <strong>93% counted</strong>
-                    <small>Sample preview · refreshed 30s ago</small>
+                    <small>National average · refreshed 30s ago</small>
                     <a href="/accounts/login/">
                         View full report
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
@@ -203,13 +201,11 @@
         <section class="kz-compare" id="about">
             <div class="kz-section-heading kz-section-heading-centered">
                 <h2>
-                    What Kura Zetu is. And just as importantly, what it is <em>not</em>.
+                    What KuraZetu is. And just as importantly, what it is <em>not</em>.
                 </h2>
                 <p>
-                    We are not the Independent Electoral and Boundaries Commission (IEBC), a
-                    political party, or a legal authority. We are an independent parallel
-                    tally built by citizens, for citizens ahead of Kenya's 2027 general
-                    election.
+                    We are not the IEBC, a political party, or legal authority. We are a
+                    parallel record built by citizens, for citizens.
                 </p>
             </div>
             <div class="kz-compare-table">
@@ -245,22 +241,22 @@
             <div class="kz-steps">
                 <article>
                     <h3>Pin your station</h3>
-                    <p>Confirm where your polling center physically is across Kenya's 46,000+ polling stations, using GPS and community consensus via PinVerify254.</p>
+                    <p>Confirm where your polling station physically is, with GPS plus community consensus.</p>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>
                 </article>
                 <article>
                     <h3>Photograph the Form 34A</h3>
-                    <p>Capture both pages with the in-app camera. The app checks focus and brightness before upload.</p>
+                    <p>Capture both pages with the in-app camera. We check focus and brightness for you.</p>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
                 </article>
                 <article>
                     <h3>Confirm the numbers</h3>
-                    <p>OCR reads the statutory tallies from the form. You review and correct any digits before publishing.</p>
+                    <p>OCR reads the tallies. You correct any digits before publishing.</p>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
                 </article>
                 <article>
                     <h3>Submit and share</h3>
-                    <p>Your station tally is published with a SHA-256 hash you can verify later, and rolls up once independently confirmed.</p>
+                    <p>Your tally is published with a hash you can prove later. Everyone sees it.</p>
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
                 </article>
             </div>
@@ -347,24 +343,21 @@
                             <span class="kz-brand-tag">Powered by Kiongozi</span>
                         </a>
                         <p>
-                            A non-partisan, open-source citizen-tech project for Kenyan
-                            elections. Powered by Kiongozi. Built in Nairobi.
+                            A non-partisan, open-source citizen-tech project. Powered by
+                            Kiongozi. Built in Nairobi.
                         </p>
                     </div>
                     <div>
                         <strong>Product</strong>
                         <a href="/accounts/login/">Live results</a>
-                        <a href="/ui/game/">PinVerify254</a>
+                        <a href="/ui/game/">PinVerify</a>
                         <a href="/ui/download-apk/">Get the app</a>
-                        <a href="{% url 'blog:list' %}">Blog</a>
                     </div>
                     <div>
                         <strong>Project</strong>
                         <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
                         <a href="https://kurazetu.readthedocs.io/">Documentation</a>
-                        <a href="{% url 'rapidoc' %}">Public API</a>
-                        <a href="/ui/brand/">Brand guidelines</a>
-                        <a href="{% url 'components' %}">Components</a>
+                        <a href="/api/schema/swagger/">Public API</a>
                         <a href="{% url 'terms' %}">Terms of use</a>
                         <a href="{% url 'privacy' %}">Privacy policy</a>
                     </div>
