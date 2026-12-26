@@ -43,7 +43,7 @@ html_context = {
     # TODO: Change to your product website URL, dropping the 'https://' prefix (e.g.,
     #       'ubuntu.com/lxd'). If there's no such website, remove the {{ product_page }}
     #       link from the _templates/header.html file.
-    "product_page": "github.com/shamash92/KuraZetu",
+    "product_page": "kurazetu.com",
     "product_tag": "_static/logo.jpg",
     "discourse": "",
     "mattermost": "",
