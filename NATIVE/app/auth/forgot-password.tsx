@@ -183,6 +183,12 @@ export default function ForgotPasswordScreen() {
         setStep("phone");
     };
 
+    // Sign-in replaces itself with this screen for an unverified phone.
+    const backToSignIn = () => {
+        if (router.canGoBack()) router.back();
+        else router.replace("/auth/login");
+    };
+
     return (
         <View style={styles.screen}>
             <ScrollView
@@ -231,7 +237,7 @@ export default function ForgotPasswordScreen() {
                         error={error}
                         formattedPhone={formattedPhone}
                         isSending={isSending}
-                        onBack={() => router.back()}
+                        onBack={backToSignIn}
                         onPhoneChange={handlePhoneChange}
                         onSend={() => void sendCode()}
                         phoneVerificationRequired={reason === "phone_unverified"}
