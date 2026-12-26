@@ -2,7 +2,10 @@ from storages.backends.s3boto3 import S3Boto3Storage
 
 
 class StaticRootS3BotoStorage(S3Boto3Storage):
+    """CSS, JavaScript and images, which browsers fetch without signing in."""
+
     location = "static"
+    default_acl = "public-read"
 
 
 class MediaRootS3BotoStorage(S3Boto3Storage):
