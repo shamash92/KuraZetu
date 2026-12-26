@@ -1,19 +1,26 @@
 from django.contrib import admin
 
 from historical.models import (
-    PresidentialResults,
     Aspirant2017,
     GovernorResults,
+    MCAResults,
+    MPResults,
+    PresidentialResults,
     SenatorResults,
     WomenRepResults,
-    MPResults,
-    MCAResults,
+)
+
+ASPIRANT_SEARCH_FIELDS = (
+    "aspirant__first_name",
+    "aspirant__last_name",
+    "aspirant__surname",
 )
 
 
 class PresidentialResultsAdmin(admin.ModelAdmin):
     list_display = ("county", "aspirant", "aspirant_votes")
     list_filter = ("county",)
+    search_fields = ("county__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(PresidentialResults, PresidentialResultsAdmin)
@@ -40,6 +47,7 @@ admin.site.register(Aspirant2017, Aspirant2017Admin)
 class GovernorResultsAdmin(admin.ModelAdmin):
     list_display = ("county", "aspirant", "running_mate", "aspirant_votes")
     list_filter = ("county",)
+    search_fields = ("county__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(GovernorResults, GovernorResultsAdmin)
@@ -48,6 +56,7 @@ admin.site.register(GovernorResults, GovernorResultsAdmin)
 class SenatorResultsAdmin(admin.ModelAdmin):
     list_display = ("county", "aspirant", "aspirant_votes")
     list_filter = ("county",)
+    search_fields = ("county__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(SenatorResults, SenatorResultsAdmin)
@@ -56,6 +65,7 @@ admin.site.register(SenatorResults, SenatorResultsAdmin)
 class WomenRepResultsAdmin(admin.ModelAdmin):
     list_display = ("county", "aspirant", "aspirant_votes")
     list_filter = ("county",)
+    search_fields = ("county__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(WomenRepResults, WomenRepResultsAdmin)
@@ -64,6 +74,7 @@ admin.site.register(WomenRepResults, WomenRepResultsAdmin)
 class MPResultsAdmin(admin.ModelAdmin):
     list_display = ("constituency", "aspirant", "aspirant_votes")
     list_filter = ("constituency",)
+    search_fields = ("constituency__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(MPResults, MPResultsAdmin)
@@ -72,6 +83,7 @@ admin.site.register(MPResults, MPResultsAdmin)
 class MCAResultsAdmin(admin.ModelAdmin):
     list_display = ("ward", "aspirant", "aspirant_votes")
     list_filter = ("ward",)
+    search_fields = ("ward__name", *ASPIRANT_SEARCH_FIELDS)
 
 
 admin.site.register(MCAResults, MCAResultsAdmin)
