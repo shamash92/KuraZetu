@@ -34,6 +34,11 @@ class PhoneVerificationCodeSerializer(Serializer):
         return value
 
 
+def validate_name(value):
+    if not any(character.isalpha() for character in value):
+        raise ValidationError("Enter a name with at least one letter.")
+
+
 class SignupCompletionSerializer(ModelSerializer):
     # Roles beyond voter are granted only after verification, never at signup.
     role = HiddenField(default="voter")
@@ -60,6 +65,10 @@ class SignupCompletionSerializer(ModelSerializer):
             "first_name",
             "last_name",
         )
+        extra_kwargs = {
+            "first_name": {"validators": [validate_name]},
+            "last_name": {"validators": [validate_name]},
+        }
 
     def validate_accepted_terms(self, value):
         if not value:

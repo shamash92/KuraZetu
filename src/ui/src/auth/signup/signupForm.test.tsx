@@ -60,7 +60,7 @@ test("a completed signup reaches the success page without storing a token", asyn
     const field = (name: string) =>
         container.querySelector(`[name="${name}"]`) as HTMLInputElement;
 
-    await user.type(field("first_name"), "Amina");
+    await user.type(field("first_name"), "23232");
     await user.type(field("last_name"), "Otieno");
     expect(screen.queryByText("Your Role")).not.toBeInTheDocument();
     await user.selectOptions(screen.getByRole("combobox"), "F");
@@ -68,6 +68,15 @@ test("a completed signup reaches the success page without storing a token", asyn
     await user.type(field("confirm_password"), "long-password");
     expect(screen.getByRole("button", {name: "Register"})).toBeDisabled();
     await user.click(screen.getByRole("checkbox", {name: /accept the Terms of use/}));
+    await user.click(screen.getByRole("button", {name: "Register"}));
+
+    expect(
+        await screen.findByText("Enter a name with at least one letter"),
+    ).toBeInTheDocument();
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    await user.clear(field("first_name"));
+    await user.type(field("first_name"), "Amina");
     await user.click(screen.getByRole("button", {name: "Register"}));
 
     expect(await screen.findByText("Registered")).toBeInTheDocument();
