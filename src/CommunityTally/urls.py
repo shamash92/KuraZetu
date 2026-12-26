@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.contrib.sitemaps.views import sitemap
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import include, path, re_path
 from django.views.generic import TemplateView
 
@@ -32,7 +33,16 @@ if not settings.DEBUG:
     admin.site.__class__ = OTPAdminSite
 
 
-admin_url_suffix = config("ADMIN_URL_SUFFIX", default="backend")
+def resolve_admin_url_suffix(raw_value):
+    suffix = (raw_value or "").strip().strip("/")
+    if not suffix or suffix == "admin":
+        raise ImproperlyConfigured(
+            "ADMIN_URL_SUFFIX must be set to a non-empty path other than 'admin'."
+        )
+    return suffix
+
+
+admin_url_suffix = resolve_admin_url_suffix(config("ADMIN_URL_SUFFIX", default=""))
 urlpatterns = [
     path(f"{admin_url_suffix}/", admin.site.urls),
     path("admin/", include("admin_honeypot.urls")),
