@@ -16,6 +16,7 @@
     <link rel="icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/favicon.ico" type="image/x-icon" />
     <link rel="apple-touch-icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/apple-touch-icon.png" />
     <link rel="canonical" href="{{ canonical_url }}" />
+    {% if page_meta.noindex %}<meta name="robots" content="noindex" />{% endif %}
 
     <meta property="og:site_name" content="Kura Zetu" />
     <meta property="og:locale" content="en_KE" />
