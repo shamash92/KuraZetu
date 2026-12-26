@@ -190,6 +190,7 @@ def _page_meta_for_path(path):
                 ),
                 "og_image": DEFAULT_SOCIAL_IMAGE,
                 "og_image_alt": f"Kura Zetu brand guidelines — {label}",
+                "noindex": True,
             }
     if normalized.startswith("/ui/specs/"):
         return ROUTE_META_EXACT["/ui/specs/"]

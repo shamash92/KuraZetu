@@ -71,8 +71,8 @@ def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
     locations = xml_locations(response)
     assert "https://kurazetu.test/" in locations
     assert "https://kurazetu.test/api/schema/rapidoc/" in locations
-    assert "https://kurazetu.test/ui/brand/" in locations
-    assert "https://kurazetu.test/ui/brand/volunteers/" in locations
+    brand_urls = {url for url in locations if "/ui/brand/" in url}
+    assert brand_urls == {"https://kurazetu.test/ui/brand/"}
     assert "https://kurazetu.test/ui/game/" in locations
     assert "https://kurazetu.test/components/" in locations
     assert "https://kurazetu.test/ui/specs/" in locations
@@ -83,6 +83,19 @@ def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
     assert "https://kurazetu.test/blog/a-draft/" not in locations
     assert "https://kurazetu.test/accounts/login/" not in locations
     assert "https://kurazetu.test/accounts/ui/signup/" not in locations
+
+
+@pytest.mark.parametrize(
+    ("path", "hidden"),
+    [("/ui/brand/", False), ("/ui/brand/type/", True), ("/ui/game/", False)],
+)
+def test_only_brand_sub_pages_are_hidden_from_search(client, monkeypatch, path, hidden):
+    monkeypatch.setattr("ui.views.get_js_bundle", lambda: "main.js")
+
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert (b'<meta name="robots" content="noindex" />' in response.content) is hidden
 
 
 def test_feed_is_valid_xml_and_lists_only_published_posts(
