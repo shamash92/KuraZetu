@@ -1,30 +1,39 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}
+    <title>{{ page_meta.title }}</title>
+{% endblock %}
+
 {% block head %}
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta name="description" content="Kura Zetu is a community-powered platform that empowers every Kenyan to verify, tally, and track election results directly from polling stations. Built for transparency and accountability." />
-    <meta name="keywords" content="Kura Zetu, GenZ , voting, elections, transparency, secure voting, civic engagement, Kenya, democracy" />
+    <meta name="description" content="{{ page_meta.description }}" />
     <meta name="author" content="Kura Zetu Team" />
 
-    <meta property="og:title" content="Kura Zetu – Protecting the Integrity of the Kenyan Vote" />
-    <meta property="og:description" content="Join thousands of virtual agents across Kenya tracking and verifying results directly from polling stations. Built by the community, for the community." />
-    <meta property="og:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png" />
-    <meta property="og:image:alt" content="Kura Zetu — protect the vote, station by station" />
+    <link rel="icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/favicon.ico" type="image/x-icon" />
+    <link rel="apple-touch-icon" href="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/logo/apple-touch-icon.png" />
+    <link rel="canonical" href="{{ canonical_url }}" />
+
+    <meta property="og:site_name" content="Kura Zetu" />
+    <meta property="og:locale" content="en_KE" />
+    <meta property="og:title" content="{{ page_meta.title }}" />
+    <meta property="og:description" content="{{ page_meta.description }}" />
+    <meta property="og:image" content="{{ page_meta.og_image }}" />
+    <meta property="og:image:alt" content="{{ page_meta.og_image_alt }}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://kurazetu.com/" />
+    <meta property="og:url" content="{{ canonical_url }}" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Kura Zetu – Protect the Kenyan Vote" />
-    <meta name="twitter:description" content="Become a virtual agent and help tally polling station results. Transparent. Community-led. Decentralized." />
-    <meta name="twitter:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png" />
-    <meta name="twitter:image:alt" content="Kura Zetu — protect the vote, station by station" />
+    <meta name="twitter:title" content="{{ page_meta.title }}" />
+    <meta name="twitter:description" content="{{ page_meta.description }}" />
+    <meta name="twitter:image" content="{{ page_meta.og_image }}" />
+    <meta name="twitter:image:alt" content="{{ page_meta.og_image_alt }}" />
     <meta name="twitter:site" content="@shamash92_" />
 
     <style>
@@ -67,17 +76,17 @@
 
     {% comment %}App.tsx reads these globals as soon as its bundle loads, so this script must come first.{% endcomment %}
 
-    <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-50">
+    <div id="loading-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-50" aria-busy="true">
         <div class="flex flex-col items-center space-y-8">
             <div class="relative">
-                <svg class="w-16 h-16 text-green-500 animate-spin" fill="none" viewBox="0 0 24 24">
+                <svg class="w-16 h-16 text-green-500 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
             </div>
 
             <div class="space-y-4 text-center">
-                <h2 class="text-3xl font-bold text-gray-900">Launching KuraZetu</h2>
+                <p class="text-3xl font-bold text-gray-900">Launching KuraZetu</p>
                 <p class="text-lg text-gray-500">Setting things up...</p>
             </div>
 
@@ -90,11 +99,26 @@
         </div>
     </div>
 
+    <noscript>
+        <main class="max-w-2xl mx-auto p-8 space-y-4">
+            <h1 class="text-2xl font-bold text-gray-900">{{ page_meta.heading }}</h1>
+            <p class="text-gray-700">{{ page_meta.description }}</p>
+            <p class="text-sm text-gray-600">
+                This interactive view requires JavaScript. Visit the
+                <a class="underline" href="/">Kura Zetu home page</a>,
+                <a class="underline" href="/blog/">blog</a>, or
+                <a class="underline" href="https://kurazetu.readthedocs.io/">documentation</a>
+                for full HTML pages.
+            </p>
+        </main>
+    </noscript>
+
     <div class="flex w-full" id="root"></div>
 
     <script>
         function hideLoadingShowRoot() {
-            document.getElementById('loading-screen').style.display = 'none'
+            var loading = document.getElementById('loading-screen')
+            if (loading) loading.remove()
             document.getElementById('root').style.display = 'flex'
         }
     </script>
