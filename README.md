@@ -123,9 +123,9 @@ This project requires diverse expertise beyond software development:
 
 Complete setup instructions, contribution guidelines, and local build documentation:
 
-**[Read the Documentation](https://kurazetu.readthedocs.io)**
-**[Report Issues](https://github.com/shamash92/KuraZetu/issues/new?title=docs%3A+TYPE+YOUR+QUESTION+HERE&body=*Please%20describe%20the%20question%20or%20issue%20you%27re%20facing%20with%20%22Community%20Tally%20documentation%22.*%0A%0A%0A%0A%0A---%0A*Reported+from%3A+https://kurazetu.readthedocs.io/)**
+**[Read the Documentation](https://docs.kurazetu.com)**
+**[Report Issues](https://github.com/shamash92/KuraZetu/issues/new?title=docs%3A+TYPE+YOUR+QUESTION+HERE&body=*Please%20describe%20the%20question%20or%20issue%20you%27re%20facing%20with%20%22Community%20Tally%20documentation%22.*%0A%0A%0A%0A%0A---%0A*Reported+from%3A+https://docs.kurazetu.com/)**
 
 ## Getting Started
 
-See the [setup guide](https://kurazetu.readthedocs.io/tutorials/setup) for detailed development environment configuration.
+See the [setup guide](https://docs.kurazetu.com/tutorials/setup) for detailed development environment configuration.

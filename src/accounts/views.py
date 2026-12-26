@@ -122,7 +122,7 @@ def _landing_structured_data(home_url):
                 "areaServed": {"@type": "Country", "name": "Kenya"},
                 "sameAs": [
                     "https://github.com/shamash92/KuraZetu",
-                    "https://kurazetu.readthedocs.io/",
+                    "https://docs.kurazetu.com/",
                     "https://x.com/shamash92_",
                 ],
             },

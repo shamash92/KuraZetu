@@ -2,7 +2,7 @@
 
 from django.urls import reverse
 
-DOCS = "https://kurazetu.readthedocs.io"
+DOCS = "https://docs.kurazetu.com"
 
 
 def test_llms_txt_contract(client):

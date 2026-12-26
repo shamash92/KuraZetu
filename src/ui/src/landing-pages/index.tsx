@@ -459,7 +459,7 @@ export function LandingFooter() {
                     <div>
                         <strong>Project</strong>
                         <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
-                        <a href="https://kurazetu.readthedocs.io/">Documentation</a>
+                        <a href="https://docs.kurazetu.com/">Documentation</a>
                         <a href="/api/schema/swagger/">Public API</a>
                         <a href="/legal/terms/">Terms of use</a>
                         <a href="/legal/privacy/">Privacy policy</a>
@@ -509,7 +509,7 @@ function PublicLanding() {
                     </a>
                     <a
                         className="kz-button kz-button-large"
-                        href="https://kurazetu.readthedocs.io/"
+                        href="https://docs.kurazetu.com/"
                         target="_blank"
                         rel="noreferrer"
                     >

@@ -48,13 +48,13 @@ React views with per-route metadata.
 
 ## Documentation
 
-- [Documentation](https://kurazetu.readthedocs.io/): setup guides, how-to
+- [Documentation](https://docs.kurazetu.com/): setup guides, how-to
   guides, and explanations of the platform's technical decisions.
-- [llms.txt for the documentation](https://kurazetu.readthedocs.io/llms.txt):
+- [llms.txt for the documentation](https://docs.kurazetu.com/llms.txt):
   index for the documentation site, with a link per page.
-- [llms-full.txt for the documentation](https://kurazetu.readthedocs.io/llms-full.txt):
+- [llms-full.txt for the documentation](https://docs.kurazetu.com/llms-full.txt):
   full text of every documentation page in one file.
-- [How the platform works](https://kurazetu.readthedocs.io/explanations/why-react/):
+- [How the platform works](https://docs.kurazetu.com/explanations/why-react/):
   why Kura Zetu is built on Django, React, and Webpack.
 
 ## API and Developers
