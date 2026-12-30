@@ -29,7 +29,6 @@ import {
 import {Link, Stack} from "expo-router";
 import React, {useEffect, useRef, useState} from "react";
 
-import {KineticGreeting} from "@/components/auth/kineticGreeting";
 import {PressableScale} from "@/components/auth/pressableScale";
 import {usePasswordLogin} from "@/app/_utils/auth/usePasswordLogin";
 import LoginLockout from "@/components/auth/lockout";
@@ -162,7 +161,9 @@ export default function LoginScreen() {
                 showsVerticalScrollIndicator={false}
                 bounces={false}
             >
-                <KineticGreeting />
+                <Text accessibilityRole="header" style={styles.heading}>
+                    Welcome back
+                </Text>
 
                 <View style={styles.form}>
                     <Text style={styles.label}>Phone number</Text>
@@ -309,6 +310,13 @@ const styles = StyleSheet.create({
     content: {
         flexGrow: 1,
         paddingHorizontal: 24,
+    },
+    heading: {
+        fontSize: 34,
+        fontWeight: "900",
+        letterSpacing: -0.9,
+        lineHeight: 42,
+        color: INK,
     },
     form: {
         marginTop: 24,
