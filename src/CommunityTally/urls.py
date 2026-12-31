@@ -18,7 +18,7 @@ from drf_spectacular.views import (
 )
 from rest_framework import permissions
 
-from accounts.views import home_view
+from accounts.views import home_view, how_it_works_view
 from blog.sitemaps import BlogSitemap, StaticViewSitemap
 from CommunityTally.schema_views import SpectacularRapiDocView
 from ui.views import react_view
@@ -102,6 +102,7 @@ urlpatterns = [
         name="components",
     ),
     path("", home_view, name="home"),
+    path("how-it-works/", how_it_works_view, name="how_it_works"),
     re_path(r"^ui/.*", react_view, name="react"),
 ]
 

@@ -12,15 +12,18 @@ Boundaries Commission (IEBC) or its processes. Figures published here are
 independently submitted and verified by members of the public, and should be
 described that way.
 
-The public homepage (`/`), blog (`/blog/`), legal pages, and API reference are
-server-rendered HTML. Interactive tools under `/ui/` (such as the signed-in
-results dashboard, PinVerify254 map, and brand guidelines) are client-rendered
-React views with per-route metadata.
+The public homepage (`/`), How it works page (`/how-it-works/`), blog
+(`/blog/`), legal pages, and API reference are server-rendered HTML. Interactive
+tools under `/ui/` (such as the signed-in results dashboard, PinVerify254 map,
+and brand guidelines) are client-rendered React views with per-route metadata.
 
 ## Public Pages
 
 - [Home](https://kurazetu.com/): overview of Kura Zetu, how four-step Form 34A
   citizen verification works, what the platform is and is not, and FAQs.
+- [How it works](https://kurazetu.com/how-it-works/): how a Form 34A photo
+  becomes a confirmed station result, with the decision tree, what AI does and
+  does not do, the people involved, and how mismatches are highlighted.
 - [Blog](https://kurazetu.com/blog/): engineering updates, security reviews,
   and guides on Kenyan election transparency.
 - [RSS Feed](https://kurazetu.com/blog/feed.xml): syndication feed for all

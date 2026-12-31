@@ -43,6 +43,9 @@
                     See live results
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
                 </a>
+                <a class="kz-button kz-button-large" href="{% url 'how_it_works' %}">
+                    How it works
+                </a>
                 <a
                     class="kz-button kz-button-large"
                     href="https://docs.kurazetu.com/"
@@ -260,6 +263,10 @@
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></svg>
                 </article>
             </div>
+            <a class="kz-button kz-button-large kz-how-more" href="{% url 'how_it_works' %}">
+                See how each form is checked
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+            </a>
         </section>
 
         <section class="kz-why">
@@ -325,53 +332,6 @@
             </div>
         </section>
 
-        <footer class="kz-footer">
-            <div class="kz-footer-inner">
-                <div class="kz-foot-grid">
-                    <div>
-                        <a class="kz-brand" href="/" aria-label="Kura Zetu home">
-                            <svg viewBox="0 0 428 96" width="125" height="28" aria-hidden="true">
-                                <g transform="scale(0.1875)">
-                                    <rect x="136" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
-                                    <rect x="228" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
-                                    <rect x="320" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
-                                    <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
-                                </g>
-                                <text x="118" y="66" font-family="Public Sans, sans-serif" font-weight="800" font-size="62" letter-spacing="-2.5" fill="#0d0d0d">KuraZetu</text>
-                                <circle cx="404" cy="56" r="9" fill="#c44539" />
-                            </svg>
-                            <span class="kz-brand-tag">Powered by Kiongozi</span>
-                        </a>
-                        <p>
-                            A non-partisan, open-source citizen-tech project. Powered by
-                            Kiongozi. Built in Nairobi.
-                        </p>
-                    </div>
-                    <div>
-                        <strong>Product</strong>
-                        <a href="/accounts/login/">Live results</a>
-                        <a href="/ui/game/">PinVerify</a>
-                        <a href="/ui/download-apk/">Get the app</a>
-                    </div>
-                    <div>
-                        <strong>Project</strong>
-                        <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
-                        <a href="https://docs.kurazetu.com/">Documentation</a>
-                        <a href="/api/schema/swagger/">Public API</a>
-                        <a href="{% url 'terms' %}">Terms of use</a>
-                        <a href="{% url 'privacy' %}">Privacy policy</a>
-                    </div>
-                    <div>
-                        <strong>Account</strong>
-                        <a href="/accounts/login/">Sign in</a>
-                        <a href="/ui/signup/">Register</a>
-                    </div>
-                </div>
-                <div class="kz-foot-bottom">
-                    <span>© 2026 Kura Zetu · MIT licensed · Not affiliated with IEBC</span>
-                    <span>Built in Nairobi · Designed for elections, not against them.</span>
-                </div>
-            </div>
-        </footer>
+        {% include "landing/footer.html" %}
     </main>
 {% endblock %}

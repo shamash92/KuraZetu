@@ -6,6 +6,7 @@ from django.utils.html import json_script
 from django.utils.safestring import mark_safe
 from django.views import generic
 
+from accounts import how_it_works
 from accounts.deletion import DeletionRefused, delete_account
 from accounts.forms import LoginForm
 from accounts.phone_verification import PASSWORD_RESET_PHONE_NUMBER_SESSION_KEY
@@ -181,6 +182,23 @@ def home_view(request):
             "faq_items": LANDING_FAQ_ITEMS,
             "structured_data_script": _json_ld_script(
                 _landing_structured_data(home_url)
+            ),
+        },
+    )
+
+
+def how_it_works_view(request):
+    page_url = request.build_absolute_uri(reverse("how_it_works"))
+    home_url = request.build_absolute_uri(reverse("home"))
+    return render(
+        request,
+        "landing/how_it_works.html",
+        {
+            **how_it_works.context(),
+            "canonical_url": page_url,
+            "current_nav": "how_it_works",
+            "structured_data_script": _json_ld_script(
+                how_it_works.structured_data(page_url, home_url)
             ),
         },
     )

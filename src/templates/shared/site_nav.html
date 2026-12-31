@@ -21,6 +21,7 @@
     </button>
     <div class="site-nav__menu" id="site-navigation">
       <nav class="site-nav__links" aria-label="Primary navigation">
+        <a href="{% url 'how_it_works' %}"{% if current_nav == "how_it_works" %} class="is-current" aria-current="page"{% endif %}>How it works</a>
         <a href="https://docs.kurazetu.com/" target="_blank" rel="noreferrer">Docs</a>
         <a href="{% url 'blog:list' %}"{% if current_nav == "blog" %} class="is-current" aria-current="page"{% endif %}>Blog</a>
         <details class="site-nav__group">

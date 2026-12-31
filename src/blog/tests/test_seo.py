@@ -54,12 +54,12 @@ def current_site(monkeypatch):
     return site
 
 
+LOC = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
+
+
 def xml_locations(response):
     root = ElementTree.fromstring(response.content)
-    return {
-        node.text
-        for node in root.findall(".//{http://www.sitemaps.org/schemas/sitemap/0.9}loc")
-    }
+    return [node.text for node in root.iter(LOC)]
 
 
 def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
@@ -69,7 +69,10 @@ def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
 
     assert response.status_code == 200
     locations = xml_locations(response)
-    assert "https://kurazetu.test/" in locations
+    assert locations[:2] == [
+        "https://kurazetu.test/",
+        "https://kurazetu.test/how-it-works/",
+    ]
     assert "https://kurazetu.test/api/schema/rapidoc/" in locations
     brand_urls = {url for url in locations if "/ui/brand/" in url}
     assert brand_urls == {"https://kurazetu.test/ui/brand/"}

@@ -692,6 +692,10 @@ a.kz-pill:active {
 .kz-steps article:nth-child(3) > svg { color: var(--periwinkle-deep); }
 .kz-steps article:nth-child(4) > svg { color: var(--lime-ink); }
 
+.kz-how-more {
+  margin-top: 28px;
+}
+
 .kz-why {
   display: grid;
   grid-template-columns: 1fr 1.25fr;

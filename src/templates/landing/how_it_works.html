@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    <title>{{ page_title }}</title>
+{% endblock %}
+
+{% block meta_description %}{{ page_description }}{% endblock %}
+{% block og_title %}{{ page_title }}{% endblock %}
+{% block og_description %}{{ page_description }}{% endblock %}
+{% block twitter_title %}{{ page_title }}{% endblock %}
+{% block twitter_description %}{{ page_description }}{% endblock %}
+
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    />
+    {# Only the digits, for the pen figures on the sample forms. #}
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&text=0123456789&display=swap" />
+    <link rel="stylesheet" href="{% static 'shared/site-nav.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/how-it-works.css' %}" />
+    {{ structured_data_script }}
+{% endblock %}
+
+{% block content %}
+    <main class="kz-landing hiw">
+        <div class="kz-paper-bg" aria-hidden="true"></div>
+        {% include "shared/site_nav.html" with sticky_nav=True %}
+
+        <section class="hiw-hero">
+            <div>
+                <h1>How Kura Zetu works</h1>
+                <p>
+                    Two people photograph the Form 34A at their polling station.
+                    A station counts only when both match.
+                </p>
+            </div>
+            <div class="hiw-hero-stage" aria-label="Two people photograph the same sample Form 34A and report the same counts, confirming the station.">
+                <div class="hiw-mini-form">
+                    <div class="hiw-mini-stamp">FAKE · SAMPLE</div>
+                    <div class="hiw-mini-head">
+                        <div>
+                            <strong>Form 34A</strong>
+                            <span>Example Primary · Stream 1</span>
+                        </div>
+                        <svg class="hiw-mini-qr" viewBox="0 0 28 28" aria-hidden="true">
+                            <rect x="2" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" />
+                            <rect x="4.5" y="4.5" width="3" height="3" fill="currentColor" />
+                            <rect x="18" y="2" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" />
+                            <rect x="20.5" y="4.5" width="3" height="3" fill="currentColor" />
+                            <rect x="2" y="18" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" />
+                            <rect x="4.5" y="20.5" width="3" height="3" fill="currentColor" />
+                            <path d="M13 3h2v4h-2zm0 7h3v3h-3zm5 3h3v3h-3zm4 0h4v2h-4zm-9 4h4v3h-4zm6 4h3v5h-3zm-6 3h4v2h-4zm10-3h3v5h-3z" fill="currentColor" />
+                        </svg>
+                    </div>
+                    <div class="hiw-mini-rows">
+                        <div><span>Twiga Mfano</span><b class="hiw-pen">147</b></div>
+                        <div><span>Tausi Mfano</span><b class="hiw-pen">209</b></div>
+                        <div><span>Pweza Mfano</span><b class="hiw-pen">38</b></div>
+                    </div>
+                </div>
+
+                <svg class="hiw-hero-connectors" viewBox="0 0 460 56" fill="none" aria-hidden="true">
+                    <path class="hiw-flow-path" d="M230 0 V18 C230 30 112 22 112 42 V56" />
+                    <path class="hiw-flow-path" d="M230 0 V18 C230 30 348 22 348 42 V56" />
+                    <circle cx="112" cy="52" r="4" fill="var(--ink)" />
+                    <circle cx="348" cy="52" r="4" fill="var(--ink)" />
+                </svg>
+
+                <div class="hiw-hero-phones">
+                    <div class="hiw-mini-phone">
+                        <div class="hiw-mini-notch" aria-hidden="true"></div>
+                        <div class="hiw-mini-phone-top">
+                            <span class="hiw-role-dot"></span>
+                            <span>Volunteer</span>
+                        </div>
+                        <div class="hiw-mini-counts">
+                            <span>147</span>
+                            <span>209</span>
+                            <span>38</span>
+                        </div>
+                        <div class="hiw-mini-badge">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                            Checked
+                        </div>
+                    </div>
+                    <div class="hiw-mini-phone">
+                        <div class="hiw-mini-notch" aria-hidden="true"></div>
+                        <div class="hiw-mini-phone-top">
+                            <span class="hiw-role-dot is-agent"></span>
+                            <span>Party agent</span>
+                        </div>
+                        <div class="hiw-mini-counts">
+                            <span>147</span>
+                            <span>209</span>
+                            <span>38</span>
+                        </div>
+                        <div class="hiw-mini-badge">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                            Checked
+                        </div>
+                    </div>
+                </div>
+
+                <svg class="hiw-hero-connectors is-merge" viewBox="0 0 460 52" fill="none" aria-hidden="true">
+                    <path class="hiw-flow-path" d="M112 0 V14 C112 32 230 22 230 42 V52" />
+                    <path class="hiw-flow-path" d="M348 0 V14 C348 32 230 22 230 42 V52" />
+                </svg>
+
+                <div class="hiw-hero-result">
+                    <span class="hiw-result-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></svg>
+                    </span>
+                    <div>
+                        <strong>Station counted</strong>
+                        <span>2 independent matches</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="hiw-section" id="steps" aria-labelledby="steps-heading">
+            <h2 id="steps-heading">What people do and what AI does</h2>
+            <ol class="hiw-lanes">
+                {% for step in steps %}
+                    <li class="is-{{ step.actor }}">
+                        <h3>{{ step.name }}</h3>
+                        <p>{{ step.text }}</p>
+                        <span class="hiw-actor">
+                            {% if step.actor == "machine" %}
+                                <span>AI and checks</span>
+                                <span class="hiw-ai-orb" aria-hidden="true"></span>
+                            {% else %}
+                                People
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="hiw-section" id="mismatch" aria-labelledby="mismatch-heading">
+            <h2 id="mismatch-heading">How a mismatch is highlighted</h2>
+            <p class="hiw-lede">
+                These forms are fake. The candidates, parties and polling station are
+                invented, and no real election is shown.
+            </p>
+
+            <div class="hiw-tabs" role="tablist" aria-label="Mismatch scenarios">
+                {% for scenario in mismatch_scenarios %}
+                    <button
+                        type="button"
+                        role="tab"
+                        id="tab-{{ scenario.id }}"
+                        aria-controls="panel-{{ scenario.id }}"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                        tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+                        class="hiw-tab{% if forloop.first %} is-active{% endif %}"
+                    >
+                        {{ scenario.label }}
+                    </button>
+                {% endfor %}
+            </div>
+
+            {% for scenario in mismatch_scenarios %}
+                <div
+                    role="tabpanel"
+                    id="panel-{{ scenario.id }}"
+                    aria-labelledby="tab-{{ scenario.id }}"
+                    class="hiw-tabpanel"
+                    {% if not forloop.first %}hidden{% endif %}
+                >
+                    {% if scenario.kind == "compare" %}
+                        <div class="hiw-compare">
+                            {% include "landing/sample_form.html" with form=scenario.form_first %}
+                            {% include "landing/sample_form.html" with form=scenario.form_second %}
+                            <div class="hiw-panel">
+                                <h3>What the second person sees</h3>
+                                <ul>
+                                    {% for check in scenario.checks %}
+                                        <li class="{% if check.passed %}is-passed{% else %}is-failed{% endif %}">
+                                            {% if check.passed %}
+                                                <svg viewBox="0 0 24 24" role="img" aria-label="Passed"><path d="M20 6 9 17l-5-5" /></svg>
+                                            {% else %}
+                                                <svg viewBox="0 0 24 24" role="img" aria-label="Failed"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                            {% endif %}
+                                            <span>{{ check.label }}{% if check.detail %}<b>{{ check.detail }}</b>{% endif %}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="hiw-explain">
+                            <h3>{{ scenario.heading }}</h3>
+                            <p>{{ scenario.summary }}</p>
+                        </div>
+                    {% elif scenario.kind == "bad_sum" %}
+                        <div class="hiw-case-single">
+                            {% include "landing/sample_form.html" with form=scenario.form %}
+                            <div class="hiw-case-detail">
+                                <h3>{{ scenario.heading }}</h3>
+                                <p class="hiw-sum">
+                                    <span>147 + 209 + 38 = <b>394</b></span>
+                                    <span>Written on the form: <b>494</b></span>
+                                </p>
+                                <p>{{ scenario.summary }}</p>
+                            </div>
+                        </div>
+                    {% elif scenario.kind == "unreadable" %}
+                        <div class="hiw-case-single">
+                            {% include "landing/sample_form.html" with form=scenario.form %}
+                            <div class="hiw-case-detail">
+                                <h3>{{ scenario.heading }}</h3>
+                                <p class="hiw-cells hiw-cells-machine"><span>147</span><span class="is-empty">Empty</span><span>38</span></p>
+                                <p>{{ scenario.summary }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </section>
+
+        <section class="hiw-section" id="checks" aria-labelledby="checks-heading">
+            <h2 id="checks-heading">The checks on every Form 34A photo</h2>
+            <p class="hiw-lede">
+                Each photo passes six checks before its figures can count.
+            </p>
+            <div class="hiw-tree">
+                <p class="hiw-node hiw-node-start">A volunteer or party agent photographs the form</p>
+                <ol>
+                    {% for item in decisions %}
+                        <li>
+                            <div class="hiw-node hiw-node-question">
+                                <h3>{{ item.question }}</h3>
+                                <p>{{ item.detail }}</p>
+                            </div>
+                            <span class="hiw-no">No</span>
+                            <div class="hiw-node hiw-node-{{ item.kind }}">
+                                <strong>{{ item.outcome }}</strong>
+                                <p>{{ item.outcome_detail }}</p>
+                            </div>
+                            <span class="hiw-yes">Yes</span>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <p class="hiw-node hiw-node-end">The station is confirmed and joins the tally</p>
+            </div>
+        </section>
+
+        <section class="hiw-section" id="people" aria-labelledby="people-heading">
+            <h2 id="people-heading">Volunteers, party agents, reviewers and aspirants</h2>
+            <div class="hiw-table-wrap">
+                <table class="hiw-roles">
+                    <thead>
+                        <tr><th scope="col">Who</th><th scope="col">What they do</th><th scope="col">What limits them</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for role in roles %}
+                            <tr>
+                                <th scope="row">{{ role.name }}</th>
+                                <td data-label="What they do">{{ role.does }}</td>
+                                <td data-label="What limits them">{{ role.limit }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="hiw-subhead">How a party agent is approved</h3>
+            <ol class="hiw-chain">
+                {% for name, text in agent_steps %}
+                    <li>
+                        <strong>{{ name }}</strong>
+                        <p>{{ text }}</p>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="hiw-band" aria-labelledby="safeguards-heading">
+            <div class="hiw-section">
+                <h2 id="safeguards-heading">What stops one person from changing a count</h2>
+                <dl class="hiw-safeguards">
+                    {% for attempt, answer in safeguards %}
+                        <div>
+                            <dt>{{ attempt }}</dt>
+                            <dd>{{ answer }}</dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+            </div>
+        </section>
+
+        <section class="hiw-section hiw-map" id="stations" aria-labelledby="stations-heading">
+            <div>
+                <h2 id="stations-heading">How polling stations are placed on the map</h2>
+                <p class="hiw-lede">
+                    In PinVerify254, a polling centre is verified when three pins inside
+                    its ward fall within 150 metres of each other. Outliers are ignored.
+                </p>
+                <a class="kz-button kz-button-large" href="/ui/game/">Open PinVerify254</a>
+            </div>
+            <svg viewBox="0 0 560 420" role="img" aria-labelledby="map-title">
+                <title id="map-title">Three pins inside a 150 metre circle verify a polling centre. A fourth pin far away is ignored.</title>
+                <path d="M38 96 L196 30 L372 52 L520 128 L504 306 L356 392 L140 372 L44 250 Z" fill="#fff" stroke="#0d0d0d" stroke-width="2" stroke-dasharray="7 7" stroke-linejoin="round" />
+                <path d="M46 214 C160 180 220 300 344 262 S470 170 516 188" fill="none" stroke="#e7e6e0" stroke-width="16" />
+                <path d="M214 34 C240 140 190 240 236 380" fill="none" stroke="#e7e6e0" stroke-width="10" />
+                <circle cx="250" cy="200" r="96" fill="#d8f5dc" fill-opacity="0.75" stroke="#0f7a40" stroke-width="2" />
+                <path d="M250 200 H346" stroke="#0f7a40" stroke-width="2" />
+                <text x="300" y="192" text-anchor="middle" font-size="15" font-weight="700" fill="#0f7a40">150 m</text>
+                <g fill="#0f7a40">
+                    <path d="M212 196c-14-18-20-26-20-36a20 20 0 0 1 40 0c0 10-6 18-20 36z" />
+                    <path d="M262 182c-14-18-20-26-20-36a20 20 0 0 1 40 0c0 10-6 18-20 36z" />
+                    <path d="M240 262c-14-18-20-26-20-36a20 20 0 0 1 40 0c0 10-6 18-20 36z" />
+                </g>
+                <g fill="#fff"><circle cx="212" cy="160" r="7" /><circle cx="262" cy="146" r="7" /><circle cx="240" cy="226" r="7" /></g>
+                <path d="M412 304c-14-18-20-26-20-36a20 20 0 0 1 40 0c0 10-6 18-20 36z" fill="#9a9da3" />
+                <circle cx="412" cy="268" r="7" fill="#fff" />
+                <text x="412" y="328" text-anchor="middle" font-size="15" font-weight="700" fill="#5d5f64">Ignored</text>
+                <text x="56" y="112" font-size="15" font-weight="700" fill="#0d0d0d">Ward boundary</text>
+            </svg>
+        </section>
+
+        <section class="kz-faq" id="faq" aria-labelledby="faq-heading">
+            <div class="kz-section-heading">
+                <h2 id="faq-heading">Questions</h2>
+            </div>
+            <div class="kz-faq-list">
+                {% for item in faq_items %}
+                    <details class="kz-faq-item">
+                        <summary>{{ item.question }}</summary>
+                        <p>{{ item.answer }}</p>
+                    </details>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="hiw-section hiw-join" id="get-started" aria-labelledby="join-heading">
+            <h2 id="join-heading">What you need to take part in 2027</h2>
+            <div class="hiw-needs">
+                <article>
+                    <h3>The mobile app</h3>
+                    <p>Capture Form 34A photos with live blur and glare checks.</p>
+                    <div class="hiw-need-actions">
+                        <a class="kz-button hiw-primary" href="/ui/download-apk/">Android app</a>
+                        <span class="hiw-soon">iOS coming soon</span>
+                    </div>
+                </article>
+                <article>
+                    <h3>Citizen signup</h3>
+                    <p>Register with your phone number and choose your ward.</p>
+                    <div class="hiw-need-actions">
+                        <a class="kz-button" href="/ui/signup/">Sign up with phone</a>
+                    </div>
+                </article>
+                <article>
+                    <h3>Party agents</h3>
+                    <p>An approved party representative invites agents by SMS.</p>
+                    <div class="hiw-need-actions">
+                        <a class="kz-button" href="/ui/agents/">Party agent portal</a>
+                    </div>
+                </article>
+                <article>
+                    <h3>Reviewers</h3>
+                    <p>Independent volunteers who transcribe flagged photos.</p>
+                    <div class="hiw-need-actions">
+                        <a class="kz-button" href="/ui/review/">Apply to review</a>
+                    </div>
+                </article>
+            </div>
+            <p class="hiw-official-note">
+                Only the IEBC counts and declares official election results. Kura Zetu is an independent citizen record.
+            </p>
+        </section>
+
+        {% include "landing/footer.html" %}
+    </main>
+    <script>
+        (function () {
+            const tablist = document.querySelector(".hiw-tabs");
+            if (!tablist) return;
+            const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+            function activate(nextTab, moveFocus) {
+                tabs.forEach((tab) => {
+                    const selected = tab === nextTab;
+                    tab.setAttribute("aria-selected", selected ? "true" : "false");
+                    tab.tabIndex = selected ? 0 : -1;
+                    tab.classList.toggle("is-active", selected);
+                    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+                    if (panel) panel.hidden = !selected;
+                });
+                if (moveFocus) nextTab.focus();
+            }
+            tabs.forEach((tab, index) => {
+                tab.addEventListener("click", () => activate(tab, false));
+                tab.addEventListener("keydown", (event) => {
+                    if (event.key === "ArrowRight") {
+                        event.preventDefault();
+                        activate(tabs[(index + 1) % tabs.length], true);
+                    } else if (event.key === "ArrowLeft") {
+                        event.preventDefault();
+                        activate(tabs[(index - 1 + tabs.length) % tabs.length], true);
+                    }
+                });
+            });
+        })();
+    </script>
+{% endblock %}
