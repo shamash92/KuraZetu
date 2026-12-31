@@ -20,6 +20,7 @@ from rest_framework import permissions
 
 from accounts.views import home_view
 from blog.sitemaps import BlogSitemap, StaticViewSitemap
+from CommunityTally.api_landing import api_landing_view
 from CommunityTally.schema_views import SpectacularRapiDocView
 from ui.views import react_view
 
@@ -61,6 +62,7 @@ urlpatterns = [
         TemplateView.as_view(template_name="llms.txt", content_type="text/plain"),
         name="llms_txt",
     ),
+    path("api/", api_landing_view, name="api_landing"),
     path("api/schema/yaml/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/schema/swagger/",

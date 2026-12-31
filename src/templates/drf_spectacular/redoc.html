@@ -1,43 +1,21 @@
 {% extends "drf_spectacular/redoc.html" %}
 
-{% block extra_head %}
+{% block head %}
 {{ block.super }}
-<meta name="description" content="Beautiful API documentation for Kura Zetu - Access comprehensive Kenyan election data including presidential, parliamentary, and local government results.">
-<meta name="keywords" content="Kenya elections, election results, API, election data, presidential results, parliamentary results, Redoc">
+<meta name="description" content="ReDoc reference for the Kura Zetu Kenya election API covering historical 2017 and 2022 results, all six elective seats, polling stations, and GeoJSON boundaries.">
 <meta name="author" content="Kura Zetu Team">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="noindex, follow">
 
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ request.build_absolute_uri }}">
-<meta property="og:title" content="Kura Zetu API Documentation - Redoc">
-<meta property="og:description" content="Beautiful API documentation for accessing Kenyan election data and results.">
-<meta property="og:image" content="https://kurazetu.com/static/images/logo.png">
+<meta property="og:title" content="Kura Zetu API Documentation — ReDoc">
+<meta property="og:description" content="ReDoc reference for exploring Kura Zetu's Kenya election API.">
+<meta property="og:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png">
 
-<meta property="twitter:card" content="summary_large_image">
-<meta property="twitter:url" content="{{ request.build_absolute_uri }}">
-<meta property="twitter:title" content="Kura Zetu API Documentation">
-<meta property="twitter:description" content="Beautiful API documentation for Kenyan election data.">
-<meta property="twitter:image" content="https://kurazetu.com/static/images/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kura Zetu API Documentation — ReDoc">
+<meta name="twitter:description" content="ReDoc reference for exploring Kura Zetu's Kenya election API.">
+<meta name="twitter:image" content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png">
 
 <link rel="canonical" href="{{ request.build_absolute_uri }}">
-
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebAPI",
-  "name": "Kura Zetu API",
-  "description": "Comprehensive API for Kenyan election data and results",
-  "url": "https://kurazetu.com/api/schema/redoc/",
-  "provider": {
-    "@type": "Organization",
-    "name": "Kura Zetu",
-    "url": "https://kurazetu.com"
-  },
-  "documentation": {
-    "@type": "TechArticle",
-    "name": "Kura Zetu API Documentation",
-    "url": "https://kurazetu.com/api/schema/redoc/"
-  }
-}
-</script>
-{% endblock %}
+{% endblock head %}

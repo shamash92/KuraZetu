@@ -70,7 +70,17 @@ def test_sitemap_preserves_static_urls_and_lists_only_published_posts(
     assert response.status_code == 200
     locations = xml_locations(response)
     assert "https://kurazetu.test/" in locations
+    assert "https://kurazetu.test/api/" in locations
     assert "https://kurazetu.test/api/schema/rapidoc/" in locations
+    assert "https://kurazetu.test/api/schema/swagger/" not in locations
+    assert "https://kurazetu.test/api/schema/redoc/" not in locations
+    root = ElementTree.fromstring(response.content)
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    priorities = {
+        url.findtext(f"{ns}loc"): url.findtext(f"{ns}priority")
+        for url in root.findall(f"{ns}url")
+    }
+    assert priorities["https://kurazetu.test/api/"] == "0.9"
     brand_urls = {url for url in locations if "/ui/brand/" in url}
     assert brand_urls == {"https://kurazetu.test/ui/brand/"}
     assert "https://kurazetu.test/ui/game/" in locations

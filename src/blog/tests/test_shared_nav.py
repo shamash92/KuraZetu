@@ -42,7 +42,12 @@ def clear_navigation_cache():
 
 
 @pytest.mark.parametrize(
-    "page,current", [("blog:list", "blog:list"), ("rapidoc", "rapidoc")]
+    "page,current",
+    [
+        ("blog:list", "blog:list"),
+        ("api_landing", "api_landing"),
+        ("rapidoc", "api_landing"),
+    ],
 )
 def test_page_navigation_matches_landing_page(client, page, current):
     response = client.get(reverse(page))
@@ -85,7 +90,7 @@ def test_page_navigation_matches_landing_page(client, page, current):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("page", ["blog:list", "rapidoc"])
+@pytest.mark.parametrize("page", ["blog:list", "api_landing", "rapidoc"])
 def test_page_navigation_uses_session_auth(client, django_user_model, page, settings):
     settings.DEBUG = False
     url = reverse(page)
@@ -108,5 +113,5 @@ def test_page_navigation_uses_session_auth(client, django_user_model, page, sett
 
 def test_rapidoc_keeps_alternate_api_formats(client):
     response = client.get(reverse("rapidoc"))
-    for name in ("rapidoc", "swagger", "redoc", "schema"):
+    for name in ("api_landing", "rapidoc", "swagger", "redoc", "schema"):
         assert f'href="{reverse(name)}"' in response.content.decode()
