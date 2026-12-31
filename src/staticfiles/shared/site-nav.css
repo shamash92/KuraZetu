@@ -72,6 +72,7 @@
   color: #0d0d0d;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
 }
 .site-nav__links .is-current {
   font-weight: 700;
@@ -169,7 +170,7 @@
 .site-nav__close-icon {
   display: none;
 }
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 1051px) and (max-width: 1199px) {
   .site-nav__inner {
     gap: 16px;
     padding: 18px 20px;
@@ -178,7 +179,7 @@
     padding: 9px 14px;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 1050px) {
   .site-nav__inner {
     flex-wrap: wrap;
     justify-content: space-between;

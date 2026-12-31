@@ -15,6 +15,7 @@ class StaticLocation:
 
 STATIC_LOCATIONS = (
     StaticLocation("/", "daily", 1.0),
+    StaticLocation("/how-it-works/", "weekly", 0.95),
     StaticLocation("/ui/game/", "weekly", 0.9),
     StaticLocation("/ui/download-apk/", "weekly", 0.9),
     StaticLocation("/ui/brand/", "monthly", 0.6),

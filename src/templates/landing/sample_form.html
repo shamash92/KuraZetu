@@ -1,0 +1,40 @@
+<figure class="hiw-form">
+    <figcaption>{{ form.title }}</figcaption>
+    <div class="hiw-paper">
+        <p class="hiw-paper-stamp">Fake form · Sample · Illustrative only</p>
+        <div class="hiw-paper-head">
+            <strong>Form 34A</strong>
+            <span>Example Primary School, stream 1 of 1</span>
+        </div>
+        <table>
+            <thead>
+                <tr><th scope="col">Candidate</th><th scope="col">Votes</th></tr>
+            </thead>
+            <tbody>
+                {% for row in form.rows %}
+                    <tr{% if row.flagged %} class="is-flagged"{% endif %}>
+                        <th scope="row">{{ row.name }}<small>{{ row.party }}</small></th>
+                        <td>
+                            {% if row.over %}
+                                <span class="hiw-sr">{{ row.votes }}, with a {{ row.over }} written over a {{ row.under }}</span>
+                                <span class="hiw-ink" aria-hidden="true">{{ row.before }}<span class="hiw-overwritten"><i>{{ row.under }}</i><b>{{ row.over }}</b></span>{{ row.after }}</span>
+                            {% elif row.smudged %}
+                                <span class="hiw-sr">The middle digit cannot be read</span>
+                                <span class="hiw-ink" aria-hidden="true">{{ row.before }}<span class="hiw-smudge"></span>{{ row.after }}</span>
+                            {% else %}
+                                <span class="hiw-ink">{{ row.votes }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr{% if form.total.flagged %} class="is-flagged"{% endif %}>
+                    <th scope="row">Total valid votes</th>
+                    <td><span class="hiw-ink">{{ form.total.votes }}</span></td>
+                </tr>
+            </tfoot>
+        </table>
+        <span class="hiw-watermark" aria-hidden="true">FAKE SAMPLE</span>
+    </div>
+</figure>
