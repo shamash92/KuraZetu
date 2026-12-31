@@ -1,7 +1,8 @@
 User-agent: *
 Allow: /
 
-# Allow documentation
+# Allow API landing page and documentation
+Allow: /api/
 Allow: /api/schema/
 Allow: /api/schema/swagger/
 Allow: /api/schema/redoc/

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    <title>Kenya Election API — 2017, 2022 &amp; 2027 Tallying Data | Kura Zetu</title>
+{% endblock %}
+
+{% block meta_description %}Free, open-source Kenya election API for 2017 and 2022 historical results, 2027 parallel vote tallying across all 6 seats, IEBC GeoJSON boundaries, polling stations, and public school GPS pins.{% endblock %}
+{% block og_title %}Kenya Election API — 2017, 2022 &amp; 2027 Tallying Data | Kura Zetu{% endblock %}
+{% block og_description %}Open-source Kenya election tallying API for 2017 and 2022 historical results, all six elective seats, GeoJSON boundaries, polling stations, and public school GPS pins.{% endblock %}
+{% block twitter_title %}Kenya Election API — 2017, 2022 &amp; 2027 Tallying Data | Kura Zetu{% endblock %}
+{% block twitter_description %}Free, open-source Kenya election API: 2017 &amp; 2022 results, all 6 seats, GeoJSON boundaries, polling stations, and public school GPS pins.{% endblock %}
+
+{% block extra_head %}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="{% static 'shared/site-nav.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/api-landing.css' %}" />
+    {{ structured_data_script }}
+{% endblock %}
+
+{% block content %}
+    <main class="kz-landing kz-api-page">
+        <div class="kz-paper-bg" aria-hidden="true"></div>
+        {% include "shared/site_nav.html" with sticky_nav=True current_nav="api" %}
+
+        <section class="kz-hero kz-api-hero">
+            <h1>
+                Kenya election data,
+                <br />
+                open by <span>API</span>.
+            </h1>
+            <p class="kz-hero-lede">
+                2017 &amp; 2022 results, 2027 parallel tallies, IEBC boundaries, and public school polling stations.
+            </p>
+            <div class="kz-hero-actions">
+                <a class="kz-button kz-button-ink kz-button-large" href="{% url 'rapidoc' %}">
+                    Explore API reference
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                </a>
+                <a class="kz-button kz-button-large" href="{% url 'schema' %}">
+                    OpenAPI YAML
+                </a>
+            </div>
+            <div class="kz-pill-row">
+                <a class="kz-pill kz-pill-ink" href="{% url 'rapidoc' %}">RapiDoc</a>
+                <a class="kz-pill" href="{% url 'swagger' %}">Swagger UI</a>
+                <a class="kz-pill" href="{% url 'redoc' %}">ReDoc</a>
+                <span class="kz-pill">MIT licensed · Not IEBC</span>
+            </div>
+        </section>
+
+        <section class="kz-how kz-api-why-band" aria-labelledby="why-api-heading">
+            <div class="kz-section-heading">
+                <h2 id="why-api-heading">Why this API exists.</h2>
+                <p>Election data belongs in open JSON, not locked in scattered PDFs.</p>
+            </div>
+            <div class="kz-steps">
+                {% for card in why_cards %}
+                    <article>
+                        <h3>{{ card.title }}</h3>
+                        <p>{{ card.copy }}</p>
+                        {% if card.icon == "database" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></svg>
+                        {% elif card.icon == "ballot" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 2 2 4-4" /><path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z" /><path d="M22 19H2" /></svg>
+                        {% elif card.icon == "map" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></svg>
+                        {% else %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-api-datasets" aria-labelledby="datasets-heading">
+            <div class="kz-section-heading">
+                <h2 id="datasets-heading">Three open datasets.</h2>
+            </div>
+            <div class="kz-api-cards">
+                <article class="kz-api-card">
+                    <span class="kz-api-tag">Historical</span>
+                    <h3>2017 &amp; 2022 results</h3>
+                    <p>Past election totals across all six seats, public with no login.</p>
+                    <ul class="kz-api-sample-list">
+                        {% for item in historical_links %}
+                            <li>
+                                <span>{{ item.seat }}</span>
+                                <span class="kz-api-sample-links">
+                                    <a href="{{ item.url_2017 }}" rel="nofollow">2017</a>
+                                    <a href="{{ item.url_2022 }}" rel="nofollow">2022</a>
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <a class="kz-api-card-cta" href="{% url 'rapidoc' %}#get-/api/historical/presidential/{year}/{county_number}/">
+                        Explore in RapiDoc →
+                    </a>
+                </article>
+
+                <article class="kz-api-card">
+                    <span class="kz-api-tag">Live tally</span>
+                    <h3>2027 results API</h3>
+                    <p>Citizen-verified Form 34A counts from station to national level.</p>
+                    <div class="kz-api-seat-list">
+                        {% for seat in elective_seats %}
+                            <span>{{ seat }}</span>
+                        {% endfor %}
+                    </div>
+                    <a class="kz-api-card-cta" href="{% url 'rapidoc' %}#get-/api/results/total-votes/presidential/">
+                        Explore in RapiDoc →
+                    </a>
+                </article>
+
+                <article class="kz-api-card">
+                    <span class="kz-api-tag">Geography</span>
+                    <h3>Public schools &amp; maps</h3>
+                    <p>47 counties, 290 constituencies, 1,450 wards, and 46,000+ public school polling pins.</p>
+                    <div class="kz-api-geo-links">
+                        <a href="/api/stations/counties/boundaries/" rel="nofollow">County GeoJSON</a>
+                        <a href="/api/stations/wards/1366/polling-centers/pins/" rel="nofollow">School pins</a>
+                        <a href="/ui/game/">PinVerify254</a>
+                    </div>
+                    <a class="kz-api-card-cta" href="{% url 'rapidoc' %}#get-/api/stations/counties/boundaries/">
+                        Explore in RapiDoc →
+                    </a>
+                </article>
+            </div>
+        </section>
+
+        <section class="kz-why" aria-labelledby="who-uses-heading">
+            <div>
+                <h2 id="who-uses-heading">
+                    Built for <b>journalists</b>, <b>researchers</b>, and <b>civic builders</b>.
+                </h2>
+            </div>
+            <div class="kz-why-list">
+                {% for title, copy in audience_items %}
+                    <div>
+                        <strong>{{ title }}</strong>
+                        <p>{{ copy }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-faq" id="faq" aria-labelledby="api-faq-heading">
+            <div class="kz-section-heading">
+                <h2 id="api-faq-heading">FAQ</h2>
+            </div>
+            <div class="kz-faq-list">
+                {% for item in faq_items %}
+                    <details class="kz-faq-item">
+                        <summary>{{ item.question }}</summary>
+                        <p>{{ item.answer }}</p>
+                    </details>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="kz-cta-wrap">
+            <div class="kz-cta">
+                <svg class="kz-cta-pattern" viewBox="80 124 352 280" aria-hidden="true">
+                    <rect x="136" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <rect x="228" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <rect x="320" y="152" width="56" height="224" rx="28" fill="#1f1f1f" />
+                    <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
+                </svg>
+                <div>
+                    <h2>Start querying in seconds.</h2>
+                    <p>No API key needed for public historical and geography data.</p>
+                </div>
+                <div>
+                    <a href="{% url 'rapidoc' %}">
+                        Open RapiDoc
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                    </a>
+                    <a class="is-ghost" href="{% url 'swagger' %}">
+                        Swagger UI
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                    </a>
+                    <a class="is-text" href="{% url 'redoc' %}">ReDoc</a>
+                    <a class="is-text" href="{% url 'schema' %}">OpenAPI YAML</a>
+                </div>
+            </div>
+        </section>
+
+        <footer class="kz-footer">
+            <div class="kz-footer-inner">
+                <div class="kz-foot-grid">
+                    <div>
+                        <a class="kz-brand" href="/" aria-label="Kura Zetu home">
+                            <svg viewBox="0 0 428 96" width="125" height="28" aria-hidden="true">
+                                <g transform="scale(0.1875)">
+                                    <rect x="136" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <rect x="228" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <rect x="320" y="152" width="56" height="224" rx="28" fill="#0d0d0d" />
+                                    <path d="M108 376 L404 152" stroke="#c4ff5e" stroke-width="56" stroke-linecap="round" fill="none" />
+                                </g>
+                                <text x="118" y="66" font-family="Public Sans, sans-serif" font-weight="800" font-size="62" letter-spacing="-2.5" fill="#0d0d0d">KuraZetu</text>
+                                <circle cx="404" cy="56" r="9" fill="#c44539" />
+                            </svg>
+                            <span class="kz-brand-tag">Powered by Kiongozi</span>
+                        </a>
+                        <p>
+                            A non-partisan, open-source citizen-tech project. Powered by
+                            Kiongozi. Built in Nairobi.
+                        </p>
+                    </div>
+                    <div>
+                        <strong>API</strong>
+                        <a href="{% url 'api_landing' %}">Overview</a>
+                        <a href="{% url 'rapidoc' %}">RapiDoc</a>
+                        <a href="{% url 'swagger' %}">Swagger UI</a>
+                        <a href="{% url 'redoc' %}">ReDoc</a>
+                        <a href="{% url 'schema' %}">OpenAPI YAML</a>
+                    </div>
+                    <div>
+                        <strong>Project</strong>
+                        <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
+                        <a href="https://docs.kurazetu.com/">Documentation</a>
+                        <a href="/ui/game/">PinVerify254</a>
+                        <a href="{% url 'terms' %}">Terms of use</a>
+                        <a href="{% url 'privacy' %}">Privacy policy</a>
+                    </div>
+                    <div>
+                        <strong>Account</strong>
+                        {% if user.is_authenticated %}
+                            <a href="/ui/">Dashboard</a>
+                            <a href="/accounts/logout/">Log out</a>
+                        {% else %}
+                            <a href="/accounts/login/">Sign in</a>
+                            <a href="/ui/signup/">Register</a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="kz-foot-bottom">
+                    <span>© 2026 Kura Zetu · MIT licensed · Not affiliated with IEBC</span>
+                    <span>Built in Nairobi · Independent citizen tally.</span>
+                </div>
+            </div>
+        </footer>
+    </main>
+{% endblock %}

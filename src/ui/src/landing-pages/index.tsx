@@ -460,7 +460,7 @@ export function LandingFooter() {
                         <strong>Project</strong>
                         <a href="https://github.com/shamash92/KuraZetu">GitHub</a>
                         <a href="https://docs.kurazetu.com/">Documentation</a>
-                        <a href="/api/schema/swagger/">Public API</a>
+                        <a href="/api/">Public API</a>
                         <a href="/legal/terms/">Terms of use</a>
                         <a href="/legal/privacy/">Privacy policy</a>
                     </div>

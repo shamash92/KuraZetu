@@ -18,6 +18,7 @@ def test_llms_txt_contract(client):
     assert "\n> " in body
     assert f"{DOCS}/llms.txt" in body
     assert f"{DOCS}/llms-full.txt" in body
+    assert "https://kurazetu.com/api/" in body
     assert "https://kurazetu.com/api/schema/yaml/" in body
     # These are Disallow-ed in robots.txt, so they must not be advertised.
     assert "kurazetu.com/api/results/" not in body

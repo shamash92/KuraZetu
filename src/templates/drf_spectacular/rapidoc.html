@@ -17,6 +17,15 @@
       property="og:description"
       content="Interactive OpenAPI documentation for exploring Kura Zetu's election-data API."
     />
+    <meta
+      property="og:image"
+      content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:image"
+      content="https://kurazetu.s3.eu-west-1.amazonaws.com/static/images/social/social-site.png"
+    />
     <link rel="canonical" href="{{ request.build_absolute_uri }}" />
     <link rel="icon" href="{% static 'images/favicon.ico' %}" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -68,6 +77,7 @@
             </strong>
           </div>
           <div class="api-meta__actions">
+            <a class="api-button" href="{% url 'api_landing' %}">Overview</a>
             <a class="api-button" href="{% url 'rapidoc' %}">RapiDoc</a>
             <a class="api-button" href="{% url 'swagger' %}">Swagger</a>
             <a class="api-button" href="{% url 'redoc' %}">Redoc</a>

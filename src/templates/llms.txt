@@ -59,15 +59,19 @@ React views with per-route metadata.
 
 ## API and Developers
 
+- [Kenya Election API overview](https://kurazetu.com/api/): landing page for
+  the Kura Zetu API covering 2017 and 2022 historical results, 2027 parallel
+  tallying across all six seats, GeoJSON boundaries, polling stations, and
+  public school GPS pins.
 - [Specifications library](https://kurazetu.com/ui/specs/): product and
   technical specifications.
 - [OpenAPI schema](https://kurazetu.com/api/schema/yaml/): machine-readable
   contract for every public endpoint.
+- [RapiDoc](https://kurazetu.com/api/schema/rapidoc/): interactive Kura Zetu
+  API reference.
 - [Swagger UI](https://kurazetu.com/api/schema/swagger/): browsable schema.
 - [ReDoc](https://kurazetu.com/api/schema/redoc/): reference rendering of the
   schema.
-- [RapiDoc](https://kurazetu.com/api/schema/rapidoc/): interactive Kura Zetu
-  API reference.
 
 Data endpoints under `/api/` are disallowed in
 [robots.txt](https://kurazetu.com/robots.txt) to keep crawlers from overloading
